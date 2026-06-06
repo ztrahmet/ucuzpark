@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "appTitle": "UcuzPark",
+  "@appTitle": {
+    "description": "App name. Do not translate."
+  },
+  "searchIntroTitle": "Cheapest parking in Istanbul",
+  "@searchIntroTitle": {
+    "description": "Headline on the search screen before a destination is chosen."
+  },
+  "searchIntroBody": "Soon you can choose a destination and how long you will stay here.",
+  "@searchIntroBody": {
+    "description": "Text below the headline until the search form exists."
+  }
+}
