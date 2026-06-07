@@ -1,20 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ucuzpark/app/app_router.dart';
+import 'package:ucuzpark/app/app_theme.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
-class UcuzParkApp extends StatelessWidget {
+class UcuzParkApp extends StatefulWidget {
   const UcuzParkApp({super.key});
 
   @override
+  State<UcuzParkApp> createState() => _UcuzParkAppState();
+}
+
+class _UcuzParkAppState extends State<UcuzParkApp> {
+  // Kept in the state, because a router created in build() would send the user
+  // back to the first screen on every rebuild.
+  final GoRouter _router = createAppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(child: Text(context.l10n.searchIntroTitle)),
-        ),
-      ),
+      routerConfig: _router,
     );
   }
 }
