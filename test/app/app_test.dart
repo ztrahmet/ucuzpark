@@ -32,10 +32,10 @@ void main() {
       expect(find.text("İstanbul'un en ucuz otoparkları"), findsOneWidget);
     });
 
-    testWidgets('falls back to English for other languages', (tester) async {
+    testWidgets('falls back to Turkish for other languages', (tester) async {
       await startApp(tester, language: 'de');
 
-      expect(find.text('Cheapest parking in Istanbul'), findsOneWidget);
+      expect(find.text("İstanbul'un en ucuz otoparkları"), findsOneWidget);
     });
 
     for (final brightness in Brightness.values) {

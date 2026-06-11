@@ -6,5 +6,5 @@ output-dir: lib/l10n/gen
 output-localization-file: app_localizations.dart
 nullable-getter: false
 # The first locale is the fallback for unsupported system languages.
-preferred-supported-locales: [en]
+preferred-supported-locales: [tr]
 required-resource-attributes: true

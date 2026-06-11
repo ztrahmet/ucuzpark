@@ -15,11 +15,11 @@ void main() {
     return arb.keys.where((key) => !key.startsWith('@')).toSet();
   }
 
-  test('English is the fallback language', () {
-    expect(languages.first, 'en');
+  test('Turkish is the fallback language', () {
+    expect(languages.first, 'tr');
   });
 
-  for (final language in languages.skip(1)) {
+  for (final language in languages.where((code) => code != 'en')) {
     test('$language has exactly the same texts as English', () {
       expect(textKeys(language), textKeys('en'));
     });
