@@ -3,6 +3,9 @@
 extension JsonReader on Map<String, dynamic> {
   String readString(String key) => _read<String>(key).trim();
 
+  /// Reads a text that may be missing. Returns '' in that case.
+  String readOptionalString(String key) => (_read<String?>(key) ?? '').trim();
+
   int readInt(String key) => _read<num>(key).toInt();
 
   /// Reads a number that the API sends as text, such as "41.0246".
