@@ -1,0 +1,54 @@
+import 'package:ucuzpark/domain/tariff/tariff.dart';
+
+/// Reads the car prices from a text such as
+/// "0-1 Saat : 110,00;1-2 Saat : 140,00;Tam Gün : 370,00".
+///
+/// Entries for other vehicles, for events, and entries that cannot be read are
+/// left out. A tariff without any car price has [Tariff.hasPrices] false.
+Tariff parseTariff(String text) {
+  final steps = <PriceStep>[];
+  int? fullDayKurus;
+
+  for (final entry in text.split(';')) {
+    final colon = entry.lastIndexOf(':');
+    if (colon < 0) continue;
+
+    final label = _label.firstMatch(entry.substring(0, colon).trim());
+    final kurus = _parseKurus(entry.substring(colon + 1).trim());
+    if (label == null || kurus == null) continue;
+
+    final end = label.namedGroup('end');
+    if (end == null) {
+      fullDayKurus ??= kurus;
+    } else {
+      final isHours = label.namedGroup('unit')!.toLowerCase() == 'saat';
+      final maxMinutes = int.parse(end) * (isHours ? 60 : 1);
+      steps.add(PriceStep(maxMinutes: maxMinutes, kurus: kurus));
+    }
+  }
+
+  steps.sort((a, b) => a.maxMinutes.compareTo(b.maxMinutes));
+  return Tariff(steps: steps, fullDayKurus: fullDayKurus);
+}
+
+/// Matches "0-1 Saat", "25 Dk-1 Saat" and "Tam Gün", alone or followed by
+/// "Otomobil". Any other ending is a vehicle that is not a car.
+final _label = RegExp(
+  r'^(?:\d+(?: (?:dk|saat))?\s*-\s*(?<end>\d+) (?<unit>dk|saat)|tam gün)'
+  r'(?: otomobil)?$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// Matches "110,00" and "1.250,00".
+final _price = RegExp(r'^(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})$');
+
+int? _parseKurus(String text) {
+  final match = _price.firstMatch(text);
+  if (match == null) return null;
+
+  final lira = int.parse(match[1]!.replaceAll('.', ''));
+  final kurus = lira * 100 + int.parse(match[2]!);
+  // Free parking is given as free minutes, so a price of 0 is missing data.
+  return kurus == 0 ? null : kurus;
+}
