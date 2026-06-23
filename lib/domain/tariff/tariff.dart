@@ -26,6 +26,18 @@ class Tariff extends Equatable {
 
   bool get hasPrices => steps.isNotEmpty || fullDayKurus != null;
 
+  /// The total price of a [stay], or null if it is unknown.
+  int? kurusFor(Duration stay, {required int freeMinutes}) {
+    // Checked first: free minutes at a car park for buses do not help a car.
+    if (!hasPrices) return null;
+    if (stay <= Duration(minutes: freeMinutes)) return 0;
+
+    for (final step in steps) {
+      if (stay <= Duration(minutes: step.maxMinutes)) return step.kurus;
+    }
+    return fullDayKurus;
+  }
+
   @override
   List<Object?> get props => [steps, fullDayKurus];
 }
