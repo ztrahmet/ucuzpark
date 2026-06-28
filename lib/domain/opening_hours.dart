@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:ucuzpark/domain/istanbul_time.dart';
 
 enum OpeningStatus {
   /// Open on arrival and until the stay ends.
@@ -41,9 +42,6 @@ class OpeningHours extends Equatable {
     r'^([01]?\d|2[0-4]):([0-5]\d)\s*-\s*([01]?\d|2[0-4]):([0-5]\d)$',
   );
 
-  /// Turkey has been on UTC+3 all year round since 2016.
-  static const _istanbulOffset = Duration(hours: 3);
-
   /// Time from midnight until opening.
   final Duration opensAt;
 
@@ -53,10 +51,7 @@ class OpeningHours extends Equatable {
   OpeningStatus statusFor({required DateTime arrival, required Duration stay}) {
     if (openFor >= const Duration(days: 1)) return OpeningStatus.open;
 
-    final sinceMidnight = _wrapDay(
-      Duration(microseconds: arrival.microsecondsSinceEpoch) + _istanbulOffset,
-    );
-    final sinceOpening = _wrapDay(sinceMidnight - opensAt);
+    final sinceOpening = _wrapDay(timeOfDayInIstanbul(arrival) - opensAt);
 
     if (sinceOpening >= openFor) return OpeningStatus.closed;
     if (sinceOpening + stay > openFor) return OpeningStatus.closesDuringStay;

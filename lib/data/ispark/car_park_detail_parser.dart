@@ -1,4 +1,5 @@
 import 'package:ucuzpark/data/ispark/json_reader.dart';
+import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 
 /// Parses the detail of one car park.
@@ -30,7 +31,7 @@ CarParkDetail? parseCarParkDetail(Object? json) {
 }
 
 final _istanbulTime = RegExp(
-  r'^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2}:\d{2})$',
+  r'^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2}):(\d{2})$',
 );
 
 /// Parses a time in the format "dd.MM.yyyy HH:mm:ss". Returns null if it is
@@ -39,7 +40,8 @@ DateTime? _parseIstanbulTime(String text) {
   final match = _istanbulTime.firstMatch(text);
   if (match == null) return null;
 
-  final [day, month, year, time] = match.groups([1, 2, 3, 4]);
-  // Turkey has been on UTC+3 all year round since 2016.
-  return DateTime.tryParse('$year-$month-${day}T$time+03:00');
+  final [day, month, year, hour, minute, second] = [
+    for (var group = 1; group <= 6; group++) int.parse(match[group]!),
+  ];
+  return istanbulTimeToUtc(year, month, day, hour, minute, second);
 }
