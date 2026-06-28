@@ -29,6 +29,11 @@ class CarPark extends Equatable {
   /// Only the detail shows whether the number is real.
   final int listedFreeSpaces;
 
+  /// [listedFreeSpaces], or null if it may only stand for "no data".
+  int? get listedFreeSpacesIfKnown {
+    return listedFreeSpaces == 1 ? null : listedFreeSpaces;
+  }
+
   /// Opening hours as written by the source: "24 Saat" or "08:00-23:00".
   final String workHours;
 
