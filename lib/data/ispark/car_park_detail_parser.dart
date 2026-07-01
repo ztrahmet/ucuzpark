@@ -1,4 +1,4 @@
-import 'package:ucuzpark/data/ispark/json_reader.dart';
+import 'package:ucuzpark/data/json_reader.dart';
 import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 

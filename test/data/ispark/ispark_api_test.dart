@@ -19,7 +19,7 @@ void main() {
     return IsparkApi(dio);
   }
 
-  final list = answer(readIsparkFixtureText('list'));
+  final list = answer(readFixtureText('ispark/list'));
 
   group('IsparkApi', () {
     test('loads all car parks', () async {
@@ -32,7 +32,7 @@ void main() {
     });
 
     test('loads the detail of one car park', () async {
-      final api = apiWith([answer(readIsparkFixtureText('detail_3068'))]);
+      final api = apiWith([answer(readFixtureText('ispark/detail_3068'))]);
 
       final detail = await api.fetchCarParkDetail(3068);
 
@@ -44,7 +44,7 @@ void main() {
 
     test('returns null for an unknown car park', () async {
       final api = apiWith([
-        answer(readIsparkFixtureText('detail_unknown_id')),
+        answer(readFixtureText('ispark/detail_unknown_id')),
       ]);
 
       expect(await api.fetchCarParkDetail(99999999), isNull);

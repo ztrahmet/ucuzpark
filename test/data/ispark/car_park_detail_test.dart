@@ -21,7 +21,7 @@ void main() {
   group('parseCarParkDetail', () {
     test('reads a real detail', () {
       expect(
-        parseCarParkDetail(readIsparkFixture('detail_2449')),
+        parseCarParkDetail(readFixture('ispark/detail_2449')),
         isA<CarParkDetail>()
             .having((detail) => detail.carParkId, 'carParkId', 2449)
             .having((detail) => detail.address, 'address', isNotEmpty)
@@ -44,7 +44,7 @@ void main() {
       ...[2449, 1303, 2430, 1133, 315],
     ]) {
       test('reads the real detail of car park $id', () {
-        final detail = parseCarParkDetail(readIsparkFixture('detail_$id'));
+        final detail = parseCarParkDetail(readFixture('ispark/detail_$id'));
 
         expect(detail?.carParkId, id);
         expect(detail?.tariff, isNotEmpty);
@@ -53,7 +53,7 @@ void main() {
 
     test('returns null for the record of an unknown id', () {
       expect(
-        parseCarParkDetail(readIsparkFixture('detail_unknown_id')),
+        parseCarParkDetail(readFixture('ispark/detail_unknown_id')),
         isNull,
       );
       expect(parseCarParkDetail(<Object?>[]), isNull);

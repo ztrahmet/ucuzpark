@@ -25,7 +25,7 @@ void main() {
 
   group('parseCarParks', () {
     test('reads every record of the real list', () {
-      final carParks = parseCarParks(readIsparkFixture('list'));
+      final carParks = parseCarParks(readFixture('ispark/list'));
 
       expect(carParks, hasLength(229));
       expect(
@@ -46,7 +46,7 @@ void main() {
 
     test('knows every car park type in the real list', () {
       final types = parseCarParks(
-        readIsparkFixture('list'),
+        readFixture('ispark/list'),
       ).map((carPark) => carPark.type).toSet();
 
       expect(types, {

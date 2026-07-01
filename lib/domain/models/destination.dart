@@ -1,0 +1,27 @@
+import 'package:equatable/equatable.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
+
+/// Where the user wants to go.
+sealed class Destination extends Equatable {
+  const Destination(this.location);
+
+  final GeoPoint location;
+}
+
+/// A place found by its name.
+final class Place extends Destination {
+  const Place({
+    required this.name,
+    required this.area,
+    required GeoPoint location,
+  }) : super(location);
+
+  final String name;
+
+  /// Street, neighbourhood and district, to tell places with the same name
+  /// apart. May be empty.
+  final String area;
+
+  @override
+  List<Object> get props => [name, area, location];
+}

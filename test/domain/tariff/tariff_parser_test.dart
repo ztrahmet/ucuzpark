@@ -7,7 +7,7 @@ import '../../helpers/fixtures.dart';
 
 void main() {
   Tariff realTariff(int id) {
-    final detail = parseCarParkDetail(readIsparkFixture('detail_$id'));
+    final detail = parseCarParkDetail(readFixture('ispark/detail_$id'));
     return parseTariff(detail!.tariff);
   }
 

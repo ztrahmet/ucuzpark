@@ -28,7 +28,7 @@ void main() {
     });
 
     test('does not limit how many car parks it returns', () {
-      final carParks = parseCarParks(readIsparkFixture('list'));
+      final carParks = parseCarParks(readFixture('ispark/list'));
       final around = carParksNear(
         const GeoPoint(41.0082, 28.9784),
         carParks,
