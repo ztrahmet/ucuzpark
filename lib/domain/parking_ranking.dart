@@ -6,7 +6,7 @@ import 'package:ucuzpark/domain/models/parking_option.dart';
 List<CarPark> carParksNear(
   GeoPoint center,
   Iterable<CarPark> carParks, {
-  required double radiusInMeters,
+  required int radiusInMeters,
 }) {
   final distances = {
     for (final carPark in carParks) carPark: carPark.location.metersTo(center),

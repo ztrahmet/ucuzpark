@@ -25,8 +25,11 @@ void main() {
 
   group('ParkingOption.evaluate', () {
     test('combines price, distance, free spaces and opening hours', () {
-      final carPark = testCarPark(workHours: '08:00-12:30');
-      final detail = testCarParkDetail(freeSpaces: 12);
+      final carPark = testCarPark(
+        workHours: '08:00-12:30',
+        listedFreeSpaces: 12,
+      );
+      final detail = testCarParkDetail();
 
       final option = evaluate(carPark: carPark, detail: detail);
 
@@ -58,7 +61,10 @@ void main() {
     });
 
     test('is not available when full', () {
-      final option = evaluate(detail: testCarParkDetail(freeSpaces: 0));
+      final option = evaluate(
+        carPark: testCarPark(listedFreeSpaces: 0),
+        detail: testCarParkDetail(),
+      );
 
       expect(option.isFull, isTrue);
       expect(option.isAvailable, isFalse);
@@ -74,12 +80,37 @@ void main() {
       expect(option.isAvailable, isFalse);
     });
 
-    test('is available when the free spaces are unknown', () {
-      final option = evaluate(detail: testCarParkDetail(freeSpaces: null));
+    test('does not trust 1 free space, which can mean "no data"', () {
+      final carPark = testCarPark(listedFreeSpaces: 1);
+      final options = [
+        evaluate(carPark: carPark),
+        evaluate(
+          carPark: carPark,
+          detail: testCarParkDetail(freeSpaces: null),
+        ),
+      ];
 
-      expect(option.freeSpaces, isNull);
-      expect(option.isFull, isFalse);
-      expect(option.isAvailable, isTrue);
+      for (final option in options) {
+        expect(option.freeSpaces, isNull);
+        expect(option.isFull, isFalse);
+        expect(option.isAvailable, isTrue);
+      }
+    });
+
+    test('trusts 1 free space if the car park has been measured', () {
+      final option = evaluate(
+        carPark: testCarPark(listedFreeSpaces: 1),
+        detail: testCarParkDetail(),
+      );
+
+      expect(option.freeSpaces, 1);
+    });
+
+    test('has an unknown price without a detail', () {
+      final option = evaluate(carPark: testCarPark(listedFreeSpaces: 25));
+
+      expect(option.kurus, isNull);
+      expect(option.freeSpaces, 25);
     });
 
     test('is available when the opening hours cannot be read', () {
@@ -90,21 +121,6 @@ void main() {
 
       expect(option.openingStatus, isNull);
       expect(option.isAvailable, isTrue);
-    });
-  });
-
-  group('ParkingOption.evaluate without a detail', () {
-    test('has an unknown price and the free spaces of the list', () {
-      final option = evaluate(carPark: testCarPark(listedFreeSpaces: 25));
-
-      expect(option.kurus, isNull);
-      expect(option.freeSpaces, 25);
-    });
-
-    test('does not trust 1 free space, which can mean "no data"', () {
-      final option = evaluate(carPark: testCarPark(listedFreeSpaces: 1));
-
-      expect(option.freeSpaces, isNull);
     });
   });
 }

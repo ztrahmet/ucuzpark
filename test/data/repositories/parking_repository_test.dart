@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:ucuzpark/data/ispark/ispark_api.dart';
+import 'package:ucuzpark/data/repositories/parking_repository.dart';
+import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
+
+import '../../helpers/car_parks.dart';
+
+class MockIsparkApi extends Mock implements IsparkApi {}
+
+void main() {
+  late MockIsparkApi api;
+  late DateTime now;
+  late ParkingRepository repository;
+
+  const search = ParkingSearch(
+    destination: Place(name: 'Moda', area: '', location: GeoPoint(41, 29)),
+    stay: Duration(hours: 1),
+    radius: SearchRadius.km1,
+  );
+  final near = testCarPark(id: 1, location: const GeoPoint(41.001, 29));
+  final nearer = testCarPark(id: 2);
+  final far = testCarPark(id: 3, location: const GeoPoint(41.1, 29));
+
+  setUp(() {
+    api = MockIsparkApi();
+    now = DateTime.utc(2026, 7, 1, 9);
+    repository = ParkingRepository(api, now: () => now);
+
+    when(api.fetchCarParks).thenAnswer((_) async => [near, nearer, far]);
+    when(() => api.fetchCarParkDetail(1)).thenAnswer(
+      (_) async => testCarParkDetail(carParkId: 1, tariff: 'Tam Gün : 90,00'),
+    );
+    when(() => api.fetchCarParkDetail(2)).thenAnswer(
+      (_) async => testCarParkDetail(carParkId: 2, tariff: 'Tam Gün : 150,00'),
+    );
+  });
+
+  void failDetail(int id) {
+    when(
+      () => api.fetchCarParkDetail(id),
+    ).thenThrow(const NoConnectionException());
+  }
+
+  Future<List<(int, int?)>> idsAndPrices({bool refresh = false}) async {
+    final options = await repository.findParking(search, refresh: refresh);
+    return [for (final option in options) (option.carPark.id, option.kurus)];
+  }
+
+  group('ParkingRepository.findParking', () {
+    test('ranks the car parks within the radius', () async {
+      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+      verifyNever(() => api.fetchCarParkDetail(3));
+    });
+
+    test('is empty when no car park is near', () async {
+      when(api.fetchCarParks).thenAnswer((_) async => [far]);
+
+      expect(await idsAndPrices(), isEmpty);
+    });
+
+    test('loads the list again after 5 minutes', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(minutes: 4, seconds: 59));
+      await idsAndPrices();
+      verify(api.fetchCarParks).called(1);
+
+      now = now.add(const Duration(seconds: 1));
+      await idsAndPrices();
+      verify(api.fetchCarParks).called(1);
+    });
+
+    test('loads prices again after 24 hours', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(hours: 23, minutes: 59));
+      await idsAndPrices();
+      verify(() => api.fetchCarParkDetail(1)).called(1);
+
+      now = now.add(const Duration(minutes: 1));
+      await idsAndPrices();
+      verify(() => api.fetchCarParkDetail(1)).called(1);
+    });
+
+    test('loads free spaces but not prices again on refresh', () async {
+      await idsAndPrices();
+      when(api.fetchCarParks).thenAnswer(
+        (_) async => [testCarPark(id: 2, listedFreeSpaces: 3)],
+      );
+
+      final options = await repository.findParking(search, refresh: true);
+
+      expect(options.single.freeSpaces, 3);
+      expect(options.single.kurus, 15000);
+      verify(() => api.fetchCarParkDetail(2)).called(1);
+    });
+
+    test('still shows a car park whose detail fails', () async {
+      failDetail(1);
+
+      expect(await idsAndPrices(), [(2, 15000), (1, null)]);
+    });
+
+    test('tries a failed detail again next time', () async {
+      failDetail(1);
+      await idsAndPrices();
+      when(() => api.fetchCarParkDetail(1)).thenAnswer(
+        (_) async => testCarParkDetail(carParkId: 1, tariff: 'Tam Gün : 90,00'),
+      );
+
+      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+    });
+
+    test('still shows a car park the detail service does not know', () async {
+      when(() => api.fetchCarParkDetail(1)).thenAnswer((_) async => null);
+
+      expect(await idsAndPrices(), [(2, 15000), (1, null)]);
+    });
+
+    test('fails when no detail can be loaded', () async {
+      failDetail(1);
+      failDetail(2);
+
+      await expectLater(
+        repository.findParking(search),
+        throwsA(isA<NoConnectionException>()),
+      );
+    });
+
+    test('fails when the list cannot be loaded', () async {
+      when(api.fetchCarParks).thenThrow(const ServerErrorException(503));
+
+      await expectLater(
+        repository.findParking(search),
+        throwsA(isA<ServerErrorException>()),
+      );
+    });
+  });
+}

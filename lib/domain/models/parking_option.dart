@@ -16,7 +16,8 @@ class ParkingOption extends Equatable {
     required this.openingStatus,
   });
 
-  /// Judges [carPark]. Its [detail] is null if it could not be loaded.
+  /// Judges [carPark]. Its [detail] is null if it could not be loaded, and may
+  /// be hours old. That is fine for prices, but free spaces come from the list.
   factory ParkingOption.evaluate({
     required CarPark carPark,
     required CarParkDetail? detail,
@@ -33,9 +34,7 @@ class ParkingOption extends Equatable {
               detail.tariff,
             ).kurusFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(destination),
-      freeSpaces: detail == null
-          ? carPark.listedFreeSpacesIfKnown
-          : detail.freeSpaces,
+      freeSpaces: _knownFreeSpaces(carPark, detail),
       openingStatus: OpeningHours.tryParse(
         carPark.workHours,
       )?.statusFor(arrival: arrival, stay: stay),
@@ -56,6 +55,14 @@ class ParkingOption extends Equatable {
 
   /// Null if the opening hours could not be read.
   final OpeningStatus? openingStatus;
+
+  static int? _knownFreeSpaces(CarPark carPark, CarParkDetail? detail) {
+    // The list says 1 when it has no data. A car park that has been measured
+    // before may really have 1 free space.
+    final mayBePlaceholder = detail?.updatedAt == null;
+    if (carPark.listedFreeSpaces == 1 && mayBePlaceholder) return null;
+    return carPark.listedFreeSpaces;
+  }
 
   bool get isFull => freeSpaces == 0;
 
