@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:ucuzpark/data/ispark/ispark_api.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
@@ -8,8 +7,7 @@ import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 
 import '../../helpers/car_parks.dart';
-
-class MockIsparkApi extends Mock implements IsparkApi {}
+import '../../helpers/mocks.dart';
 
 void main() {
   late MockIsparkApi api;
