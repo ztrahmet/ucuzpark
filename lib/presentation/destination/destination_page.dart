@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
+import 'package:ucuzpark/presentation/widgets/message_view.dart';
+
+/// Lets the user choose a [Destination] and returns it to the previous page.
+class DestinationPage extends StatelessWidget {
+  const DestinationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => PlaceSearchBloc(context.read()),
+      child: const _DestinationView(),
+    );
+  }
+}
+
+class _DestinationView extends StatefulWidget {
+  const _DestinationView();
+
+  @override
+  State<_DestinationView> createState() => _DestinationViewState();
+}
+
+class _DestinationViewState extends State<_DestinationView> {
+  final _textController = TextEditingController();
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _search() {
+    context.read<PlaceSearchBloc>().add(
+      PlaceSearchTextChanged(_textController.text),
+    );
+  }
+
+  void _clear() {
+    _textController.clear();
+    _search();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          controller: _textController,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: l10n.destinationSearchHint,
+            border: InputBorder.none,
+          ),
+          onChanged: (_) => _search(),
+        ),
+        actions: [
+          IconButton(
+            onPressed: _clear,
+            tooltip: l10n.destinationClear,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+      body: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
+        builder: (context, state) => switch (state) {
+          PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
+          PlaceSearchLoading() => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          PlaceSearchLoaded(places: []) => MessageView(
+            icon: Icons.search_off,
+            title: l10n.destinationNotFoundTitle,
+            body: l10n.destinationNotFoundBody,
+          ),
+          PlaceSearchLoaded(:final places) => _PlaceList(places),
+          PlaceSearchFailed(:final error) => ErrorView(
+            error: error,
+            onRetry: _search,
+          ),
+        },
+      ),
+    );
+  }
+}
+
+class _Hint extends StatelessWidget {
+  const _Hint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+    );
+  }
+}
+
+class _PlaceList extends StatelessWidget {
+  const _PlaceList(this.places);
+
+  final List<Place> places;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: [
+        for (final place in places)
+          ListTile(
+            leading: const Icon(Icons.place_outlined),
+            title: Text(place.name),
+            subtitle: place.area.isEmpty ? null : Text(place.area),
+            onTap: () => context.pop<Destination>(place),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            context.l10n.destinationAttribution,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+}

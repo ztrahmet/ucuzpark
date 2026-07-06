@@ -1,6 +1,27 @@
 {
   "@@locale": "tr",
   "appTitle": "UcuzPark",
+  "tryAgain": "Tekrar dene",
+  "errorNoConnectionTitle": "Bağlantı yok",
+  "errorNoConnectionBody": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
+  "errorServerTitle": "Hizmete şu anda ulaşılamıyor",
+  "errorServerBody": "Lütfen birkaç dakika sonra tekrar deneyin.",
+  "errorUnexpectedTitle": "Gelen yanıt okunamadı",
+  "errorUnexpectedBody": "Hizmet değişmiş olabilir. Lütfen daha sonra tekrar deneyin.",
   "searchIntroTitle": "İstanbul'un en ucuz otoparkları",
-  "searchIntroBody": "Yakında gideceğiniz yeri ve kalış sürenizi buradan seçebileceksiniz."
+  "searchDestinationLabel": "Nereye gidiyorsunuz?",
+  "searchDestinationHint": "Gideceğiniz yeri seçin",
+  "searchStayLabel": "Ne kadar kalacaksınız?",
+  "searchRadiusLabel": "En fazla ne kadar uzakta olsun?",
+  "destinationSearchHint": "İstanbul'da bir yer veya adres",
+  "destinationClear": "Metni sil",
+  "destinationTypeMore": "En az 3 harf yazın, örneğin \"Taksim\".",
+  "destinationNotFoundTitle": "Yer bulunamadı",
+  "destinationNotFoundBody": "Yazımı kontrol edin veya İstanbul'da yakın bir yer deneyin.",
+  "destinationAttribution": "Arama: Photon, veriler © OpenStreetMap katkıda bulunanları",
+  "durationMinutes": "{minutes} dk",
+  "durationHours": "{hours} saat",
+  "durationHoursMinutes": "{hours} sa {minutes} dk",
+  "distanceMeters": "{meters} m",
+  "distanceKilometers": "{kilometers} km"
 }

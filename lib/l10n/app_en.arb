@@ -4,12 +4,112 @@
   "@appTitle": {
     "description": "App name. Do not translate."
   },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button on every error message."
+  },
+  "errorNoConnectionTitle": "No connection",
+  "@errorNoConnectionTitle": {
+    "description": "Error title when the server cannot be reached."
+  },
+  "errorNoConnectionBody": "Check your internet connection and try again.",
+  "@errorNoConnectionBody": {
+    "description": "Error text when the server cannot be reached."
+  },
+  "errorServerTitle": "The service is not available",
+  "@errorServerTitle": {
+    "description": "Error title when the server reports an error."
+  },
+  "errorServerBody": "Please try again in a few minutes.",
+  "@errorServerBody": {
+    "description": "Error text when the server reports an error."
+  },
+  "errorUnexpectedTitle": "The answer could not be read",
+  "@errorUnexpectedTitle": {
+    "description": "Error title when the server sends data the app does not understand."
+  },
+  "errorUnexpectedBody": "The service may have changed. Please try again later.",
+  "@errorUnexpectedBody": {
+    "description": "Error text when the server sends data the app does not understand."
+  },
   "searchIntroTitle": "Cheapest parking in Istanbul",
   "@searchIntroTitle": {
-    "description": "Headline on the search screen before a destination is chosen."
+    "description": "Headline on the search screen."
   },
-  "searchIntroBody": "Soon you can choose a destination and how long you will stay here.",
-  "@searchIntroBody": {
-    "description": "Text below the headline until the search form exists."
+  "searchDestinationLabel": "Where are you going?",
+  "@searchDestinationLabel": {
+    "description": "Label of the destination field on the search screen."
+  },
+  "searchDestinationHint": "Choose a destination",
+  "@searchDestinationHint": {
+    "description": "Shown in the destination field while it is empty."
+  },
+  "searchStayLabel": "How long will you stay?",
+  "@searchStayLabel": {
+    "description": "Label of the slider for the length of the stay."
+  },
+  "searchRadiusLabel": "How far away may it be?",
+  "@searchRadiusLabel": {
+    "description": "Label of the choice between 500 m, 1 km and 2 km."
+  },
+  "destinationSearchHint": "Place or address in Istanbul",
+  "@destinationSearchHint": {
+    "description": "Hint in the text field of the destination screen."
+  },
+  "destinationClear": "Clear text",
+  "@destinationClear": {
+    "description": "Tooltip of the button that empties the text field."
+  },
+  "destinationTypeMore": "Type at least 3 letters, for example \"Taksim\".",
+  "@destinationTypeMore": {
+    "description": "Shown while the text is too short to search."
+  },
+  "destinationNotFoundTitle": "No place found",
+  "@destinationNotFoundTitle": {
+    "description": "Title when a destination search has no result."
+  },
+  "destinationNotFoundBody": "Check the spelling, or try a nearby place in Istanbul.",
+  "@destinationNotFoundBody": {
+    "description": "Text when a destination search has no result."
+  },
+  "destinationAttribution": "Search by Photon, data © OpenStreetMap contributors",
+  "@destinationAttribution": {
+    "description": "Required credit below the places found."
+  },
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "description": "Length of a stay under one hour.",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "durationHours": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@durationHours": {
+    "description": "Length of a stay in full hours.",
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "durationHoursMinutes": "{hours} h {minutes} min",
+  "@durationHoursMinutes": {
+    "description": "Length of a stay in hours and minutes.",
+    "placeholders": {
+      "hours": { "type": "int" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "distanceMeters": "{meters} m",
+  "@distanceMeters": {
+    "description": "Distance under one kilometre.",
+    "placeholders": {
+      "meters": { "type": "int" }
+    }
+  },
+  "distanceKilometers": "{kilometers} km",
+  "@distanceKilometers": {
+    "description": "Distance of one kilometre or more, with at most one decimal.",
+    "placeholders": {
+      "kilometers": { "type": "double", "format": "decimalPattern" }
+    }
   }
 }

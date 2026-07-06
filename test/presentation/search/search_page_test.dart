@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/presentation/destination/destination_page.dart';
+
+import '../../helpers/app_robot.dart';
+import '../../helpers/mocks.dart';
+
+void main() {
+  late MockPlaceRepository places;
+
+  const moda = Place(
+    name: 'Moda',
+    area: 'Caferağa, Kadıköy',
+    location: GeoPoint(40.98, 29.02),
+  );
+
+  setUp(() => places = MockPlaceRepository());
+
+  /// Opens the destination page and types [text].
+  Future<void> searchFor(WidgetTester tester, String text) async {
+    await tester.tap(find.text('Choose a destination'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  }
+
+  group('choosing a destination', () {
+    testWidgets('puts the chosen place on the search page', (tester) async {
+      when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+      await tester.startApp(placeRepository: places);
+
+      await searchFor(tester, 'Moda');
+      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      await tester.tap(find.text('Caferağa, Kadıköy'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DestinationPage), findsNothing);
+      expect(find.text('Moda'), findsOneWidget);
+    });
+
+    testWidgets('says when nothing was found', (tester) async {
+      when(() => places.search('Moda')).thenAnswer((_) async => []);
+      await tester.startApp(placeRepository: places);
+
+      await searchFor(tester, 'Moda');
+
+      expect(find.text('No place found'), findsOneWidget);
+    });
+
+    testWidgets('can try again after an error', (tester) async {
+      when(
+        () => places.search('Moda'),
+      ).thenThrow(const NoConnectionException());
+      await tester.startApp(placeRepository: places);
+      await searchFor(tester, 'Moda');
+      expect(find.text('No connection'), findsOneWidget);
+
+      when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+      expect(find.text('Caferağa, Kadıköy'), findsOneWidget);
+    });
+
+    testWidgets('can be cleared', (tester) async {
+      when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+      await tester.startApp(placeRepository: places);
+      await searchFor(tester, 'Moda');
+
+      await tester.tap(find.byTooltip('Clear text'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Moda'), findsNothing);
+      expect(find.textContaining('at least 3 letters'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {
+    await tester.startApp();
+    expect(find.text('2 hours'), findsOneWidget);
+
+    await tester.drag(find.byType(Slider), const Offset(-800, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('30 min'), findsOneWidget);
+
+    await tester.drag(find.byType(Slider), const Offset(1600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('24 hours'), findsOneWidget);
+  });
+
+  for (final language in ['en', 'tr']) {
+    testWidgets('fits a small phone with large $language text', (tester) async {
+      tester.useSmallPhoneWithLargeText();
+      await tester.startApp(language: language);
+
+      await tester.scrollUntilVisible(find.text('2 km'), 200);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
