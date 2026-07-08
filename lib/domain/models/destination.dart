@@ -8,6 +8,14 @@ sealed class Destination extends Equatable {
   final GeoPoint location;
 }
 
+/// Where the phone is now.
+final class CurrentLocation extends Destination {
+  const CurrentLocation(super.location);
+
+  @override
+  List<Object> get props => [location];
+}
+
 /// A place found by its name.
 final class Place extends Destination {
   const Place({

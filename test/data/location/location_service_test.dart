@@ -1,0 +1,111 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:ucuzpark/data/location/location_service.dart';
+import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
+
+import '../../helpers/mocks.dart';
+
+void main() {
+  late MockGeolocator geolocator;
+  late LocationService service;
+
+  final position = Position(
+    latitude: 41.03,
+    longitude: 28.98,
+    timestamp: DateTime.utc(2026, 7, 8),
+    accuracy: 10,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+  const location = GeoPoint(41.03, 28.98);
+
+  Future<Position> currentPosition() => geolocator.getCurrentPosition(
+    locationSettings: any(named: 'locationSettings'),
+  );
+
+  setUp(() {
+    geolocator = MockGeolocator();
+    service = LocationService(geolocator: geolocator);
+
+    when(geolocator.isLocationServiceEnabled).thenAnswer((_) async => true);
+    when(
+      geolocator.checkPermission,
+    ).thenAnswer((_) async => LocationPermission.whileInUse);
+    when(currentPosition).thenAnswer((_) async => position);
+  });
+
+  Future<void> expectProblem(LocationProblem problem) {
+    return expectLater(
+      service.findCurrentLocation(),
+      throwsA(
+        isA<LocationException>().having((e) => e.problem, 'problem', problem),
+      ),
+    );
+  }
+
+  group('LocationService.findCurrentLocation', () {
+    test('returns the position without asking again', () async {
+      expect(await service.findCurrentLocation(), location);
+      verifyNever(geolocator.requestPermission);
+    });
+
+    test('asks for permission the first time', () async {
+      when(
+        geolocator.checkPermission,
+      ).thenAnswer((_) async => LocationPermission.denied);
+      when(
+        geolocator.requestPermission,
+      ).thenAnswer((_) async => LocationPermission.whileInUse);
+
+      expect(await service.findCurrentLocation(), location);
+    });
+
+    test('reports when the user does not allow it', () async {
+      when(
+        geolocator.checkPermission,
+      ).thenAnswer((_) async => LocationPermission.denied);
+      when(
+        geolocator.requestPermission,
+      ).thenAnswer((_) async => LocationPermission.denied);
+
+      await expectProblem(LocationProblem.denied);
+    });
+
+    test('reports when Android does not ask again', () async {
+      when(
+        geolocator.checkPermission,
+      ).thenAnswer((_) async => LocationPermission.deniedForever);
+
+      await expectProblem(LocationProblem.deniedForever);
+      verifyNever(geolocator.requestPermission);
+    });
+
+    test('reports when location is turned off', () async {
+      when(geolocator.isLocationServiceEnabled).thenAnswer((_) async => false);
+
+      await expectProblem(LocationProblem.turnedOff);
+    });
+
+    test('uses the last known position when finding a new one fails', () async {
+      when(currentPosition).thenThrow(TimeoutException('Indoors'));
+      when(geolocator.getLastKnownPosition).thenAnswer((_) async => position);
+
+      expect(await service.findCurrentLocation(), location);
+    });
+
+    test('reports when there is no position at all', () async {
+      when(currentPosition).thenThrow(TimeoutException('Indoors'));
+      when(geolocator.getLastKnownPosition).thenAnswer((_) async => null);
+
+      await expectProblem(LocationProblem.notFound);
+    });
+  });
+}

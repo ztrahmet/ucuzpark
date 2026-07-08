@@ -3,13 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/app/app_router.dart';
 import 'package:ucuzpark/app/app_theme.dart';
+import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 class UcuzParkApp extends StatefulWidget {
-  const UcuzParkApp({required this.placeRepository, super.key});
+  const UcuzParkApp({
+    required this.placeRepository,
+    required this.locationService,
+    super.key,
+  });
 
   final PlaceRepository placeRepository;
+  final LocationService locationService;
 
   @override
   State<UcuzParkApp> createState() => _UcuzParkAppState();
@@ -29,7 +35,10 @@ class _UcuzParkAppState extends State<UcuzParkApp> {
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
-      providers: [RepositoryProvider.value(value: widget.placeRepository)],
+      providers: [
+        RepositoryProvider.value(value: widget.placeRepository),
+        RepositoryProvider.value(value: widget.locationService),
+      ],
       child: MaterialApp.router(
         onGenerateTitle: (context) => context.l10n.appTitle,
         theme: AppTheme.light,

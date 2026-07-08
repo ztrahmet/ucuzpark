@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
+import 'package:ucuzpark/presentation/destination/current_location_tile.dart';
 import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 
@@ -12,8 +14,11 @@ class DestinationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => PlaceSearchBloc(context.read()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (context) => PlaceSearchBloc(context.read())),
+        BlocProvider(create: (context) => CurrentLocationCubit(context.read())),
+      ],
       child: const _DestinationView(),
     );
   }
@@ -70,23 +75,32 @@ class _DestinationViewState extends State<_DestinationView> {
           ),
         ],
       ),
-      body: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
-        builder: (context, state) => switch (state) {
-          PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
-          PlaceSearchLoading() => const Center(
-            child: CircularProgressIndicator(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CurrentLocationTile(),
+          const Divider(height: 1),
+          Expanded(
+            child: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
+              builder: (context, state) => switch (state) {
+                PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
+                PlaceSearchLoading() => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                PlaceSearchLoaded(places: []) => MessageView(
+                  icon: Icons.search_off,
+                  title: l10n.destinationNotFoundTitle,
+                  body: l10n.destinationNotFoundBody,
+                ),
+                PlaceSearchLoaded(:final places) => _PlaceList(places),
+                PlaceSearchFailed(:final error) => ErrorView(
+                  error: error,
+                  onRetry: _search,
+                ),
+              },
+            ),
           ),
-          PlaceSearchLoaded(places: []) => MessageView(
-            icon: Icons.search_off,
-            title: l10n.destinationNotFoundTitle,
-            body: l10n.destinationNotFoundBody,
-          ),
-          PlaceSearchLoaded(:final places) => _PlaceList(places),
-          PlaceSearchFailed(:final error) => ErrorView(
-            error: error,
-            onRetry: _search,
-          ),
-        },
+        ],
       ),
     );
   }
@@ -99,7 +113,7 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
     );

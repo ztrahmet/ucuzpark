@@ -76,6 +76,30 @@
   "@destinationAttribution": {
     "description": "Required credit below the places found."
   },
+  "destinationUseLocation": "Use my location",
+  "@destinationUseLocation": {
+    "description": "List entry that chooses the position of the phone."
+  },
+  "destinationCurrentLocation": "My location",
+  "@destinationCurrentLocation": {
+    "description": "Name of the destination when the position of the phone was chosen."
+  },
+  "locationTurnedOff": "Location is turned off on this phone. You can also search for a place.",
+  "@locationTurnedOff": {
+    "description": "Message when location is turned off for the whole phone."
+  },
+  "locationDenied": "The app may not use your location. You can also search for a place.",
+  "@locationDenied": {
+    "description": "Message when the user did not allow location."
+  },
+  "locationNotFound": "Your location could not be found. You can also search for a place.",
+  "@locationNotFound": {
+    "description": "Message when the phone cannot find its position."
+  },
+  "locationSettings": "Settings",
+  "@locationSettings": {
+    "description": "Button that opens the phone settings."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

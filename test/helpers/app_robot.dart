@@ -10,6 +10,7 @@ extension AppRobot on WidgetTester {
     String language = 'en',
     Brightness brightness = Brightness.light,
     MockPlaceRepository? placeRepository,
+    MockLocationService? locationService,
   }) async {
     platformDispatcher
       ..localesTestValue = [Locale(language)]
@@ -17,7 +18,10 @@ extension AppRobot on WidgetTester {
     addTearDown(platformDispatcher.clearAllTestValues);
 
     await pumpWidget(
-      UcuzParkApp(placeRepository: placeRepository ?? MockPlaceRepository()),
+      UcuzParkApp(
+        placeRepository: placeRepository ?? MockPlaceRepository(),
+        locationService: locationService ?? MockLocationService(),
+      ),
     );
     await pumpAndSettle();
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/errors/location_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
@@ -76,6 +77,59 @@ void main() {
 
       expect(find.text('Moda'), findsNothing);
       expect(find.textContaining('at least 3 letters'), findsOneWidget);
+    });
+  });
+
+  group('using the current location', () {
+    late MockLocationService location;
+
+    setUp(() => location = MockLocationService());
+
+    Future<void> useMyLocation(WidgetTester tester) async {
+      await tester.startApp(locationService: location);
+      await tester.tap(find.text('Choose a destination'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use my location'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('puts it on the search page', (tester) async {
+      when(
+        location.findCurrentLocation,
+      ).thenAnswer((_) async => const GeoPoint(41, 29));
+
+      await useMyLocation(tester);
+
+      expect(find.byType(DestinationPage), findsNothing);
+      expect(find.text('My location'), findsOneWidget);
+    });
+
+    testWidgets('keeps the text search usable without permission', (
+      tester,
+    ) async {
+      when(
+        location.findCurrentLocation,
+      ).thenThrow(const LocationException(LocationProblem.denied));
+
+      await useMyLocation(tester);
+
+      expect(find.textContaining('may not use your location'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('offers the settings when Android does not ask again', (
+      tester,
+    ) async {
+      when(
+        location.findCurrentLocation,
+      ).thenThrow(const LocationException(LocationProblem.deniedForever));
+      when(location.openAppSettings).thenAnswer((_) async {});
+
+      await useMyLocation(tester);
+      await tester.tap(find.text('Settings'));
+
+      verify(location.openAppSettings).called(1);
     });
   });
 
