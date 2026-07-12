@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
@@ -17,6 +18,16 @@ extension Format on AppLocalizations {
     final rounded = (meters / 10).round() * 10;
     if (rounded < 1000) return distanceMeters(rounded);
     return distanceKilometers((meters / 100).round() / 10);
+  }
+
+  /// Shows kuruş only when there are any: "₺170", "₺99.50".
+  String price(int kurus) {
+    if (kurus == 0) return resultsFree;
+    return NumberFormat.currency(
+      locale: localeName,
+      symbol: '₺',
+      decimalDigits: kurus % 100 == 0 ? 0 : 2,
+    ).format(kurus / 100);
   }
 
   String destinationName(Destination destination) => switch (destination) {

@@ -9,6 +9,7 @@ extension AppRobot on WidgetTester {
   Future<void> startApp({
     String language = 'en',
     Brightness brightness = Brightness.light,
+    MockParkingRepository? parkingRepository,
     MockPlaceRepository? placeRepository,
     MockLocationService? locationService,
   }) async {
@@ -19,6 +20,7 @@ extension AppRobot on WidgetTester {
 
     await pumpWidget(
       UcuzParkApp(
+        parkingRepository: parkingRepository ?? MockParkingRepository(),
         placeRepository: placeRepository ?? MockPlaceRepository(),
         locationService: locationService ?? MockLocationService(),
       ),

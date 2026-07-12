@@ -100,6 +100,74 @@
   "@locationSettings": {
     "description": "Button that opens the phone settings."
   },
+  "searchButton": "Find parking",
+  "@searchButton": {
+    "description": "Button that starts the search."
+  },
+  "resultsHeader": "Estimated total price for {stay} if you arrive now. Distances are in a straight line.",
+  "@resultsHeader": {
+    "description": "Explains the numbers in the list of car parks.",
+    "placeholders": {
+      "stay": { "type": "String", "example": "3 hours" }
+    }
+  },
+  "resultsFree": "Free",
+  "@resultsFree": {
+    "description": "Price of a stay within the free minutes."
+  },
+  "resultsPriceUnknown": "Price unknown",
+  "@resultsPriceUnknown": {
+    "description": "Shown when a car park has no price for cars."
+  },
+  "resultsPriceNotLoaded": "Price not loaded",
+  "@resultsPriceNotLoaded": {
+    "description": "Shown when loading the price of one car park failed."
+  },
+  "resultsFreeSpaces": "{free} of {capacity} spaces free",
+  "@resultsFreeSpaces": {
+    "description": "Free spaces of a car park.",
+    "placeholders": {
+      "free": { "type": "int" },
+      "capacity": { "type": "int" }
+    }
+  },
+  "resultsFreeSpacesUnknown": "Free spaces unknown",
+  "@resultsFreeSpacesUnknown": {
+    "description": "Shown when a car park does not report free spaces."
+  },
+  "resultsFull": "Full",
+  "@resultsFull": {
+    "description": "Shown when a car park has no free space."
+  },
+  "resultsClosed": "Closed now ({hours})",
+  "@resultsClosed": {
+    "description": "Shown when a car park is closed on arrival.",
+    "placeholders": {
+      "hours": { "type": "String", "example": "08:00-18:00" }
+    }
+  },
+  "resultsClosesEarly": "Closes before your stay ends ({hours})",
+  "@resultsClosesEarly": {
+    "description": "Warning when a car park closes during the stay.",
+    "placeholders": {
+      "hours": { "type": "String", "example": "08:00-18:00" }
+    }
+  },
+  "resultsEmptyTitle": "No car park nearby",
+  "@resultsEmptyTitle": {
+    "description": "Title when there is no car park within the radius."
+  },
+  "resultsEmptyBody": "There is no İSPARK car park within {radius} of your destination. Try a larger distance.",
+  "@resultsEmptyBody": {
+    "description": "Text when there is no car park within the radius.",
+    "placeholders": {
+      "radius": { "type": "String", "example": "500 m" }
+    }
+  },
+  "resultsChangeSearch": "Change search",
+  "@resultsChangeSearch": {
+    "description": "Button that goes back to the search screen."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

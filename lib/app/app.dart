@@ -4,16 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/app/app_router.dart';
 import 'package:ucuzpark/app/app_theme.dart';
 import 'package:ucuzpark/data/location/location_service.dart';
+import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 class UcuzParkApp extends StatefulWidget {
   const UcuzParkApp({
+    required this.parkingRepository,
     required this.placeRepository,
     required this.locationService,
     super.key,
   });
 
+  final ParkingRepository parkingRepository;
   final PlaceRepository placeRepository;
   final LocationService locationService;
 
@@ -36,6 +39,7 @@ class _UcuzParkAppState extends State<UcuzParkApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider.value(value: widget.parkingRepository),
         RepositoryProvider.value(value: widget.placeRepository),
         RepositoryProvider.value(value: widget.locationService),
       ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/app/app_router.dart';
@@ -23,12 +25,35 @@ class _SearchPageState extends State<SearchPage> {
     if (chosen != null && mounted) setState(() => _destination = chosen);
   }
 
+  void _showResults(Destination destination) {
+    unawaited(
+      context.push(
+        AppRoutes.results,
+        extra: ParkingSearch(
+          destination: destination,
+          stay: _stay,
+          radius: _radius,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final destination = _destination;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.appTitle)),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.all(16),
+        child: FilledButton(
+          onPressed: destination == null
+              ? null
+              : () => _showResults(destination),
+          child: Text(l10n.searchButton),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -39,7 +64,7 @@ class _SearchPageState extends State<SearchPage> {
           const SizedBox(height: 24),
           _Label(l10n.searchDestinationLabel),
           _DestinationField(
-            destination: _destination,
+            destination: destination,
             onTap: _chooseDestination,
           ),
           const SizedBox(height: 24),

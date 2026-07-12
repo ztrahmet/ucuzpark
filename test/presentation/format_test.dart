@@ -36,6 +36,19 @@ void main() {
     }
   });
 
+  test('formats prices', () {
+    const examples = {
+      0: ('Free', 'Ücretsiz'),
+      17000: ('₺170', '₺170'),
+      9950: ('₺99.50', '₺99,50'),
+      125000: ('₺1,250', '₺1.250'),
+    };
+    for (final MapEntry(key: kurus, value: (en, tr)) in examples.entries) {
+      expect(english.price(kurus), en);
+      expect(turkish.price(kurus), tr);
+    }
+  });
+
   test('every stay has its own text', () {
     final texts = ParkingSearch.stays.map(english.duration).toSet();
 
