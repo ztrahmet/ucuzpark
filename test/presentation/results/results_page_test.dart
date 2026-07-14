@@ -140,6 +140,11 @@ void main() {
           openingStatus: OpeningStatus.closed,
         ),
       ]);
+      expect(find.text('Full'), findsNothing);
+      expect(find.textContaining('Closed now'), findsNothing);
+
+      await tester.tap(find.text('Show full and closed car parks (2)'));
+      await tester.pumpAndSettle();
 
       expect(
         find.text('Closes before your stay ends (08:00-18:00)'),
@@ -148,6 +153,82 @@ void main() {
       expect(find.text('Free spaces unknown'), findsOneWidget);
       expect(find.text('Full'), findsOneWidget);
       expect(find.text('Closed now (08:00-18:00)'), findsOneWidget);
+    });
+
+    testWidgets('says when all car parks are full or closed', (tester) async {
+      await openLoadedResults(tester, [testOption(freeSpaces: 0)]);
+
+      expect(find.byType(ParkingOptionCard), findsNothing);
+      expect(find.textContaining('full or closed right now'), findsOneWidget);
+      expect(find.byType(Switch), findsOneWidget);
+    });
+
+    testWidgets('keeps the last car park above the navigation bar', (
+      tester,
+    ) async {
+      tester.view.padding = FakeViewPadding(
+        bottom: 48 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.reset);
+      await openLoadedResults(tester, [
+        for (var id = 1; id <= 10; id++) testOption(id: id),
+      ]);
+
+      // The list only knows its full length after building the last card.
+      await tester.dragUntilVisible(
+        find.text('Test Otoparkı 10'),
+        find.byType(ListView),
+        const Offset(0, -300),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+
+      final screen = tester.getRect(find.byType(Scaffold).last);
+      final lastCard = tester.getRect(find.byType(ParkingOptionCard).last);
+      expect(lastCard.bottom, lessThanOrEqualTo(screen.bottom - 48));
+    });
+
+    testWidgets('has no switch when every car park is available', (
+      tester,
+    ) async {
+      await openLoadedResults(tester, [testOption()]);
+
+      expect(find.byType(Switch), findsNothing);
+    });
+
+    testWidgets('loads new free spaces when pulled down', (tester) async {
+      await openLoadedResults(tester, [testOption()]);
+      when(
+        () => parking.findParking(search, refresh: true),
+      ).thenAnswer((_) async => [testOption(freeSpaces: 5)]);
+
+      await tester.fling(
+        find.byType(ParkingOptionCard),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('5 of 100 spaces free'), findsOneWidget);
+    });
+
+    testWidgets('keeps the earlier results when refreshing fails', (
+      tester,
+    ) async {
+      await openLoadedResults(tester, [testOption()]);
+      when(
+        () => parking.findParking(search, refresh: true),
+      ).thenThrow(const NoConnectionException());
+
+      await tester.fling(
+        find.byType(ParkingOptionCard),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not refresh'), findsOneWidget);
+      expect(find.byType(ParkingOptionCard), findsOneWidget);
     });
 
     testWidgets('suggests a larger distance when nothing is near', (

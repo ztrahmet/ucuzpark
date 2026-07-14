@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
@@ -24,13 +23,22 @@ class ResultsPage extends StatelessWidget {
         appBar: AppBar(
           title: Text(context.l10n.destinationName(search.destination)),
         ),
-        body: BlocBuilder<ResultsBloc, ResultsState>(
+        body: BlocConsumer<ResultsBloc, ResultsState>(
+          listenWhen: (previous, current) =>
+              previous is ResultsLoaded && previous.isRefreshing,
+          listener: (context, state) {
+            if (state case ResultsLoaded(refreshError: != null)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l10n.resultsRefreshFailed)),
+              );
+            }
+          },
           builder: (context, state) => switch (state) {
             ResultsLoading() => const Center(
               child: CircularProgressIndicator(),
             ),
             ResultsLoaded(options: []) => _NothingNearby(search.radius),
-            ResultsLoaded(:final options) => _OptionList(search, options),
+            ResultsLoaded() => _OptionList(search, state),
             ResultsFailed(:final error) => ErrorView(
               error: error,
               onRetry: () {
@@ -66,26 +74,61 @@ class _NothingNearby extends StatelessWidget {
 }
 
 class _OptionList extends StatelessWidget {
-  const _OptionList(this.search, this.options);
+  const _OptionList(this.search, this.state);
 
   final ParkingSearch search;
-  final List<ParkingOption> options;
+  final ResultsLoaded state;
+
+  Future<void> _refresh(BuildContext context) async {
+    final bloc = context.read<ResultsBloc>()..add(const ResultsRefreshed());
+    // Keeps the refresh indicator visible until the new state is there.
+    await bloc.stream.firstWhere(
+      (state) => state is! ResultsLoaded || !state.isRefreshing,
+      orElse: () => bloc.state,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final options = state.visibleOptions;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          l10n.resultsHeader(l10n.duration(search.stay)),
-          style: Theme.of(context).textTheme.bodyMedium,
+    return RefreshIndicator(
+      onRefresh: () => _refresh(context),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Keeps the last card above the navigation bar of the phone.
+        padding: const EdgeInsets.all(16).copyWith(
+          bottom: 16 + MediaQuery.paddingOf(context).bottom,
         ),
-        const SizedBox(height: 8),
-        for (final option in options)
-          ParkingOptionCard(key: ValueKey(option.carPark.id), option: option),
-      ],
+        children: [
+          Text(
+            l10n.resultsHeader(l10n.duration(search.stay)),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (state.unavailableCount > 0)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.resultsShowUnavailable(state.unavailableCount)),
+              value: state.showUnavailable,
+              onChanged: (show) => context.read<ResultsBloc>().add(
+                ResultsUnavailableToggled(show: show),
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (options.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Text(
+                l10n.resultsAllUnavailable,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          for (final option in options)
+            ParkingOptionCard(key: ValueKey(option.carPark.id), option: option),
+        ],
+      ),
     );
   }
 }

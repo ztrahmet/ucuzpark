@@ -8,3 +8,14 @@ sealed class ResultsEvent {
 final class ResultsRequested extends ResultsEvent {
   const ResultsRequested();
 }
+
+/// The user pulled the list down to load free spaces again.
+final class ResultsRefreshed extends ResultsEvent {
+  const ResultsRefreshed();
+}
+
+final class ResultsUnavailableToggled extends ResultsEvent {
+  const ResultsUnavailableToggled({required this.show});
+
+  final bool show;
+}

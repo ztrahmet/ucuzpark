@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 
 import '../../helpers/car_parks.dart';
@@ -56,6 +60,87 @@ void main() {
       seed: () => const ResultsFailed(NoConnectionException()),
       act: (bloc) => bloc.add(const ResultsRequested()),
       expect: () => [const ResultsLoading(), ResultsLoaded(options)],
+    );
+  });
+
+  group('ResultsBloc with loaded results', () {
+    final full = testOption(id: 3, freeSpaces: 0);
+    final closed = testOption(id: 4, openingStatus: OpeningStatus.closed);
+    final all = [...options, full, closed];
+
+    When<Future<List<ParkingOption>>> whenRefreshed() {
+      return when(() => repository.findParking(testSearch, refresh: true));
+    }
+
+    test('hides full and closed car parks by default', () {
+      final state = ResultsLoaded(all);
+
+      expect(state.visibleOptions, options);
+      expect(state.unavailableCount, 2);
+      expect(ResultsLoaded(all, showUnavailable: true).visibleOptions, all);
+    });
+
+    blocTest<ResultsBloc, ResultsState>(
+      'shows and hides full and closed car parks',
+      build: build,
+      seed: () => ResultsLoaded(all),
+      act: (bloc) => bloc
+        ..add(const ResultsUnavailableToggled(show: true))
+        ..add(const ResultsUnavailableToggled(show: false)),
+      expect: () => [
+        ResultsLoaded(all, showUnavailable: true),
+        ResultsLoaded(all),
+      ],
+    );
+
+    blocTest<ResultsBloc, ResultsState>(
+      'keeps the old results visible while it refreshes',
+      setUp: () => whenRefreshed().thenAnswer((_) async => options),
+      build: build,
+      seed: () => ResultsLoaded(all, showUnavailable: true),
+      act: (bloc) => bloc.add(const ResultsRefreshed()),
+      expect: () => [
+        ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
+        ResultsLoaded(options, showUnavailable: true),
+      ],
+    );
+
+    blocTest<ResultsBloc, ResultsState>(
+      'keeps the old results when a refresh fails',
+      setUp: () => whenRefreshed().thenThrow(const NoConnectionException()),
+      build: build,
+      seed: () => ResultsLoaded(all),
+      act: (bloc) => bloc.add(const ResultsRefreshed()),
+      expect: () => [
+        ResultsLoaded(all, isRefreshing: true),
+        ResultsLoaded(all, refreshError: const NoConnectionException()),
+      ],
+    );
+
+    final answer = Completer<List<ParkingOption>>();
+    blocTest<ResultsBloc, ResultsState>(
+      'keeps the switch as the user set it during a refresh',
+      setUp: () => whenRefreshed().thenAnswer((_) => answer.future),
+      build: build,
+      seed: () => ResultsLoaded(all),
+      act: (bloc) async {
+        bloc
+          ..add(const ResultsRefreshed())
+          ..add(const ResultsRefreshed())
+          ..add(const ResultsUnavailableToggled(show: true));
+        await pumpEventQueue();
+        answer.complete(options);
+      },
+      expect: () => [
+        ResultsLoaded(all, isRefreshing: true),
+        ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
+        ResultsLoaded(options, showUnavailable: true),
+      ],
+      verify: (_) {
+        verify(
+          () => repository.findParking(testSearch, refresh: true),
+        ).called(1);
+      },
     );
   });
 }

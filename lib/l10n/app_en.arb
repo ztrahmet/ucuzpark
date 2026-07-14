@@ -168,6 +168,21 @@
   "@resultsChangeSearch": {
     "description": "Button that goes back to the search screen."
   },
+  "resultsShowUnavailable": "Show full and closed car parks ({count})",
+  "@resultsShowUnavailable": {
+    "description": "Switch above the list. The number is how many there are.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "resultsAllUnavailable": "All car parks nearby are full or closed right now.",
+  "@resultsAllUnavailable": {
+    "description": "Shown instead of the list while full and closed car parks are hidden."
+  },
+  "resultsRefreshFailed": "Could not refresh. These are the earlier results.",
+  "@resultsRefreshFailed": {
+    "description": "Message when pulling the list down to refresh failed."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

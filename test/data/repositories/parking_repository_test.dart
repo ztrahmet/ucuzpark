@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
@@ -93,6 +95,23 @@ void main() {
       expect(options.single.freeSpaces, 3);
       expect(options.single.kurus, 15000);
       verify(() => api.fetchCarParkDetail(2)).called(1);
+    });
+
+    test('loads at most 4 details at a time', () async {
+      var running = 0;
+      var mostRunning = 0;
+      when(api.fetchCarParks).thenAnswer(
+        (_) async => [for (var id = 1; id <= 10; id++) testCarPark(id: id)],
+      );
+      when(() => api.fetchCarParkDetail(any())).thenAnswer((call) async {
+        mostRunning = max(mostRunning, ++running);
+        await pumpEventQueue();
+        running--;
+        return testCarParkDetail(carParkId: call.positionalArguments[0] as int);
+      });
+
+      expect(await idsAndPrices(), hasLength(10));
+      expect(mostRunning, 4);
     });
 
     test('still shows a car park whose detail fails', () async {
