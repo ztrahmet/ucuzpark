@@ -9,7 +9,12 @@ class LocationService {
   LocationService({GeolocatorPlatform? geolocator})
     : _geolocator = geolocator ?? GeolocatorPlatform.instance;
 
-  static const _timeLimit = Duration(seconds: 15);
+  static final _settings = AndroidSettings(
+    timeLimit: const Duration(seconds: 15),
+    // Uses Android itself instead of Google Play services, which would ask the
+    // user to share sensor data with Google.
+    forceLocationManager: true,
+  );
 
   final GeolocatorPlatform _geolocator;
 
@@ -46,9 +51,7 @@ class LocationService {
 
   Future<Position> _currentPosition() async {
     try {
-      return await _geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(timeLimit: _timeLimit),
-      );
+      return await _geolocator.getCurrentPosition(locationSettings: _settings);
     } on TimeoutException {
       // Common indoors. The last position is usually close enough.
       final last = await _geolocator.getLastKnownPosition();

@@ -57,6 +57,24 @@ void main() {
       verifyNever(geolocator.requestPermission);
     });
 
+    test('does not use Google Play services', () async {
+      await service.findCurrentLocation();
+
+      final settings = verify(
+        () => geolocator.getCurrentPosition(
+          locationSettings: captureAny(named: 'locationSettings'),
+        ),
+      ).captured.single;
+      expect(
+        settings,
+        isA<AndroidSettings>().having(
+          (settings) => settings.forceLocationManager,
+          'forceLocationManager',
+          isTrue,
+        ),
+      );
+    });
+
     test('asks for permission the first time', () async {
       when(
         geolocator.checkPermission,
