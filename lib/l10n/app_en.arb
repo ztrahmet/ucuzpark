@@ -183,6 +183,10 @@
   "@resultsRefreshFailed": {
     "description": "Message when pulling the list down to refresh failed."
   },
+  "mapAttribution": "© OpenStreetMap contributors",
+  "@mapAttribution": {
+    "description": "Required credit on every map."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/app/app.dart';
 
+import 'fake_map_tiles.dart';
 import 'mocks.dart';
 
 /// Starts the whole app with fake data sources.
@@ -12,6 +13,7 @@ extension AppRobot on WidgetTester {
     MockParkingRepository? parkingRepository,
     MockPlaceRepository? placeRepository,
     MockLocationService? locationService,
+    MockLinkOpener? linkOpener,
   }) async {
     platformDispatcher
       ..localesTestValue = [Locale(language)]
@@ -23,6 +25,8 @@ extension AppRobot on WidgetTester {
         parkingRepository: parkingRepository ?? MockParkingRepository(),
         placeRepository: placeRepository ?? MockPlaceRepository(),
         locationService: locationService ?? MockLocationService(),
+        mapTiles: const FakeMapTiles(),
+        linkOpener: linkOpener ?? MockLinkOpener(),
       ),
     );
     await pumpAndSettle();
