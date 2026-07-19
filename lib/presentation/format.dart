@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 /// Turns values into texts in the current language.
@@ -29,6 +30,13 @@ extension Format on AppLocalizations {
       decimalDigits: kurus % 100 == 0 ? 0 : 2,
     ).format(kurus / 100);
   }
+
+  /// The price of [option], or why there is none.
+  String priceOf(ParkingOption option) => switch (option) {
+    ParkingOption(:final kurus?) => price(kurus),
+    ParkingOption(detail: null) => resultsPriceNotLoaded,
+    _ => resultsPriceUnknown,
+  };
 
   String destinationName(Destination destination) => switch (destination) {
     Place(:final name) => name,

@@ -6,22 +6,41 @@ import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
+import 'package:ucuzpark/presentation/results/results_map.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 
-/// The car parks near a destination, cheapest first.
-class ResultsPage extends StatelessWidget {
+/// The car parks near a destination, cheapest first, as a list or on a map.
+class ResultsPage extends StatefulWidget {
   const ResultsPage({required this.search, super.key});
 
   final ParkingSearch search;
 
   @override
+  State<ResultsPage> createState() => _ResultsPageState();
+}
+
+class _ResultsPageState extends State<ResultsPage> {
+  bool _showMap = false;
+
+  @override
   Widget build(BuildContext context) {
+    final search = widget.search;
+
     return BlocProvider(
       create: (context) =>
           ResultsBloc(context.read(), search)..add(const ResultsRequested()),
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l10n.destinationName(search.destination)),
+          actions: [
+            IconButton(
+              onPressed: () => setState(() => _showMap = !_showMap),
+              tooltip: _showMap
+                  ? context.l10n.resultsShowList
+                  : context.l10n.resultsShowMap,
+              icon: Icon(_showMap ? Icons.list : Icons.map_outlined),
+            ),
+          ],
         ),
         body: BlocConsumer<ResultsBloc, ResultsState>(
           listenWhen: (previous, current) =>
@@ -38,6 +57,10 @@ class ResultsPage extends StatelessWidget {
               child: CircularProgressIndicator(),
             ),
             ResultsLoaded(options: []) => _NothingNearby(search.radius),
+            ResultsLoaded() when _showMap => ResultsMap(
+              search: search,
+              options: state.visibleOptions,
+            ),
             ResultsLoaded() => _OptionList(search, state),
             ResultsFailed(:final error) => ErrorView(
               error: error,

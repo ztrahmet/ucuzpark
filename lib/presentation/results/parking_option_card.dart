@@ -14,7 +14,6 @@ class ParkingOptionCard extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final carPark = option.carPark;
-    final kurus = option.kurus;
 
     return Card(
       child: Padding(
@@ -23,13 +22,9 @@ class ParkingOptionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              switch (kurus) {
-                final kurus? => l10n.price(kurus),
-                null when option.detail == null => l10n.resultsPriceNotLoaded,
-                null => l10n.resultsPriceUnknown,
-              },
+              l10n.priceOf(option),
               style: theme.textTheme.titleLarge?.copyWith(
-                color: kurus == null ? null : theme.colorScheme.primary,
+                color: option.kurus == null ? null : theme.colorScheme.primary,
                 fontWeight: FontWeight.bold,
               ),
             ),

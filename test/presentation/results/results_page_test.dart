@@ -231,6 +231,44 @@ void main() {
       expect(find.byType(ParkingOptionCard), findsOneWidget);
     });
 
+    group('map', () {
+      testWidgets('shows the same car parks as the list', (tester) async {
+        await openLoadedResults(tester, [
+          testOption(id: 1),
+          testOption(id: 2, kurus: null),
+          testOption(id: 3, freeSpaces: 0, kurus: 9000),
+        ]);
+
+        await tester.tap(find.byTooltip('Show map'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('₺170'), findsOneWidget);
+        expect(find.text('?'), findsOneWidget);
+        expect(find.text('₺90'), findsNothing);
+        expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Show list'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ParkingOptionCard), findsNWidgets(2));
+      });
+
+      testWidgets('shows the card of a tapped price', (tester) async {
+        await openLoadedResults(tester, [testOption(id: 1)]);
+        await tester.tap(find.byTooltip('Show map'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ParkingOptionCard), findsNothing);
+
+        await tester.tap(find.text('₺170'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ParkingOptionCard), findsOneWidget);
+        expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+
+        await tester.tapAt(const Offset(60, 200));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(ParkingOptionCard), findsNothing);
+      });
+    });
+
     testWidgets('suggests a larger distance when nothing is near', (
       tester,
     ) async {

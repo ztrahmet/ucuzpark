@@ -187,6 +187,22 @@
   "@mapAttribution": {
     "description": "Required credit on every map."
   },
+  "resultsShowMap": "Show map",
+  "@resultsShowMap": {
+    "description": "Tooltip of the button that switches from the list to the map."
+  },
+  "resultsShowList": "Show list",
+  "@resultsShowList": {
+    "description": "Tooltip of the button that switches from the map to the list."
+  },
+  "mapDestination": "Your destination",
+  "@mapDestination": {
+    "description": "Read aloud for the destination marker on the map."
+  },
+  "mapPriceUnknown": "?",
+  "@mapPriceUnknown": {
+    "description": "Shown on the map instead of a price that is not known."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",
