@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
 import 'package:ucuzpark/presentation/results/results_page.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
@@ -7,6 +8,7 @@ import 'package:ucuzpark/presentation/search/search_page.dart';
 abstract final class AppRoutes {
   static const search = '/';
   static const destination = '/destination';
+  static const destinationMap = '/destination/map';
 
   /// Needs a [ParkingSearch] as `extra`.
   static const results = '/results';
@@ -22,6 +24,10 @@ GoRouter createAppRouter() {
       GoRoute(
         path: AppRoutes.destination,
         builder: (context, state) => const DestinationPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.destinationMap,
+        builder: (context, state) => const DestinationMapPage(),
       ),
       GoRoute(
         path: AppRoutes.results,

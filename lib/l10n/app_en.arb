@@ -203,6 +203,22 @@
   "@mapPriceUnknown": {
     "description": "Shown on the map instead of a price that is not known."
   },
+  "destinationChooseOnMap": "Choose on the map",
+  "@destinationChooseOnMap": {
+    "description": "List entry that opens the map to choose a destination."
+  },
+  "destinationMapPoint": "Place on the map",
+  "@destinationMapPoint": {
+    "description": "Name of a destination that was chosen on the map."
+  },
+  "destinationMapHint": "Tap the map where you want to go.",
+  "@destinationMapHint": {
+    "description": "Instruction on the map for choosing a destination."
+  },
+  "destinationMapConfirm": "Use this place",
+  "@destinationMapConfirm": {
+    "description": "Button that confirms the place chosen on the map."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

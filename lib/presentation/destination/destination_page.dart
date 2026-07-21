@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ucuzpark/app/app_router.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
@@ -51,6 +52,11 @@ class _DestinationViewState extends State<_DestinationView> {
     _search();
   }
 
+  Future<void> _chooseOnMap() async {
+    final chosen = await context.push<Destination>(AppRoutes.destinationMap);
+    if (chosen != null && mounted) context.pop<Destination>(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -79,6 +85,11 @@ class _DestinationViewState extends State<_DestinationView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const CurrentLocationTile(),
+          ListTile(
+            leading: const Icon(Icons.map_outlined),
+            title: Text(l10n.destinationChooseOnMap),
+            onTap: _chooseOnMap,
+          ),
           const Divider(height: 1),
           Expanded(
             child: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(

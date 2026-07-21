@@ -41,5 +41,6 @@ extension Format on AppLocalizations {
   String destinationName(Destination destination) => switch (destination) {
     Place(:final name) => name,
     CurrentLocation() => destinationCurrentLocation,
+    MapPoint() => destinationMapPoint,
   };
 }

@@ -6,6 +6,7 @@ import 'package:ucuzpark/domain/errors/location_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
+import 'package:ucuzpark/presentation/map/app_map.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/mocks.dart';
@@ -131,6 +132,25 @@ void main() {
 
       verify(location.openAppSettings).called(1);
     });
+  });
+
+  testWidgets('a destination can be tapped on the map', (tester) async {
+    await tester.startApp();
+    await tester.tap(find.text('Choose a destination'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose on the map'));
+    await tester.pumpAndSettle();
+    final confirm = find.widgetWithText(FilledButton, 'Use this place');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+
+    await tester.tapAt(tester.getCenter(find.byType(AppMap)));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.location_pin), findsOneWidget);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DestinationPage), findsNothing);
+    expect(find.text('Place on the map'), findsOneWidget);
   });
 
   testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {

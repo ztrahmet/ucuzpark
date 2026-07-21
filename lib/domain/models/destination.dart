@@ -16,6 +16,14 @@ final class CurrentLocation extends Destination {
   List<Object> get props => [location];
 }
 
+/// A point the user tapped on the map.
+final class MapPoint extends Destination {
+  const MapPoint(super.location);
+
+  @override
+  List<Object> get props => [location];
+}
+
 /// A place found by its name.
 final class Place extends Destination {
   const Place({

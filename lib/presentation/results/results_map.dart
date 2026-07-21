@@ -5,6 +5,7 @@ import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
+import 'package:ucuzpark/presentation/map/destination_marker.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 
 /// The car parks as prices on a map. Tapping one shows its card.
@@ -54,19 +55,7 @@ class _ResultsMapState extends State<ResultsMap> {
               ),
               MarkerLayer(
                 markers: [
-                  Marker(
-                    point: destination.latLng,
-                    width: 40,
-                    height: 40,
-                    // The tip of the pin is at the bottom.
-                    alignment: Alignment.topCenter,
-                    child: Icon(
-                      Icons.location_pin,
-                      size: 40,
-                      color: colors.error,
-                      semanticLabel: context.l10n.mapDestination,
-                    ),
-                  ),
+                  destinationMarker(context, destination),
                   // Later markers are drawn on top, so the best one is last.
                   for (final option in widget.options.reversed)
                     if (option != selected) _markerFor(option),
