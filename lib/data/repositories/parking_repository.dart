@@ -56,6 +56,28 @@ class ParkingRepository {
     ]);
   }
 
+  /// Loads the detail of [option] again, for the latest price and free spaces.
+  ///
+  /// Throws an [ApiException] when loading fails.
+  Future<ParkingOption> refreshOption(
+    ParkingOption option,
+    ParkingSearch search,
+  ) async {
+    final carPark = option.carPark;
+    final detail = await _api.fetchCarParkDetail(carPark.id);
+    if (detail == null) return option;
+
+    _details[carPark.id] = (data: detail, at: _now());
+    return ParkingOption.evaluate(
+      carPark: carPark,
+      detail: detail,
+      destination: search.destination.location,
+      arrival: _now(),
+      stay: search.stay,
+      isDetailFresh: true,
+    );
+  }
+
   Future<List<CarPark>> _loadList({required bool refresh}) async {
     final saved = _list;
     if (!refresh && saved != null && _isRecent(saved, _listLifetime)) {

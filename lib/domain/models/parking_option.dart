@@ -16,14 +16,17 @@ class ParkingOption extends Equatable {
     required this.openingStatus,
   });
 
-  /// Judges [carPark]. Its [detail] is null if it could not be loaded, and may
-  /// be hours old. That is fine for prices, but free spaces come from the list.
+  /// Judges [carPark]. Its [detail] is null if it could not be loaded.
+  ///
+  /// The detail may be hours old. That is fine for prices, but free spaces come
+  /// from the list then, unless [isDetailFresh].
   factory ParkingOption.evaluate({
     required CarPark carPark,
     required CarParkDetail? detail,
     required GeoPoint destination,
     required DateTime arrival,
     required Duration stay,
+    bool isDetailFresh = false,
   }) {
     return ParkingOption(
       carPark: carPark,
@@ -34,7 +37,9 @@ class ParkingOption extends Equatable {
               detail.tariff,
             ).kurusFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(destination),
-      freeSpaces: _knownFreeSpaces(carPark, detail),
+      freeSpaces: isDetailFresh
+          ? detail?.freeSpaces
+          : _knownFreeSpaces(carPark, detail),
       openingStatus: OpeningHours.tryParse(
         carPark.workHours,
       )?.statusFor(arrival: arrival, stay: stay),

@@ -155,4 +155,45 @@ void main() {
       );
     });
   });
+
+  group('ParkingRepository.refreshOption', () {
+    test('loads the latest price and free spaces', () async {
+      final option = (await repository.findParking(search)).first;
+      when(() => api.fetchCarParkDetail(1)).thenAnswer(
+        (_) async => testCarParkDetail(
+          carParkId: 1,
+          tariff: 'Tam Gün : 95,00',
+          freeSpaces: 1,
+        ),
+      );
+
+      final refreshed = await repository.refreshOption(option, search);
+
+      expect(refreshed.kurus, 9500);
+      expect(refreshed.freeSpaces, 1);
+      expect(refreshed.meters, option.meters);
+      // The next search uses the new price without loading it again.
+      expect(await idsAndPrices(), [(1, 9500), (2, 15000)]);
+      verify(() => api.fetchCarParkDetail(1)).called(2);
+    });
+
+    test('knows when free spaces are unknown', () async {
+      final option = (await repository.findParking(search)).first;
+      when(() => api.fetchCarParkDetail(1)).thenAnswer(
+        (_) async => testCarParkDetail(carParkId: 1, freeSpaces: null),
+      );
+
+      final refreshed = await repository.refreshOption(option, search);
+
+      expect(option.freeSpaces, 40);
+      expect(refreshed.freeSpaces, isNull);
+    });
+
+    test('keeps the option when the car park is not found', () async {
+      final option = (await repository.findParking(search)).first;
+      when(() => api.fetchCarParkDetail(1)).thenAnswer((_) async => null);
+
+      expect(await repository.refreshOption(option, search), option);
+    });
+  });
 }

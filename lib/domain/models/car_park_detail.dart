@@ -22,6 +22,15 @@ class CarParkDetail extends Equatable {
   /// When [freeSpaces] was measured, in UTC. Null when it never was.
   final DateTime? updatedAt;
 
+  /// Free spaces normally change every 5 minutes. Older ones may be wrong.
+  static const _maxAge = Duration(minutes: 30);
+
+  /// Whether [freeSpaces] is unknown or too old to rely on.
+  bool areFreeSpacesOutdated(DateTime now) {
+    final updatedAt = this.updatedAt;
+    return updatedAt == null || now.difference(updatedAt) > _maxAge;
+  }
+
   @override
   List<Object?> get props => [
     carParkId,
