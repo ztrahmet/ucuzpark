@@ -1,6 +1,9 @@
 import 'package:intl/intl.dart';
+import 'package:ucuzpark/domain/istanbul_time.dart';
+import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 /// Turns values into texts in the current language.
@@ -37,6 +40,38 @@ extension Format on AppLocalizations {
     ParkingOption(detail: null) => resultsPriceNotLoaded,
     _ => resultsPriceUnknown,
   };
+
+  /// Shows a moment as date and time in Istanbul.
+  String istanbulTime(DateTime moment) {
+    return DateFormat.MMMd(
+      localeName,
+    ).add_Hm().format(toIstanbulClock(moment));
+  }
+
+  /// Null for a type this app does not know.
+  String? carParkType(CarParkType type) => switch (type) {
+    CarParkType.openAir => carParkTypeOpenAir,
+    CarParkType.covered => carParkTypeCovered,
+    CarParkType.onStreet => carParkTypeOnStreet,
+    CarParkType.other => null,
+  };
+
+  /// The number of free spaces in words.
+  String freeSpacesOf(ParkingOption option) => switch (option.freeSpaces) {
+    null => resultsFreeSpacesUnknown,
+    0 => resultsFull,
+    final free => resultsFreeSpaces(free, option.carPark.capacity),
+  };
+
+  /// A warning if [option] is closed or closes too early, otherwise null.
+  String? openingWarning(ParkingOption option) {
+    final hours = option.carPark.workHours;
+    return switch (option.openingStatus) {
+      OpeningStatus.closed => resultsClosed(hours),
+      OpeningStatus.closesDuringStay => resultsClosesEarly(hours),
+      OpeningStatus.open || null => null,
+    };
+  }
 
   String destinationName(Destination destination) => switch (destination) {
     Place(:final name) => name,

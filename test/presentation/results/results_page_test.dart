@@ -9,6 +9,7 @@ import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
+import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
@@ -229,6 +230,19 @@ void main() {
 
       expect(find.textContaining('Could not refresh'), findsOneWidget);
       expect(find.byType(ParkingOptionCard), findsOneWidget);
+    });
+
+    testWidgets('opens the car park that was tapped', (tester) async {
+      final option = testOption();
+      when(
+        () => parking.refreshOption(option, search),
+      ).thenAnswer((_) async => option);
+      await openLoadedResults(tester, [option]);
+
+      await tester.tap(find.byType(ParkingOptionCard));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CarParkPage), findsOneWidget);
     });
 
     group('map', () {

@@ -9,12 +9,9 @@ Tariff parseTariff(String text) {
   final steps = <PriceStep>[];
   int? fullDayKurus;
 
-  for (final entry in text.split(';')) {
-    final colon = entry.lastIndexOf(':');
-    if (colon < 0) continue;
-
-    final label = _label.firstMatch(entry.substring(0, colon).trim());
-    final kurus = _parseKurus(entry.substring(colon + 1).trim());
+  for (final entry in splitTariff(text)) {
+    final label = _label.firstMatch(entry.label);
+    final kurus = _parseKurus(entry.price);
     if (label == null || kurus == null) continue;
 
     final end = label.namedGroup('end');
@@ -29,6 +26,19 @@ Tariff parseTariff(String text) {
 
   steps.sort((a, b) => a.maxMinutes.compareTo(b.maxMinutes));
   return Tariff(steps: steps, fullDayKurus: fullDayKurus);
+}
+
+/// Splits a tariff into its labels and prices without changing them, for all
+/// vehicles.
+List<({String label, String price})> splitTariff(String text) {
+  return [
+    for (final entry in text.split(';'))
+      if (entry.lastIndexOf(':') case final colon when colon >= 0)
+        (
+          label: entry.substring(0, colon).trim(),
+          price: entry.substring(colon + 1).trim(),
+        ),
+  ];
 }
 
 /// Matches "0-1 Saat", "25 Dk-1 Saat" and "Tam Gün", alone or followed by

@@ -23,8 +23,11 @@ DateTime istanbulTimeToUtc(
   ).subtract(_utcOffset);
 }
 
+/// What a clock in Istanbul shows at [moment]. Only for showing it to people.
+DateTime toIstanbulClock(DateTime moment) => moment.toUtc().add(_utcOffset);
+
 /// How long after midnight [moment] is in Istanbul.
 Duration timeOfDayInIstanbul(DateTime moment) {
-  final time = moment.toUtc().add(_utcOffset);
+  final time = toIstanbulClock(moment);
   return time.difference(DateTime.utc(time.year, time.month, time.day));
 }

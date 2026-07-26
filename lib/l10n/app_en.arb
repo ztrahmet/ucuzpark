@@ -219,6 +219,86 @@
   "@destinationMapConfirm": {
     "description": "Button that confirms the place chosen on the map."
   },
+  "carParkTypeOpenAir": "Open-air car park",
+  "@carParkTypeOpenAir": {
+    "description": "Type of car park."
+  },
+  "carParkTypeCovered": "Covered car park",
+  "@carParkTypeCovered": {
+    "description": "Type of car park."
+  },
+  "carParkTypeOnStreet": "On-street parking",
+  "@carParkTypeOnStreet": {
+    "description": "Type of car park."
+  },
+  "carParkEstimate": "Estimated total for {stay} if you arrive now",
+  "@carParkEstimate": {
+    "description": "Explains the price on the car park screen.",
+    "placeholders": {
+      "stay": { "type": "String", "example": "3 hours" }
+    }
+  },
+  "carParkFreeMinutes": "The first {minutes} minutes are free.",
+  "@carParkFreeMinutes": {
+    "description": "Shown when a car park has free minutes.",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "carParkFreeSpaces": "Free spaces",
+  "@carParkFreeSpaces": {
+    "description": "Label on the car park screen."
+  },
+  "carParkUpdatedAt": "Updated {time}",
+  "@carParkUpdatedAt": {
+    "description": "When the number of free spaces was measured, in Istanbul time.",
+    "placeholders": {
+      "time": { "type": "String", "example": "15 Jun 09:00" }
+    }
+  },
+  "carParkOutdated": "Free spaces may be out of date.",
+  "@carParkOutdated": {
+    "description": "Warning when the update time is missing or older than 30 minutes."
+  },
+  "carParkHours": "Opening hours",
+  "@carParkHours": {
+    "description": "Label on the car park screen."
+  },
+  "carParkOpenAllDay": "Open 24 hours",
+  "@carParkOpenAllDay": {
+    "description": "Opening hours of a car park that never closes."
+  },
+  "carParkAddress": "Address",
+  "@carParkAddress": {
+    "description": "Label on the car park screen."
+  },
+  "carParkDistance": "Distance to your destination",
+  "@carParkDistance": {
+    "description": "Label on the car park screen."
+  },
+  "carParkStraightLine": "{distance} in a straight line",
+  "@carParkStraightLine": {
+    "description": "Distance between the car park and the destination.",
+    "placeholders": {
+      "distance": { "type": "String", "example": "350 m" }
+    }
+  },
+  "carParkTariff": "Full tariff",
+  "@carParkTariff": {
+    "description": "Heading above the original prices."
+  },
+  "carParkTariffSource": "Total prices as published by İSPARK, in Turkish.",
+  "@carParkTariffSource": {
+    "description": "Explains the original prices."
+  },
+  "carParkNoTariff": "No tariff available.",
+  "@carParkNoTariff": {
+    "description": "Shown when a car park has no prices at all."
+  },
+  "carParkTitle": "Car park",
+  "@carParkTitle": {
+    "description": "Title of the car park screen."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

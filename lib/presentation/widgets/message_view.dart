@@ -60,23 +60,7 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final (icon, title, body) = switch (error) {
-      NoConnectionException() => (
-        Icons.wifi_off,
-        l10n.errorNoConnectionTitle,
-        l10n.errorNoConnectionBody,
-      ),
-      ServerErrorException() => (
-        Icons.cloud_off,
-        l10n.errorServerTitle,
-        l10n.errorServerBody,
-      ),
-      UnexpectedResponseException() => (
-        Icons.error_outline,
-        l10n.errorUnexpectedTitle,
-        l10n.errorUnexpectedBody,
-      ),
-    };
+    final (icon, title, body) = _describe(l10n, error);
 
     return MessageView(
       icon: icon,
@@ -86,3 +70,65 @@ class ErrorView extends StatelessWidget {
     );
   }
 }
+
+/// Like [ErrorView], for a page that still has something to show.
+class ErrorCard extends StatelessWidget {
+  const ErrorCard({required this.error, required this.onRetry, super.key});
+
+  final ApiException error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (icon, title, body) = _describe(l10n, error);
+
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(body),
+            TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+(IconData, String title, String body) _describe(
+  AppLocalizations l10n,
+  ApiException error,
+) => switch (error) {
+  NoConnectionException() => (
+    Icons.wifi_off,
+    l10n.errorNoConnectionTitle,
+    l10n.errorNoConnectionBody,
+  ),
+  ServerErrorException() => (
+    Icons.cloud_off,
+    l10n.errorServerTitle,
+    l10n.errorServerBody,
+  ),
+  UnexpectedResponseException() => (
+    Icons.error_outline,
+    l10n.errorUnexpectedTitle,
+    l10n.errorUnexpectedBody,
+  ),
+};

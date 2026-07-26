@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/app/app.dart';
+import 'package:ucuzpark/data/links/link_opener.dart';
+import 'package:ucuzpark/data/map/map_tiles.dart';
+import 'package:ucuzpark/data/repositories/parking_repository.dart';
+import 'package:ucuzpark/l10n/l10n.dart';
 
 import 'fake_map_tiles.dart';
 import 'mocks.dart';
@@ -30,6 +35,35 @@ extension AppRobot on WidgetTester {
       ),
     );
     await pumpAndSettle();
+  }
+
+  /// Shows only [page], with the parts of the app that it needs.
+  Future<void> pumpPage(
+    Widget page, {
+    String language = 'en',
+    MockParkingRepository? parkingRepository,
+    MockLinkOpener? linkOpener,
+  }) {
+    return pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<ParkingRepository>.value(
+            value: parkingRepository ?? MockParkingRepository(),
+          ),
+          RepositoryProvider<MapTiles>.value(value: const FakeMapTiles()),
+          RepositoryProvider<LinkOpener>.value(
+            value: linkOpener ?? MockLinkOpener(),
+          ),
+        ],
+        child: MaterialApp(
+          locale: Locale(language),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          darkTheme: ThemeData.dark(),
+          home: page,
+        ),
+      ),
+    );
   }
 
   /// Uses a small phone with the largest common text size. Texts that do not

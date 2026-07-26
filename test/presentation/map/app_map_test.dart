@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
-import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
 
-import '../../helpers/fake_map_tiles.dart';
+import '../../helpers/app_robot.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
@@ -21,23 +18,13 @@ void main() {
   Future<void> showMap(
     WidgetTester tester, {
     ValueChanged<GeoPoint>? onTap,
-    ThemeMode themeMode = ThemeMode.light,
+    Brightness brightness = Brightness.light,
   }) async {
-    await tester.pumpWidget(
-      MultiRepositoryProvider(
-        providers: [
-          RepositoryProvider<MapTiles>.value(value: const FakeMapTiles()),
-          RepositoryProvider<LinkOpener>.value(value: links),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          darkTheme: ThemeData.dark(),
-          themeMode: themeMode,
-          home: AppMap(center: center, radiusInMeters: 1000, onTap: onTap),
-        ),
-      ),
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpPage(
+      AppMap(center: center, radiusInMeters: 1000, onTap: onTap),
+      linkOpener: links,
     );
     await tester.pumpAndSettle();
   }
@@ -86,7 +73,7 @@ void main() {
     });
 
     testWidgets('darkens the map in the dark theme', (tester) async {
-      await showMap(tester, themeMode: ThemeMode.dark);
+      await showMap(tester, brightness: Brightness.dark);
 
       final tiles = tester.widget<TileLayer>(find.byType(TileLayer));
       expect(tiles.tileBuilder, darkModeTileBuilder);

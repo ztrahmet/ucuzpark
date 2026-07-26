@@ -71,7 +71,10 @@ class _ResultsMapState extends State<ResultsMap> {
             minimum: const EdgeInsets.all(8),
             child: SizedBox(
               width: double.infinity,
-              child: ParkingOptionCard(option: selected),
+              child: ParkingOptionCard(
+                option: selected,
+                search: widget.search,
+              ),
             ),
           ),
       ],

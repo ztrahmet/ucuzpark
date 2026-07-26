@@ -149,7 +149,11 @@ class _OptionList extends StatelessWidget {
               ),
             ),
           for (final option in options)
-            ParkingOptionCard(key: ValueKey(option.carPark.id), option: option),
+            ParkingOptionCard(
+              key: ValueKey(option.carPark.id),
+              option: option,
+              search: search,
+            ),
         ],
       ),
     );

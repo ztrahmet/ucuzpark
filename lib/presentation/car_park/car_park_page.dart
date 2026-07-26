@@ -1,0 +1,198 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
+import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
+import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
+import 'package:ucuzpark/presentation/format.dart';
+import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/warning_text.dart';
+
+typedef CarParkArguments = ({ParkingOption option, ParkingSearch search});
+
+/// Everything about one car park.
+class CarParkPage extends StatelessWidget {
+  const CarParkPage({required this.arguments, super.key});
+
+  final CarParkArguments arguments;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:option, :search) = arguments;
+
+    return BlocProvider(
+      create: (context) {
+        final cubit = CarParkCubit(
+          context.read(),
+          option: option,
+          search: search,
+        );
+        unawaited(cubit.load());
+        return cubit;
+      },
+      child: BlocBuilder<CarParkCubit, CarParkState>(
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(
+            title: Text(context.l10n.carParkTitle),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(4),
+              child: state.isLoading
+                  ? const LinearProgressIndicator()
+                  : const SizedBox(height: 4),
+            ),
+          ),
+          body: _CarParkBody(state: state, stay: search.stay),
+        ),
+      ),
+    );
+  }
+}
+
+class _CarParkBody extends StatelessWidget {
+  const _CarParkBody({required this.state, required this.stay});
+
+  final CarParkState state;
+  final Duration stay;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final texts = Theme.of(context).textTheme;
+    final option = state.option;
+    final carPark = option.carPark;
+    final detail = option.detail;
+    final type = l10n.carParkType(carPark.type);
+    final hours = OpeningHours.tryParse(carPark.workHours);
+
+    return ListView(
+      padding: const EdgeInsets.all(
+        16,
+      ).copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        Text(carPark.name, style: texts.headlineSmall),
+        if (type != null) Text(type),
+        const SizedBox(height: 16),
+        Text(
+          l10n.priceOf(option),
+          style: texts.displaySmall?.copyWith(
+            color: option.kurus == null
+                ? null
+                : Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        Text(l10n.carParkEstimate(l10n.duration(stay))),
+        if (carPark.freeMinutes > 0 && option.kurus != null)
+          Text(l10n.carParkFreeMinutes(carPark.freeMinutes)),
+        if (state.error case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: ErrorCard(
+              error: error,
+              onRetry: context.read<CarParkCubit>().load,
+            ),
+          ),
+        _Section(
+          title: l10n.carParkFreeSpaces,
+          children: [
+            Text(l10n.freeSpacesOf(option)),
+            if (detail?.updatedAt case final updatedAt? when !state.isLoading)
+              Text(
+                l10n.carParkUpdatedAt(l10n.istanbulTime(updatedAt)),
+                style: texts.bodySmall,
+              ),
+            if (state.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
+          ],
+        ),
+        _Section(
+          title: l10n.carParkHours,
+          children: [
+            Text(
+              hours == OpeningHours.allDay
+                  ? l10n.carParkOpenAllDay
+                  : carPark.workHours,
+            ),
+            if (l10n.openingWarning(option) case final warning?)
+              WarningText(warning, icon: Icons.schedule),
+          ],
+        ),
+        if (detail != null && detail.address.isNotEmpty)
+          _Section(
+            title: l10n.carParkAddress,
+            children: [Text(detail.address)],
+          ),
+        _Section(
+          title: l10n.carParkDistance,
+          children: [
+            Text(l10n.carParkStraightLine(l10n.distance(option.meters))),
+          ],
+        ),
+        if (detail != null)
+          _Section(
+            title: l10n.carParkTariff,
+            children: [_TariffTable(detail.tariff)],
+          ),
+      ],
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// The original tariff, in the words of the source.
+class _TariffTable extends StatelessWidget {
+  const _TariffTable(this.tariff);
+
+  final String tariff;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = splitTariff(tariff);
+    if (entries.isEmpty) return Text(context.l10n.carParkNoTariff);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.l10n.carParkTariffSource,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        for (final (:label, :price) in entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(child: Text(label)),
+                const SizedBox(width: 16),
+                Text('$price ₺'),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
