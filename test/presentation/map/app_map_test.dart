@@ -61,6 +61,18 @@ void main() {
       ).called(1);
     });
 
+    testWidgets('keeps the credit above the navigation bar', (tester) async {
+      tester.view.padding = FakeViewPadding(
+        bottom: 48 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.reset);
+      await showMap(tester);
+
+      final map = tester.getRect(find.byType(AppMap));
+      final credit = tester.getRect(find.textContaining('OpenStreetMap'));
+      expect(credit.bottom, lessThanOrEqualTo(map.bottom - 48));
+    });
+
     testWidgets('reports where it was tapped', (tester) async {
       final taps = <GeoPoint>[];
       await showMap(tester, onTap: taps.add);

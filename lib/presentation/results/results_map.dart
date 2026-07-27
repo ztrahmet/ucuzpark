@@ -36,33 +36,39 @@ class _ResultsMapState extends State<ResultsMap> {
     return Column(
       children: [
         Expanded(
-          child: AppMap(
-            center: destination,
-            radiusInMeters: radius,
-            onTap: (_) => setState(() => _selectedId = null),
-            layers: [
-              CircleLayer(
-                circles: [
-                  CircleMarker(
-                    point: destination.latLng,
-                    radius: radius.toDouble(),
-                    useRadiusInMeter: true,
-                    color: colors.primary.withValues(alpha: 0.08),
-                    borderColor: colors.primary,
-                    borderStrokeWidth: 1,
-                  ),
-                ],
-              ),
-              MarkerLayer(
-                markers: [
-                  destinationMarker(context, destination),
-                  // Later markers are drawn on top, so the best one is last.
-                  for (final option in widget.options.reversed)
-                    if (option != selected) _markerFor(option),
-                  if (selected != null) _markerFor(selected, isSelected: true),
-                ],
-              ),
-            ],
+          // The card below the map already keeps clear of the navigation bar.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: selected != null,
+            child: AppMap(
+              center: destination,
+              radiusInMeters: radius,
+              onTap: (_) => setState(() => _selectedId = null),
+              layers: [
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: destination.latLng,
+                      radius: radius.toDouble(),
+                      useRadiusInMeter: true,
+                      color: colors.primary.withValues(alpha: 0.08),
+                      borderColor: colors.primary,
+                      borderStrokeWidth: 1,
+                    ),
+                  ],
+                ),
+                MarkerLayer(
+                  markers: [
+                    destinationMarker(context, destination),
+                    // Later markers are drawn on top, so the best one is last.
+                    for (final option in widget.options.reversed)
+                      if (option != selected) _markerFor(option),
+                    if (selected != null)
+                      _markerFor(selected, isSelected: true),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         if (selected != null)

@@ -91,17 +91,20 @@ class _Attribution extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.bottomRight,
-      child: Material(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
-        child: InkWell(
-          onTap: () => unawaited(
-            context.read<LinkOpener>().open(MapTiles.copyrightPage),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              context.l10n.mapAttribution,
-              style: Theme.of(context).textTheme.bodySmall,
+      // Keeps it above the navigation bar of the phone.
+      child: SafeArea(
+        child: Material(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
+          child: InkWell(
+            onTap: () => unawaited(
+              context.read<LinkOpener>().open(MapTiles.copyrightPage),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text(
+                context.l10n.mapAttribution,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ),
         ),
