@@ -67,6 +67,8 @@
   "carParkTariffSource": "İSPARK'ın yayımladığı toplam ücretler.",
   "carParkNoTariff": "Tarife bilgisi yok.",
   "carParkTitle": "Otopark",
+  "carParkDirections": "Yol tarifi",
+  "carParkNoMapsApp": "Bu telefonda yol tarifi gösterebilecek bir uygulama yok.",
   "durationMinutes": "{minutes} dk",
   "durationHours": "{hours} saat",
   "durationHoursMinutes": "{hours} sa {minutes} dk",

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ucuzpark/data/links/link_opener.dart';
+import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
@@ -46,7 +48,39 @@ class CarParkPage extends StatelessWidget {
             ),
           ),
           body: _CarParkBody(state: state, stay: search.stay),
+          bottomNavigationBar: _DirectionsButton(option.carPark),
         ),
+      ),
+    );
+  }
+}
+
+class _DirectionsButton extends StatelessWidget {
+  const _DirectionsButton(this.carPark);
+
+  final CarPark carPark;
+
+  Future<void> _open(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failedMessage = context.l10n.carParkNoMapsApp;
+
+    final isOpen = await context.read<LinkOpener>().openDirections(
+      carPark.location,
+      name: carPark.name,
+    );
+    if (!isOpen) {
+      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      minimum: const EdgeInsets.all(16),
+      child: FilledButton.icon(
+        onPressed: () => _open(context),
+        icon: const Icon(Icons.directions),
+        label: Text(context.l10n.carParkDirections),
       ),
     );
   }
@@ -69,9 +103,7 @@ class _CarParkBody extends StatelessWidget {
     final hours = OpeningHours.tryParse(carPark.workHours);
 
     return ListView(
-      padding: const EdgeInsets.all(
-        16,
-      ).copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
+      padding: const EdgeInsets.all(16),
       children: [
         Text(carPark.name, style: texts.headlineSmall),
         if (type != null) Text(type),

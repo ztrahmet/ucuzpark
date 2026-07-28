@@ -14,8 +14,12 @@ import '../../helpers/mocks.dart';
 
 void main() {
   late MockParkingRepository parking;
+  late MockLinkOpener links;
 
-  setUp(() => parking = MockParkingRepository());
+  setUp(() {
+    parking = MockParkingRepository();
+    links = MockLinkOpener();
+  });
 
   When<Future<ParkingOption>> whenRefreshed(ParkingOption option) {
     return when(() => parking.refreshOption(option, testSearch));
@@ -30,6 +34,7 @@ void main() {
       CarParkPage(arguments: (option: option, search: testSearch)),
       language: language,
       parkingRepository: parking,
+      linkOpener: links,
     );
   }
 
@@ -122,6 +127,28 @@ void main() {
 
       expect(find.text('No connection'), findsNothing);
       expect(find.text('₺170'), findsOneWidget);
+    });
+
+    testWidgets('opens directions in a maps app', (tester) async {
+      final option = testOption();
+      whenRefreshed(option).thenAnswer((_) async => option);
+      Future<bool> openDirections() => links.openDirections(
+        option.carPark.location,
+        name: 'Test Otoparkı 7',
+      );
+      when(openDirections).thenAnswer((_) async => true);
+      await openPage(tester, option);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Directions'));
+      await tester.pumpAndSettle();
+      verify(openDirections).called(1);
+      expect(find.byType(SnackBar), findsNothing);
+
+      when(openDirections).thenAnswer((_) async => false);
+      await tester.tap(find.text('Directions'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No app on this phone'), findsOneWidget);
     });
 
     for (final language in ['en', 'tr']) {

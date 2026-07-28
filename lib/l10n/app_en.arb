@@ -299,6 +299,14 @@
   "@carParkTitle": {
     "description": "Title of the car park screen."
   },
+  "carParkDirections": "Directions",
+  "@carParkDirections": {
+    "description": "Button that opens the car park in the maps app of the phone."
+  },
+  "carParkNoMapsApp": "No app on this phone can show directions.",
+  "@carParkNoMapsApp": {
+    "description": "Message when no maps app and no browser could be opened."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",
