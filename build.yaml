@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/data/database/*.dart
+        options:
+          # Keeps times in UTC. The default would turn them into local times.
+          store_date_time_values_as_text: true
