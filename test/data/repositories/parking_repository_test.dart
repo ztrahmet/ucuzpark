@@ -1,7 +1,9 @@
 import 'dart:math';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
@@ -13,6 +15,7 @@ import '../../helpers/mocks.dart';
 
 void main() {
   late MockIsparkApi api;
+  late AppDatabase database;
   late DateTime now;
   late ParkingRepository repository;
 
@@ -28,7 +31,9 @@ void main() {
   setUp(() {
     api = MockIsparkApi();
     now = DateTime.utc(2026, 7, 1, 9);
-    repository = ParkingRepository(api, now: () => now);
+    database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    repository = ParkingRepository(api, database, now: () => now);
 
     when(api.fetchCarParks).thenAnswer((_) async => [near, nearer, far]);
     when(() => api.fetchCarParkDetail(1)).thenAnswer(
@@ -82,6 +87,24 @@ void main() {
       now = now.add(const Duration(minutes: 1));
       await idsAndPrices();
       verify(() => api.fetchCarParkDetail(1)).called(1);
+    });
+
+    test('uses saved data after the app was closed', () async {
+      await idsAndPrices();
+      clearInteractions(api);
+      repository = ParkingRepository(api, database, now: () => now);
+
+      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+      verifyZeroInteractions(api);
+    });
+
+    test('keeps an old price when loading a new one fails', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(days: 2));
+      failDetail(1);
+      failDetail(2);
+
+      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
     });
 
     test('loads free spaces but not prices again on refresh', () async {

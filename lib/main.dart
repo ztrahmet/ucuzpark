@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:ucuzpark/app/app.dart';
+import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/http/http_client.dart';
 import 'package:ucuzpark/data/ispark/ispark_api.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
@@ -14,7 +15,10 @@ void main() {
 
   runApp(
     UcuzParkApp(
-      parkingRepository: ParkingRepository(IsparkApi(httpClient)),
+      parkingRepository: ParkingRepository(
+        IsparkApi(httpClient),
+        AppDatabase(),
+      ),
       placeRepository: PlaceRepository(PhotonApi(httpClient)),
       locationService: LocationService(),
       mapTiles: const MapTiles(),

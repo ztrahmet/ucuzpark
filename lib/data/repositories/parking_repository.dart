@@ -1,3 +1,4 @@
+import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/ispark/ispark_api.dart';
 import 'package:ucuzpark/data/limited_concurrency.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
@@ -7,11 +8,9 @@ import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
-typedef _Loaded<T> = ({T data, DateTime at});
-
-/// Finds car parks and keeps the loaded data in memory for a while.
+/// Finds car parks. Loaded data is saved, and used again while it is recent.
 class ParkingRepository {
-  ParkingRepository(this._api, {this._now = DateTime.now});
+  ParkingRepository(this._api, this._database, {this._now = DateTime.now});
 
   static const _maxParallelRequests = 4;
 
@@ -22,10 +21,8 @@ class ParkingRepository {
   static const _detailLifetime = Duration(hours: 24);
 
   final IsparkApi _api;
+  final AppDatabase _database;
   final DateTime Function() _now;
-
-  _Loaded<List<CarPark>>? _list;
-  final _details = <int, _Loaded<CarParkDetail>>{};
 
   /// Returns the car parks that match [search], best first.
   ///
@@ -41,14 +38,14 @@ class ParkingRepository {
       await _loadList(refresh: refresh),
       radiusInMeters: search.radius.meters,
     );
-    await _loadMissingDetails(carParks);
+    final details = await _loadDetails(carParks);
 
     final arrival = _now();
     return rankParkingOptions([
       for (final carPark in carParks)
         ParkingOption.evaluate(
           carPark: carPark,
-          detail: _details[carPark.id]?.data,
+          detail: details[carPark.id],
           destination: search.destination.location,
           arrival: arrival,
           stay: search.stay,
@@ -63,13 +60,11 @@ class ParkingRepository {
     ParkingOption option,
     ParkingSearch search,
   ) async {
-    final carPark = option.carPark;
-    final detail = await _api.fetchCarParkDetail(carPark.id);
+    final detail = await _fetchDetail(option.carPark.id);
     if (detail == null) return option;
 
-    _details[carPark.id] = (data: detail, at: _now());
     return ParkingOption.evaluate(
-      carPark: carPark,
+      carPark: option.carPark,
       detail: detail,
       destination: search.destination.location,
       arrival: _now(),
@@ -79,36 +74,53 @@ class ParkingRepository {
   }
 
   Future<List<CarPark>> _loadList({required bool refresh}) async {
-    final saved = _list;
-    if (!refresh && saved != null && _isRecent(saved, _listLifetime)) {
-      return saved.data;
+    if (!refresh) {
+      final saved = await _database.loadCarParks();
+      if (saved != null && _isRecent(saved, _listLifetime)) return saved.data;
     }
+
     final carParks = await _api.fetchCarParks();
-    _list = (data: carParks, at: _now());
+    await _database.saveCarParks((data: carParks, loadedAt: _now().toUtc()));
     return carParks;
   }
 
-  Future<void> _loadMissingDetails(List<CarPark> carParks) async {
-    final missing = carParks.where((carPark) {
-      final saved = _details[carPark.id];
-      return saved == null || !_isRecent(saved, _detailLifetime);
-    }).toList();
+  /// Returns the details of [carParks] by id, and loads those that are missing
+  /// or old. A detail that cannot be loaded keeps its old value, if any.
+  Future<Map<int, CarParkDetail>> _loadDetails(List<CarPark> carParks) async {
+    final saved = await _database.loadDetails(carParks.map((park) => park.id));
+    final details = {
+      for (final MapEntry(key: id, :value) in saved.entries) id: value.data,
+    };
+    final outdated = [
+      for (final CarPark(:id) in carParks)
+        if (saved[id] case final detail
+            when detail == null || !_isRecent(detail, _detailLifetime))
+          id,
+    ];
 
     ApiException? error;
-    await forEachLimited(missing, limit: _maxParallelRequests, (carPark) async {
+    await forEachLimited(outdated, limit: _maxParallelRequests, (id) async {
       try {
-        final detail = await _api.fetchCarParkDetail(carPark.id);
-        if (detail != null) _details[carPark.id] = (data: detail, at: _now());
+        final detail = await _fetchDetail(id);
+        if (detail != null) details[id] = detail;
       } on ApiException catch (exception) {
         error = exception;
       }
     });
 
-    final hasAnyDetail = carParks.any((park) => _details.containsKey(park.id));
-    if (error != null && !hasAnyDetail) throw error!;
+    if (error != null && details.isEmpty) throw error!;
+    return details;
   }
 
-  bool _isRecent(_Loaded<Object> loaded, Duration lifetime) {
-    return _now().difference(loaded.at) < lifetime;
+  Future<CarParkDetail?> _fetchDetail(int id) async {
+    final detail = await _api.fetchCarParkDetail(id);
+    if (detail != null) {
+      await _database.saveDetail((data: detail, loadedAt: _now().toUtc()));
+    }
+    return detail;
+  }
+
+  bool _isRecent(Saved<Object> saved, Duration lifetime) {
+    return _now().difference(saved.loadedAt) < lifetime;
   }
 }
