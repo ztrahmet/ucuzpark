@@ -47,6 +47,8 @@ void main() {
         kurus: lira == null ? null : lira * 100,
         meters: meters,
         freeSpaces: 10,
+        freeSpacesAt: testTime,
+        areFreeSpacesOutdated: false,
         openingStatus: OpeningStatus.open,
       );
     }

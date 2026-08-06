@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 
 part 'results_event.dart';
@@ -37,32 +38,25 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     ResultsRefreshed event,
     Emitter<ResultsState> emit,
   ) async {
-    if (state case ResultsLoaded(:final options, :final showUnavailable)) {
+    if (state case ResultsLoaded(:final results, :final showUnavailable)) {
       emit(
         ResultsLoaded(
-          options,
+          results,
           showUnavailable: showUnavailable,
           isRefreshing: true,
         ),
       );
 
-      var newOptions = options;
-      ApiException? refreshError;
+      ParkingResults newResults;
       try {
-        newOptions = await _repository.findParking(_search, refresh: true);
+        newResults = await _repository.findParking(_search, refresh: true);
       } on ApiException catch (error) {
-        refreshError = error;
+        newResults = results.withError(error);
       }
 
       // The user may have used the switch while this was loading.
       if (state case ResultsLoaded(:final showUnavailable)) {
-        emit(
-          ResultsLoaded(
-            newOptions,
-            showUnavailable: showUnavailable,
-            refreshError: refreshError,
-          ),
-        );
+        emit(ResultsLoaded(newResults, showUnavailable: showUnavailable));
       }
     }
   }
@@ -71,10 +65,10 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     ResultsUnavailableToggled event,
     Emitter<ResultsState> emit,
   ) {
-    if (state case ResultsLoaded(:final options, :final isRefreshing)) {
+    if (state case ResultsLoaded(:final results, :final isRefreshing)) {
       emit(
         ResultsLoaded(
-          options,
+          results,
           showUnavailable: event.show,
           isRefreshing: isRefreshing,
         ),

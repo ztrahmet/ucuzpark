@@ -1,10 +1,15 @@
+import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
+
+/// 12:00 in Istanbul.
+final testTime = DateTime.utc(2026, 6, 15, 9);
 
 const testSearch = ParkingSearch(
   destination: Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),
@@ -43,7 +48,7 @@ CarParkDetail testCarParkDetail({
     address: 'Test Sokak 1',
     tariff: tariff,
     freeSpaces: freeSpaces,
-    updatedAt: freeSpaces == null ? null : DateTime.utc(2026, 6, 15, 9),
+    updatedAt: freeSpaces == null ? null : testTime,
   );
 }
 
@@ -53,6 +58,7 @@ ParkingOption testOption({
   int? kurus = 17000,
   double meters = 350,
   int? freeSpaces = 40,
+  bool areFreeSpacesOutdated = false,
   String workHours = '24 Saat',
   OpeningStatus? openingStatus = OpeningStatus.open,
 }) {
@@ -62,6 +68,12 @@ ParkingOption testOption({
     kurus: kurus,
     meters: meters,
     freeSpaces: freeSpaces,
+    freeSpacesAt: testTime,
+    areFreeSpacesOutdated: areFreeSpacesOutdated,
     openingStatus: openingStatus,
   );
+}
+
+ParkingResults testResults(List<ParkingOption> options, {ApiException? error}) {
+  return ParkingResults(options: options, loadedAt: testTime, error: error);
 }

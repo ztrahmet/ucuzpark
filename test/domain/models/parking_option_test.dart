@@ -12,14 +12,16 @@ void main() {
     CarPark? carPark,
     CarParkDetail? detail,
     Duration stay = const Duration(hours: 1),
+    Duration listAge = Duration.zero,
+    bool isDetailFresh = false,
   }) {
     return ParkingOption.evaluate(
       carPark: carPark ?? testCarPark(),
       detail: detail,
       destination: const GeoPoint(41.01, 29),
-      // 12:00 in Istanbul.
-      arrival: DateTime.utc(2026, 6, 15, 9),
+      arrival: testTime,
       stay: stay,
+      listLoadedAt: isDetailFresh ? null : testTime.subtract(listAge),
     );
   }
 
@@ -68,6 +70,40 @@ void main() {
 
       expect(option.isFull, isTrue);
       expect(option.isAvailable, isFalse);
+    });
+
+    test('does not trust an old list that says full', () {
+      final option = evaluate(
+        carPark: testCarPark(listedFreeSpaces: 0),
+        detail: testCarParkDetail(),
+        listAge: const Duration(minutes: 31),
+      );
+
+      expect(option.isFull, isTrue);
+      expect(option.areFreeSpacesOutdated, isTrue);
+      expect(option.isAvailable, isTrue);
+    });
+
+    test('takes free spaces and their time from a fresh detail', () {
+      final option = evaluate(
+        detail: testCarParkDetail(freeSpaces: 3),
+        isDetailFresh: true,
+      );
+
+      expect(option.freeSpaces, 3);
+      expect(option.freeSpacesAt, testTime);
+      expect(option.areFreeSpacesOutdated, isFalse);
+    });
+
+    test('warns when a fresh detail has no update time', () {
+      final option = evaluate(
+        detail: testCarParkDetail(freeSpaces: null),
+        isDetailFresh: true,
+      );
+
+      expect(option.freeSpaces, isNull);
+      expect(option.freeSpacesAt, isNull);
+      expect(option.areFreeSpacesOutdated, isTrue);
     });
 
     test('is not available when closed on arrival', () {

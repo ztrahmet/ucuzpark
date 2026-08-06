@@ -4,7 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
-import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 
@@ -15,6 +15,7 @@ void main() {
   late MockParkingRepository repository;
 
   final options = [testOption(id: 1), testOption(id: 2)];
+  final results = testResults(options);
 
   setUp(() => repository = MockParkingRepository());
 
@@ -26,11 +27,11 @@ void main() {
       setUp: () {
         when(
           () => repository.findParking(testSearch),
-        ).thenAnswer((_) async => options);
+        ).thenAnswer((_) async => results);
       },
       build: build,
       act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [const ResultsLoading(), ResultsLoaded(options)],
+      expect: () => [const ResultsLoading(), ResultsLoaded(results)],
     );
 
     for (final error in const [
@@ -54,21 +55,21 @@ void main() {
       setUp: () {
         when(
           () => repository.findParking(testSearch),
-        ).thenAnswer((_) async => options);
+        ).thenAnswer((_) async => results);
       },
       build: build,
       seed: () => const ResultsFailed(NoConnectionException()),
       act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [const ResultsLoading(), ResultsLoaded(options)],
+      expect: () => [const ResultsLoading(), ResultsLoaded(results)],
     );
   });
 
   group('ResultsBloc with loaded results', () {
     final full = testOption(id: 3, freeSpaces: 0);
     final closed = testOption(id: 4, openingStatus: OpeningStatus.closed);
-    final all = [...options, full, closed];
+    final all = testResults([...options, full, closed]);
 
-    When<Future<List<ParkingOption>>> whenRefreshed() {
+    When<Future<ParkingResults>> whenRefreshed() {
       return when(() => repository.findParking(testSearch, refresh: true));
     }
 
@@ -77,7 +78,10 @@ void main() {
 
       expect(state.visibleOptions, options);
       expect(state.unavailableCount, 2);
-      expect(ResultsLoaded(all, showUnavailable: true).visibleOptions, all);
+      expect(
+        ResultsLoaded(all, showUnavailable: true).visibleOptions,
+        all.options,
+      );
     });
 
     blocTest<ResultsBloc, ResultsState>(
@@ -95,13 +99,13 @@ void main() {
 
     blocTest<ResultsBloc, ResultsState>(
       'keeps the old results visible while it refreshes',
-      setUp: () => whenRefreshed().thenAnswer((_) async => options),
+      setUp: () => whenRefreshed().thenAnswer((_) async => results),
       build: build,
       seed: () => ResultsLoaded(all, showUnavailable: true),
       act: (bloc) => bloc.add(const ResultsRefreshed()),
       expect: () => [
         ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true),
+        ResultsLoaded(results, showUnavailable: true),
       ],
     );
 
@@ -113,11 +117,11 @@ void main() {
       act: (bloc) => bloc.add(const ResultsRefreshed()),
       expect: () => [
         ResultsLoaded(all, isRefreshing: true),
-        ResultsLoaded(all, refreshError: const NoConnectionException()),
+        ResultsLoaded(all.withError(const NoConnectionException())),
       ],
     );
 
-    final answer = Completer<List<ParkingOption>>();
+    final answer = Completer<ParkingResults>();
     blocTest<ResultsBloc, ResultsState>(
       'keeps the switch as the user set it during a refresh',
       setUp: () => whenRefreshed().thenAnswer((_) => answer.future),
@@ -129,12 +133,12 @@ void main() {
           ..add(const ResultsRefreshed())
           ..add(const ResultsUnavailableToggled(show: true));
         await pumpEventQueue();
-        answer.complete(options);
+        answer.complete(results);
       },
       expect: () => [
         ResultsLoaded(all, isRefreshing: true),
         ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true),
+        ResultsLoaded(results, showUnavailable: true),
       ],
       verify: (_) {
         verify(

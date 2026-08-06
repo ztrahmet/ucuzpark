@@ -9,7 +9,6 @@ class CarParkState extends Equatable {
   const CarParkState({
     required this.option,
     this.isLoading = false,
-    this.areFreeSpacesOutdated = false,
     this.error,
   });
 
@@ -18,14 +17,11 @@ class CarParkState extends Equatable {
 
   final bool isLoading;
 
-  /// Whether to warn that the number of free spaces may be wrong.
-  final bool areFreeSpacesOutdated;
-
   /// Why the latest data could not be loaded.
   final ApiException? error;
 
   @override
-  List<Object?> get props => [option, isLoading, areFreeSpacesOutdated, error];
+  List<Object?> get props => [option, isLoading, error];
 }
 
 /// Shows one car park right away and loads its latest data.
@@ -34,12 +30,10 @@ class CarParkCubit extends Cubit<CarParkState> {
     this._repository, {
     required ParkingOption option,
     required this._search,
-    this._now = DateTime.now,
   }) : super(CarParkState(option: option));
 
   final ParkingRepository _repository;
   final ParkingSearch _search;
-  final DateTime Function() _now;
 
   Future<void> load() async {
     emit(CarParkState(option: state.option, isLoading: true));
@@ -54,13 +48,6 @@ class CarParkCubit extends Cubit<CarParkState> {
     // The page may have been closed in the meantime.
     if (isClosed) return;
 
-    emit(
-      CarParkState(
-        option: option,
-        areFreeSpacesOutdated:
-            option.detail?.areFreeSpacesOutdated(_now()) ?? true,
-        error: error,
-      ),
-    );
+    emit(CarParkState(option: option, error: error));
   }
 }

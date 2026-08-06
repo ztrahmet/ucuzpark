@@ -131,12 +131,12 @@ class _CarParkBody extends StatelessWidget {
           title: l10n.carParkFreeSpaces,
           children: [
             Text(l10n.freeSpacesOf(option)),
-            if (detail?.updatedAt case final updatedAt? when !state.isLoading)
+            if (option.freeSpacesAt case final time?)
               Text(
-                l10n.carParkUpdatedAt(l10n.istanbulTime(updatedAt)),
+                l10n.carParkUpdatedAt(l10n.istanbulTime(time)),
                 style: texts.bodySmall,
               ),
-            if (state.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
+            if (option.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
           ],
         ),
         _Section(

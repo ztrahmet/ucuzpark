@@ -87,6 +87,7 @@ void main() {
 
     testWidgets('warns about old free spaces and closing time', (tester) async {
       final option = testOption(
+        areFreeSpacesOutdated: true,
         workHours: '08:00-18:00',
         openingStatus: OpeningStatus.closesDuringStay,
       );
@@ -94,7 +95,6 @@ void main() {
       await openPage(tester, option);
       await tester.pumpAndSettle();
 
-      // The test detail is from June 2026, so it is always older than 30 min.
       await expectOnPage(tester, find.text('Free spaces may be out of date.'));
       await expectOnPage(
         tester,

@@ -7,6 +7,7 @@ import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
@@ -64,7 +65,9 @@ void main() {
     List<ParkingOption> options, {
     String language = 'en',
   }) async {
-    when(() => parking.findParking(search)).thenAnswer((_) async => options);
+    when(
+      () => parking.findParking(search),
+    ).thenAnswer((_) async => testResults(options));
     await openResults(tester, language: language);
     await tester.pumpAndSettle();
   }
@@ -78,7 +81,7 @@ void main() {
 
   group('ResultsPage', () {
     testWidgets('shows that it is loading', (tester) async {
-      final answer = Completer<List<ParkingOption>>();
+      final answer = Completer<ParkingResults>();
       when(() => parking.findParking(search)).thenAnswer((_) => answer.future);
 
       await openResults(tester);
@@ -86,7 +89,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      answer.complete([testOption()]);
+      answer.complete(testResults([testOption()]));
       await tester.pumpAndSettle();
       expect(find.byType(ParkingOptionCard), findsOneWidget);
     });
@@ -201,7 +204,7 @@ void main() {
       await openLoadedResults(tester, [testOption()]);
       when(
         () => parking.findParking(search, refresh: true),
-      ).thenAnswer((_) async => [testOption(freeSpaces: 5)]);
+      ).thenAnswer((_) async => testResults([testOption(freeSpaces: 5)]));
 
       await tester.fling(
         find.byType(ParkingOptionCard),
@@ -306,7 +309,7 @@ void main() {
 
       when(
         () => parking.findParking(search),
-      ).thenAnswer((_) async => [testOption()]);
+      ).thenAnswer((_) async => testResults([testOption()]));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 

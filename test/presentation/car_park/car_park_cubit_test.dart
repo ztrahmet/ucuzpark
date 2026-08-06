@@ -9,15 +9,12 @@ import '../../helpers/mocks.dart';
 
 void main() {
   late MockParkingRepository repository;
-  late DateTime now;
 
   final old = testOption();
   final fresh = testOption(kurus: 18000, freeSpaces: 3);
 
   setUp(() {
     repository = MockParkingRepository();
-    // 5 minutes after the update time of the test detail.
-    now = DateTime.utc(2026, 6, 15, 9, 5);
   });
 
   CarParkCubit build() {
@@ -25,7 +22,6 @@ void main() {
       repository,
       option: old,
       search: testSearch,
-      now: () => now,
     );
   }
 
@@ -43,20 +39,6 @@ void main() {
         CarParkState(option: old, isLoading: true),
         CarParkState(option: fresh),
       ],
-    );
-
-    blocTest<CarParkCubit, CarParkState>(
-      'warns when the latest free spaces are old',
-      setUp: () {
-        now = DateTime.utc(2026, 6, 15, 10);
-        when(
-          () => repository.refreshOption(old, testSearch),
-        ).thenAnswer((_) async => fresh);
-      },
-      build: build,
-      act: (cubit) => cubit.load(),
-      skip: 1,
-      expect: () => [CarParkState(option: fresh, areFreeSpacesOutdated: true)],
     );
 
     blocTest<CarParkCubit, CarParkState>(

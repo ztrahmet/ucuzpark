@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
@@ -46,7 +47,9 @@ class _ResultsPageState extends State<ResultsPage> {
           listenWhen: (previous, current) =>
               previous is ResultsLoaded && previous.isRefreshing,
           listener: (context, state) {
-            if (state case ResultsLoaded(refreshError: != null)) {
+            if (state case ResultsLoaded(
+              results: ParkingResults(error: != null),
+            )) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(context.l10n.resultsRefreshFailed)),
               );
@@ -56,7 +59,8 @@ class _ResultsPageState extends State<ResultsPage> {
             ResultsLoading() => const Center(
               child: CircularProgressIndicator(),
             ),
-            ResultsLoaded(options: []) => _NothingNearby(search.radius),
+            ResultsLoaded(results: ParkingResults(options: [])) =>
+              _NothingNearby(search.radius),
             ResultsLoaded() when _showMap => ResultsMap(
               search: search,
               options: state.visibleOptions,
