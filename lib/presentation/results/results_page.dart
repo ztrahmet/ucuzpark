@@ -43,27 +43,33 @@ class _ResultsPageState extends State<ResultsPage> {
             ),
           ],
         ),
-        body: BlocConsumer<ResultsBloc, ResultsState>(
-          listenWhen: (previous, current) =>
-              previous is ResultsLoaded && previous.isRefreshing,
-          listener: (context, state) {
-            if (state case ResultsLoaded(
-              results: ParkingResults(error: != null),
-            )) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.l10n.resultsRefreshFailed)),
-              );
-            }
-          },
+        body: BlocBuilder<ResultsBloc, ResultsState>(
           builder: (context, state) => switch (state) {
             ResultsLoading() => const Center(
               child: CircularProgressIndicator(),
             ),
             ResultsLoaded(results: ParkingResults(options: [])) =>
               _NothingNearby(search.radius),
-            ResultsLoaded() when _showMap => ResultsMap(
-              search: search,
-              options: state.visibleOptions,
+            ResultsLoaded() when _showMap => LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  // Leaves room for the map, even with very large text.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight / 2,
+                    ),
+                    child: SingleChildScrollView(
+                      child: _SavedDataNotice(state),
+                    ),
+                  ),
+                  Expanded(
+                    child: ResultsMap(
+                      search: search,
+                      options: state.visibleOptions,
+                    ),
+                  ),
+                ],
+              ),
             ),
             ResultsLoaded() => _OptionList(search, state),
             ResultsFailed(:final error) => ErrorView(
@@ -100,6 +106,34 @@ class _NothingNearby extends StatelessWidget {
   }
 }
 
+/// Says why the results are not the latest ones. Empty if they are.
+class _SavedDataNotice extends StatelessWidget {
+  const _SavedDataNotice(this.state);
+
+  final ResultsLoaded state;
+
+  @override
+  Widget build(BuildContext context) {
+    final results = state.results;
+    final error = results.error;
+    if (error == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: ErrorCard(
+        error: error,
+        dataFrom: results.loadedAt,
+        isDataOutdated: results.options.any(
+          (option) => option.areFreeSpacesOutdated,
+        ),
+        onRetry: state.isRefreshing
+            ? null
+            : () => context.read<ResultsBloc>().add(const ResultsRefreshed()),
+      ),
+    );
+  }
+}
+
 class _OptionList extends StatelessWidget {
   const _OptionList(this.search, this.state);
 
@@ -129,6 +163,7 @@ class _OptionList extends StatelessWidget {
           bottom: 16 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          _SavedDataNotice(state),
           Text(
             l10n.resultsHeader(l10n.duration(search.stay)),
             style: Theme.of(context).textTheme.bodyMedium,

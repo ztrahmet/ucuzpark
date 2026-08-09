@@ -124,6 +124,9 @@ class _CarParkBody extends StatelessWidget {
             padding: const EdgeInsets.only(top: 16),
             child: ErrorCard(
               error: error,
+              dataFrom: option.freeSpacesAt,
+              // The section about free spaces says so already.
+              isDataOutdated: false,
               onRetry: context.read<CarParkCubit>().load,
             ),
           ),

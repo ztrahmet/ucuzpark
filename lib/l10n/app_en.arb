@@ -179,10 +179,6 @@
   "@resultsAllUnavailable": {
     "description": "Shown instead of the list while full and closed car parks are hidden."
   },
-  "resultsRefreshFailed": "Could not refresh. These are the earlier results.",
-  "@resultsRefreshFailed": {
-    "description": "Message when pulling the list down to refresh failed."
-  },
   "mapAttribution": "© OpenStreetMap contributors",
   "@mapAttribution": {
     "description": "Required credit on every map."
@@ -306,6 +302,13 @@
   "carParkNoMapsApp": "No app on this phone can show directions.",
   "@carParkNoMapsApp": {
     "description": "Message when no maps app and no browser could be opened."
+  },
+  "savedDataNotice": "Showing saved data from {time}.",
+  "@savedDataNotice": {
+    "description": "Shown with an error message while older data is still visible. The time is in Istanbul.",
+    "placeholders": {
+      "time": { "type": "String", "example": "15 Jun 12:00" }
+    }
   },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {

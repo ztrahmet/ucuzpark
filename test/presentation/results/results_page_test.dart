@@ -216,23 +216,77 @@ void main() {
       expect(find.text('5 of 100 spaces free'), findsOneWidget);
     });
 
-    testWidgets('keeps the earlier results when refreshing fails', (
-      tester,
-    ) async {
-      await openLoadedResults(tester, [testOption()]);
-      when(
-        () => parking.findParking(search, refresh: true),
-      ).thenThrow(const NoConnectionException());
+    group('with saved data', () {
+      final offline = testResults([
+        testOption(id: 1, areFreeSpacesOutdated: true),
+      ], error: const NoConnectionException());
 
-      await tester.fling(
-        find.byType(ParkingOptionCard),
-        const Offset(0, 400),
-        1000,
-      );
-      await tester.pumpAndSettle();
+      Future<void> openOffline(WidgetTester tester) async {
+        when(
+          () => parking.findParking(search),
+        ).thenAnswer((_) async => offline);
+        await openResults(tester);
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.textContaining('Could not refresh'), findsOneWidget);
-      expect(find.byType(ParkingOptionCard), findsOneWidget);
+      testWidgets('says why and from when it is', (tester) async {
+        await openOffline(tester);
+
+        expect(find.text('No connection'), findsOneWidget);
+        expect(
+          find.text('Showing saved data from Jun 15 12:00.'),
+          findsOneWidget,
+        );
+        expect(find.text('Free spaces may be out of date.'), findsOneWidget);
+        expect(find.byType(ParkingOptionCard), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Show map'));
+        await tester.pumpAndSettle();
+        expect(find.text('No connection'), findsOneWidget);
+      });
+
+      testWidgets('disappears once the latest data is there', (tester) async {
+        await openOffline(tester);
+        final answer = Completer<ParkingResults>();
+        when(
+          () => parking.findParking(search, refresh: true),
+        ).thenAnswer((_) => answer.future);
+
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        final button = tester.widget<TextButton>(find.byType(TextButton));
+        expect(button.onPressed, isNull);
+
+        answer.complete(testResults([testOption()]));
+        await tester.pumpAndSettle();
+        expect(find.text('No connection'), findsNothing);
+      });
+
+      testWidgets('stays when pulling down fails too', (tester) async {
+        await openOffline(tester);
+        when(
+          () => parking.findParking(search, refresh: true),
+        ).thenAnswer((_) async => offline);
+
+        await tester.fling(
+          find.byType(ParkingOptionCard),
+          const Offset(0, 400),
+          1000,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('No connection'), findsOneWidget);
+        expect(find.byType(ParkingOptionCard), findsOneWidget);
+      });
+
+      testWidgets('fits a small phone with large text', (tester) async {
+        tester.useSmallPhoneWithLargeText();
+        await openOffline(tester);
+        await tester.tap(find.byTooltip('Show map'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('opens the car park that was tapped', (tester) async {

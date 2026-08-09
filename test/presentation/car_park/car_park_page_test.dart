@@ -119,6 +119,10 @@ void main() {
       await openPage(tester, option);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
+      expect(
+        find.text('Showing saved data from Jun 15 12:00.'),
+        findsOneWidget,
+      );
       expect(find.text('Price not loaded'), findsOneWidget);
 
       whenRefreshed(option).thenAnswer((_) async => testOption());

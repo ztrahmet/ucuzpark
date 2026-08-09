@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/format.dart';
 
 /// A message that takes the place of content, such as an error.
 class MessageView extends StatelessWidget {
@@ -71,17 +72,32 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// Like [ErrorView], for a page that still has something to show.
+/// Like [ErrorView], for a page that still shows older data.
 class ErrorCard extends StatelessWidget {
-  const ErrorCard({required this.error, required this.onRetry, super.key});
+  const ErrorCard({
+    required this.error,
+    required this.dataFrom,
+    required this.isDataOutdated,
+    required this.onRetry,
+    super.key,
+  });
 
   final ApiException error;
-  final VoidCallback onRetry;
+
+  /// The time that the data on the page is from, if there is any.
+  final DateTime? dataFrom;
+
+  /// Whether free spaces on the page may be wrong by now.
+  final bool isDataOutdated;
+
+  /// Null while the page is already trying again.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final (icon, title, body) = _describe(l10n, error);
+    final dataFrom = this.dataFrom;
 
     return Card.outlined(
       margin: EdgeInsets.zero,
@@ -103,7 +119,11 @@ class ErrorCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(body),
+            if (dataFrom == null)
+              Text(body)
+            else
+              Text(l10n.savedDataNotice(l10n.istanbulTime(dataFrom))),
+            if (isDataOutdated) Text(l10n.carParkOutdated),
             TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
           ],
         ),
