@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/photon/photon_api.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
@@ -9,10 +11,22 @@ import '../../helpers/fixtures.dart';
 
 void main() {
   late FakeHttpAdapter server;
+  late AppDatabase database;
+  late DateTime now;
+
+  setUp(() {
+    database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    now = DateTime.utc(2026, 8, 11);
+  });
 
   PlaceRepository repositoryWith(List<FakeAnswer> answers) {
     server = FakeHttpAdapter(answers);
-    return PlaceRepository(PhotonApi(Dio()..httpClientAdapter = server));
+    return PlaceRepository(
+      PhotonApi(Dio()..httpClientAdapter = server),
+      database,
+      now: () => now,
+    );
   }
 
   final taksim = answer(readFixtureText('photon/taksim'));
@@ -40,6 +54,32 @@ void main() {
 
       expect(second, first);
       expect(server.requests, hasLength(1));
+    });
+
+    test('remembers answers after the app was closed', () async {
+      final places = await repositoryWith([taksim]).search('Taksim');
+
+      expect(await repositoryWith([]).search('Taksim'), places);
+    });
+
+    test('asks again after 30 days', () async {
+      await repositoryWith([taksim]).search('Taksim');
+      now = now.add(const Duration(days: 30));
+
+      final repository = repositoryWith([
+        answer(readFixtureText('photon/no_results')),
+      ]);
+      expect(await repository.search('Taksim'), isEmpty);
+    });
+
+    test('uses an old answer without a connection', () async {
+      final places = await repositoryWith([taksim]).search('Taksim');
+      now = now.add(const Duration(days: 90));
+
+      final offline = repositoryWith([
+        failWith(DioExceptionType.connectionError),
+      ]);
+      expect(await offline.search('Taksim'), places);
     });
 
     test('asks again after an error', () async {

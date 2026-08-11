@@ -1061,16 +1061,295 @@ class DetailRowsCompanion extends UpdateCompanion<DetailRow> {
   }
 }
 
+class $PlaceSearchRowsTable extends PlaceSearchRows
+    with TableInfo<$PlaceSearchRowsTable, PlaceSearchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaceSearchRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _searchTextMeta = const VerificationMeta(
+    'searchText',
+  );
+  @override
+  late final GeneratedColumn<String> searchText = GeneratedColumn<String>(
+    'search_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<Place>, String> places =
+      GeneratedColumn<String>(
+        'places',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<Place>>($PlaceSearchRowsTable.$converterplaces);
+  static const VerificationMeta _loadedAtMeta = const VerificationMeta(
+    'loadedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> loadedAt = GeneratedColumn<DateTime>(
+    'loaded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [searchText, places, loadedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'place_search_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaceSearchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('search_text')) {
+      context.handle(
+        _searchTextMeta,
+        searchText.isAcceptableOrUnknown(data['search_text']!, _searchTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_searchTextMeta);
+    }
+    if (data.containsKey('loaded_at')) {
+      context.handle(
+        _loadedAtMeta,
+        loadedAt.isAcceptableOrUnknown(data['loaded_at']!, _loadedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loadedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {searchText};
+  @override
+  PlaceSearchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaceSearchRow(
+      searchText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}search_text'],
+      )!,
+      places: $PlaceSearchRowsTable.$converterplaces.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}places'],
+        )!,
+      ),
+      loadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}loaded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaceSearchRowsTable createAlias(String alias) {
+    return $PlaceSearchRowsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<Place>, String> $converterplaces =
+      const PlacesConverter();
+}
+
+class PlaceSearchRow extends DataClass implements Insertable<PlaceSearchRow> {
+  final String searchText;
+  final List<Place> places;
+  final DateTime loadedAt;
+  const PlaceSearchRow({
+    required this.searchText,
+    required this.places,
+    required this.loadedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['search_text'] = Variable<String>(searchText);
+    {
+      map['places'] = Variable<String>(
+        $PlaceSearchRowsTable.$converterplaces.toSql(places),
+      );
+    }
+    map['loaded_at'] = Variable<DateTime>(loadedAt);
+    return map;
+  }
+
+  PlaceSearchRowsCompanion toCompanion(bool nullToAbsent) {
+    return PlaceSearchRowsCompanion(
+      searchText: Value(searchText),
+      places: Value(places),
+      loadedAt: Value(loadedAt),
+    );
+  }
+
+  factory PlaceSearchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaceSearchRow(
+      searchText: serializer.fromJson<String>(json['searchText']),
+      places: serializer.fromJson<List<Place>>(json['places']),
+      loadedAt: serializer.fromJson<DateTime>(json['loadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'searchText': serializer.toJson<String>(searchText),
+      'places': serializer.toJson<List<Place>>(places),
+      'loadedAt': serializer.toJson<DateTime>(loadedAt),
+    };
+  }
+
+  PlaceSearchRow copyWith({
+    String? searchText,
+    List<Place>? places,
+    DateTime? loadedAt,
+  }) => PlaceSearchRow(
+    searchText: searchText ?? this.searchText,
+    places: places ?? this.places,
+    loadedAt: loadedAt ?? this.loadedAt,
+  );
+  PlaceSearchRow copyWithCompanion(PlaceSearchRowsCompanion data) {
+    return PlaceSearchRow(
+      searchText: data.searchText.present
+          ? data.searchText.value
+          : this.searchText,
+      places: data.places.present ? data.places.value : this.places,
+      loadedAt: data.loadedAt.present ? data.loadedAt.value : this.loadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceSearchRow(')
+          ..write('searchText: $searchText, ')
+          ..write('places: $places, ')
+          ..write('loadedAt: $loadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(searchText, places, loadedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaceSearchRow &&
+          other.searchText == this.searchText &&
+          other.places == this.places &&
+          other.loadedAt == this.loadedAt);
+}
+
+class PlaceSearchRowsCompanion extends UpdateCompanion<PlaceSearchRow> {
+  final Value<String> searchText;
+  final Value<List<Place>> places;
+  final Value<DateTime> loadedAt;
+  final Value<int> rowid;
+  const PlaceSearchRowsCompanion({
+    this.searchText = const Value.absent(),
+    this.places = const Value.absent(),
+    this.loadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaceSearchRowsCompanion.insert({
+    required String searchText,
+    required List<Place> places,
+    required DateTime loadedAt,
+    this.rowid = const Value.absent(),
+  }) : searchText = Value(searchText),
+       places = Value(places),
+       loadedAt = Value(loadedAt);
+  static Insertable<PlaceSearchRow> custom({
+    Expression<String>? searchText,
+    Expression<String>? places,
+    Expression<DateTime>? loadedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (searchText != null) 'search_text': searchText,
+      if (places != null) 'places': places,
+      if (loadedAt != null) 'loaded_at': loadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaceSearchRowsCompanion copyWith({
+    Value<String>? searchText,
+    Value<List<Place>>? places,
+    Value<DateTime>? loadedAt,
+    Value<int>? rowid,
+  }) {
+    return PlaceSearchRowsCompanion(
+      searchText: searchText ?? this.searchText,
+      places: places ?? this.places,
+      loadedAt: loadedAt ?? this.loadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (searchText.present) {
+      map['search_text'] = Variable<String>(searchText.value);
+    }
+    if (places.present) {
+      map['places'] = Variable<String>(
+        $PlaceSearchRowsTable.$converterplaces.toSql(places.value),
+      );
+    }
+    if (loadedAt.present) {
+      map['loaded_at'] = Variable<DateTime>(loadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceSearchRowsCompanion(')
+          ..write('searchText: $searchText, ')
+          ..write('places: $places, ')
+          ..write('loadedAt: $loadedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CarParkRowsTable carParkRows = $CarParkRowsTable(this);
   late final $DetailRowsTable detailRows = $DetailRowsTable(this);
+  late final $PlaceSearchRowsTable placeSearchRows = $PlaceSearchRowsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [carParkRows, detailRows];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    carParkRows,
+    detailRows,
+    placeSearchRows,
+  ];
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
@@ -1601,6 +1880,177 @@ typedef $$DetailRowsTableProcessedTableManager =
       DetailRow,
       PrefetchHooks Function()
     >;
+typedef $$PlaceSearchRowsTableCreateCompanionBuilder =
+    PlaceSearchRowsCompanion Function({
+      required String searchText,
+      required List<Place> places,
+      required DateTime loadedAt,
+      Value<int> rowid,
+    });
+typedef $$PlaceSearchRowsTableUpdateCompanionBuilder =
+    PlaceSearchRowsCompanion Function({
+      Value<String> searchText,
+      Value<List<Place>> places,
+      Value<DateTime> loadedAt,
+      Value<int> rowid,
+    });
+
+class $$PlaceSearchRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaceSearchRowsTable> {
+  $$PlaceSearchRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<Place>, List<Place>, String> get places =>
+      $composableBuilder(
+        column: $table.places,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get loadedAt => $composableBuilder(
+    column: $table.loadedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaceSearchRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaceSearchRowsTable> {
+  $$PlaceSearchRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get places => $composableBuilder(
+    column: $table.places,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get loadedAt => $composableBuilder(
+    column: $table.loadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaceSearchRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaceSearchRowsTable> {
+  $$PlaceSearchRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<List<Place>, String> get places =>
+      $composableBuilder(column: $table.places, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get loadedAt =>
+      $composableBuilder(column: $table.loadedAt, builder: (column) => column);
+}
+
+class $$PlaceSearchRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaceSearchRowsTable,
+          PlaceSearchRow,
+          $$PlaceSearchRowsTableFilterComposer,
+          $$PlaceSearchRowsTableOrderingComposer,
+          $$PlaceSearchRowsTableAnnotationComposer,
+          $$PlaceSearchRowsTableCreateCompanionBuilder,
+          $$PlaceSearchRowsTableUpdateCompanionBuilder,
+          (
+            PlaceSearchRow,
+            BaseReferences<
+              _$AppDatabase,
+              $PlaceSearchRowsTable,
+              PlaceSearchRow
+            >,
+          ),
+          PlaceSearchRow,
+          PrefetchHooks Function()
+        > {
+  $$PlaceSearchRowsTableTableManager(
+    _$AppDatabase db,
+    $PlaceSearchRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaceSearchRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaceSearchRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaceSearchRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> searchText = const Value.absent(),
+                Value<List<Place>> places = const Value.absent(),
+                Value<DateTime> loadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceSearchRowsCompanion(
+                searchText: searchText,
+                places: places,
+                loadedAt: loadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String searchText,
+                required List<Place> places,
+                required DateTime loadedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceSearchRowsCompanion.insert(
+                searchText: searchText,
+                places: places,
+                loadedAt: loadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaceSearchRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaceSearchRowsTable,
+      PlaceSearchRow,
+      $$PlaceSearchRowsTableFilterComposer,
+      $$PlaceSearchRowsTableOrderingComposer,
+      $$PlaceSearchRowsTableAnnotationComposer,
+      $$PlaceSearchRowsTableCreateCompanionBuilder,
+      $$PlaceSearchRowsTableUpdateCompanionBuilder,
+      (
+        PlaceSearchRow,
+        BaseReferences<_$AppDatabase, $PlaceSearchRowsTable, PlaceSearchRow>,
+      ),
+      PlaceSearchRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1609,4 +2059,6 @@ class $AppDatabaseManager {
       $$CarParkRowsTableTableManager(_db, _db.carParkRows);
   $$DetailRowsTableTableManager get detailRows =>
       $$DetailRowsTableTableManager(_db, _db.detailRows);
+  $$PlaceSearchRowsTableTableManager get placeSearchRows =>
+      $$PlaceSearchRowsTableTableManager(_db, _db.placeSearchRows);
 }

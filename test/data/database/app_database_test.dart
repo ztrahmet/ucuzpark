@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/ispark/car_park_parser.dart';
+import 'package:ucuzpark/data/photon/place_parser.dart';
 
 import '../../helpers/car_parks.dart';
 import '../../helpers/fixtures.dart';
@@ -72,4 +75,53 @@ void main() {
       });
     });
   });
+
+  group('AppDatabase places', () {
+    test('returns the places that were saved for a text', () async {
+      final places = parsePlaces(readFixture('photon/taksim'));
+      await database.savePlaces('taksim', (data: places, loadedAt: loadedAt));
+
+      final saved = await database.loadPlaces('taksim');
+
+      expect(saved?.data, places);
+      expect(saved?.loadedAt, loadedAt);
+      expect(await database.loadPlaces('moda'), isNull);
+    });
+
+    test('keeps the 100 latest searches', () async {
+      for (var i = 0; i < 101; i++) {
+        await database.savePlaces(
+          'search $i',
+          (data: const [], loadedAt: loadedAt.add(Duration(minutes: i))),
+        );
+      }
+
+      expect(await database.loadPlaces('search 0'), isNull);
+      expect(await database.loadPlaces('search 1'), isNotNull);
+      expect(await database.loadPlaces('search 100'), isNotNull);
+    });
+  });
+
+  test('an update from version 1 keeps the saved car parks', () async {
+    final carPark = testCarPark();
+    // Builds a version 1 database, which has no table for places.
+    final file = await _emptyFile();
+    final old = AppDatabase(NativeDatabase(file));
+    await old.saveCarParks((data: [carPark], loadedAt: loadedAt));
+    await old.customStatement('DROP TABLE place_search_rows');
+    await old.customStatement('PRAGMA user_version = 1');
+    await old.close();
+
+    final updated = AppDatabase(NativeDatabase(file));
+    addTearDown(updated.close);
+
+    expect((await updated.loadCarParks())?.data, [carPark]);
+    expect(await updated.loadPlaces('taksim'), isNull);
+  });
+}
+
+Future<File> _emptyFile() async {
+  final folder = await Directory.systemTemp.createTemp('ucuzpark_test');
+  addTearDown(() => folder.delete(recursive: true));
+  return File('${folder.path}/database.sqlite');
 }

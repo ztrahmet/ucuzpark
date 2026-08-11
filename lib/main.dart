@@ -12,14 +12,15 @@ import 'package:ucuzpark/data/repositories/place_repository.dart';
 
 void main() {
   final httpClient = createHttpClient();
+  final database = AppDatabase();
 
   runApp(
     UcuzParkApp(
       parkingRepository: ParkingRepository(
         IsparkApi(httpClient),
-        AppDatabase(),
+        database,
       ),
-      placeRepository: PlaceRepository(PhotonApi(httpClient)),
+      placeRepository: PlaceRepository(PhotonApi(httpClient), database),
       locationService: LocationService(),
       mapTiles: const MapTiles(),
       linkOpener: const LinkOpener(),

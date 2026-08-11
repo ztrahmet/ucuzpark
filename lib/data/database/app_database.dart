@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
 part 'app_database.g.dart';
@@ -41,14 +44,70 @@ class DetailRows extends Table {
   Set<Column> get primaryKey => {carParkId};
 }
 
+/// Places that were found, together with the text that found them.
+@DataClassName('PlaceSearchRow')
+class PlaceSearchRows extends Table {
+  TextColumn get searchText => text()();
+  TextColumn get places => text().map(const PlacesConverter())();
+  DateTimeColumn get loadedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {searchText};
+}
+
+/// Stores places as JSON, because they are only ever read together.
+class PlacesConverter extends TypeConverter<List<Place>, String> {
+  const PlacesConverter();
+
+  @override
+  List<Place> fromSql(String fromDb) {
+    return [
+      for (final place in jsonDecode(fromDb) as List<dynamic>)
+        if (place case {
+          'name': final String name,
+          'area': final String area,
+          'latitude': final num latitude,
+          'longitude': final num longitude,
+        })
+          Place(
+            name: name,
+            area: area,
+            location: GeoPoint(latitude.toDouble(), longitude.toDouble()),
+          ),
+    ];
+  }
+
+  @override
+  String toSql(List<Place> value) {
+    return jsonEncode([
+      for (final Place(:name, :area, :location) in value)
+        {
+          'name': name,
+          'area': area,
+          'latitude': location.latitude,
+          'longitude': location.longitude,
+        },
+    ]);
+  }
+}
+
 /// Everything the app remembers after it is closed.
-@DriftDatabase(tables: [CarParkRows, DetailRows])
+@DriftDatabase(tables: [CarParkRows, DetailRows, PlaceSearchRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'ucuzpark'));
 
+  static const _maxPlaceSearches = 100;
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(placeSearchRows);
+    },
+  );
 
   /// Replaces the saved list, so car parks that no longer exist disappear.
   Future<void> saveCarParks(Saved<List<CarPark>> carParks) {
@@ -130,5 +189,35 @@ class AppDatabase extends _$AppDatabase {
           ),
         ),
     };
+  }
+
+  /// Saves the [places] that [text] found, and forgets the oldest searches.
+  Future<void> savePlaces(String text, Saved<List<Place>> places) {
+    return transaction(() async {
+      await into(placeSearchRows).insertOnConflictUpdate(
+        PlaceSearchRowsCompanion.insert(
+          searchText: text,
+          places: places.data,
+          loadedAt: places.loadedAt,
+        ),
+      );
+
+      final newest = selectOnly(placeSearchRows)
+        ..addColumns([placeSearchRows.searchText])
+        ..orderBy([OrderingTerm.desc(placeSearchRows.loadedAt)])
+        ..limit(_maxPlaceSearches);
+      await (delete(
+        placeSearchRows,
+      )..where((row) => row.searchText.isNotInQuery(newest))).go();
+    });
+  }
+
+  /// Returns null if [text] has not been searched for.
+  Future<Saved<List<Place>>?> loadPlaces(String text) async {
+    final query = select(placeSearchRows)
+      ..where((row) => row.searchText.equals(text));
+    final row = await query.getSingleOrNull();
+
+    return row == null ? null : (data: row.places, loadedAt: row.loadedAt);
   }
 }
