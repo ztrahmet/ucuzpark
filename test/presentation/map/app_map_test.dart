@@ -93,7 +93,9 @@ void main() {
   });
 
   test('real tiles come with our own User-Agent', () {
-    final provider = const MapTiles().createProvider();
+    // The real cache needs a folder on the phone, which tests do not have.
+    const tiles = MapTiles(cache: DisabledMapCachingProvider());
+    final provider = tiles.createProvider();
     addTearDown(provider.dispose);
 
     expect(

@@ -11,6 +11,9 @@ class FakeMapTiles implements MapTiles {
 }
 
 class _EmptyTileProvider extends TileProvider {
+  // Without a User-Agent, flutter_map prints a long warning.
+  _EmptyTileProvider() : super(headers: {'User-Agent': 'test'});
+
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     return MemoryImage(TileProvider.transparentImage);

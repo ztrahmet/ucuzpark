@@ -3,7 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 /// The map images of OpenStreetMap, used as its tile usage policy asks:
 /// https://operations.osmfoundation.org/policies/tiles/
 class MapTiles {
-  const MapTiles();
+  const MapTiles({this._cache});
 
   static const urlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const maxZoom = 19.0;
@@ -15,6 +15,9 @@ class MapTiles {
   static const _userAgent = 'UcuzPark (io.github.ztrahmet.ucuzpark)';
   static const int _maxCacheSizeInBytes = 100 * 1000 * 1000;
 
+  /// Where to keep tiles. The default is a folder that Android may empty.
+  final MapCachingProvider? _cache;
+
   /// Creates a provider for one map. It loads visible tiles only, and keeps
   /// them for as long as the server allows.
   TileProvider createProvider() {
@@ -22,9 +25,11 @@ class MapTiles {
       headers: {'User-Agent': _userAgent},
       // Without internet, the car parks are still shown on an empty map.
       silenceExceptions: true,
-      cachingProvider: BuiltInMapCachingProvider.getOrCreateInstance(
-        maxCacheSize: _maxCacheSizeInBytes,
-      ),
+      cachingProvider:
+          _cache ??
+          BuiltInMapCachingProvider.getOrCreateInstance(
+            maxCacheSize: _maxCacheSizeInBytes,
+          ),
     );
   }
 }
