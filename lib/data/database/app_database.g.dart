@@ -1668,24 +1668,22 @@ typedef $$CarParkRowsTableProcessedTableManager =
       CarParkRow,
       PrefetchHooks Function()
     >;
-typedef $$DetailRowsTableCreateCompanionBuilder =
-    DetailRowsCompanion Function({
-      Value<int> carParkId,
-      required String address,
-      required String tariff,
-      Value<int?> freeSpaces,
-      Value<DateTime?> updatedAt,
-      required DateTime loadedAt,
-    });
-typedef $$DetailRowsTableUpdateCompanionBuilder =
-    DetailRowsCompanion Function({
-      Value<int> carParkId,
-      Value<String> address,
-      Value<String> tariff,
-      Value<int?> freeSpaces,
-      Value<DateTime?> updatedAt,
-      Value<DateTime> loadedAt,
-    });
+typedef $$DetailRowsTableCreateCompanionBuilder = DetailRowsCompanion Function({
+  Value<int> carParkId,
+  required String address,
+  required String tariff,
+  Value<int?> freeSpaces,
+  Value<DateTime?> updatedAt,
+  required DateTime loadedAt,
+});
+typedef $$DetailRowsTableUpdateCompanionBuilder = DetailRowsCompanion Function({
+  Value<int> carParkId,
+  Value<String> address,
+  Value<String> tariff,
+  Value<int?> freeSpaces,
+  Value<DateTime?> updatedAt,
+  Value<DateTime> loadedAt,
+});
 
 class $$DetailRowsTableFilterComposer
     extends Composer<_$AppDatabase, $DetailRowsTable> {
