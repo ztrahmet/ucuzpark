@@ -310,6 +310,73 @@
       "time": { "type": "String", "example": "15 Jun 12:00" }
     }
   },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Title of the About screen and tooltip of the button that opens it."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "App version.",
+    "placeholders": {
+      "version": { "type": "String", "example": "1.0.0" }
+    }
+  },
+  "aboutUnofficialTitle": "Unofficial app",
+  "@aboutUnofficialTitle": {
+    "description": "Heading on the About screen."
+  },
+  "aboutUnofficialBody": "UcuzPark is an independent app. It is not made, approved or supported by İBB or İSPARK.",
+  "@aboutUnofficialBody": {
+    "description": "Says that the app is unofficial."
+  },
+  "aboutEstimates": "Prices are estimates. The prices shown at the car park apply.",
+  "@aboutEstimates": {
+    "description": "Says that prices may be wrong."
+  },
+  "aboutDataTitle": "Car park data",
+  "@aboutDataTitle": {
+    "description": "Heading on the About screen."
+  },
+  "aboutDataBody": "Source: İBB Açık Veri Portalı (Istanbul Metropolitan Municipality Open Data Portal).",
+  "@aboutDataBody": {
+    "description": "Names the source of the car park data. Keep the Turkish name."
+  },
+  "aboutDataLicence": "Data licence",
+  "@aboutDataLicence": {
+    "description": "Button that opens the licence of the car park data."
+  },
+  "aboutMapTitle": "Map and place search",
+  "@aboutMapTitle": {
+    "description": "Heading on the About screen."
+  },
+  "aboutMapBody": "Map and places © OpenStreetMap contributors. Place search by Photon.",
+  "@aboutMapBody": {
+    "description": "Credits the map and the place search."
+  },
+  "aboutMapLicence": "Map licence",
+  "@aboutMapLicence": {
+    "description": "Button that opens the licence of the map."
+  },
+  "aboutMapIssue": "Report a map mistake",
+  "@aboutMapIssue": {
+    "description": "Button that opens a page for reporting mistakes in the map."
+  },
+  "aboutPrivacyTitle": "Privacy",
+  "@aboutPrivacyTitle": {
+    "description": "Heading on the About screen."
+  },
+  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. The services that deliver car parks and map images can tell which area you are looking at.",
+  "@aboutPrivacyBody": {
+    "description": "Explains what happens with data."
+  },
+  "aboutLicences": "Open-source licences",
+  "@aboutLicences": {
+    "description": "Button that opens the licences of the packages in the app."
+  },
+  "linkNotOpened": "This link could not be opened.",
+  "@linkNotOpened": {
+    "description": "Message when no app can open a link."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

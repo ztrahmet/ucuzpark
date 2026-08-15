@@ -44,7 +44,16 @@ class _SearchPageState extends State<SearchPage> {
     final destination = _destination;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appTitle)),
+      appBar: AppBar(
+        title: Text(l10n.appTitle),
+        actions: [
+          IconButton(
+            onPressed: () => context.push(AppRoutes.about),
+            tooltip: l10n.aboutTitle,
+            icon: const Icon(Icons.info_outline),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: FilledButton(
