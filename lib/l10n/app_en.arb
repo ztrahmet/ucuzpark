@@ -377,6 +377,14 @@
   "@linkNotOpened": {
     "description": "Message when no app can open a link."
   },
+  "loading": "Loading",
+  "@loading": {
+    "description": "Read aloud while the app is loading."
+  },
+  "mapLabel": "Map",
+  "@mapLabel": {
+    "description": "Read aloud for the map itself."
+  },
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
     "description": "Length of a stay under one hour.",

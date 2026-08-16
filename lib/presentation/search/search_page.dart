@@ -7,6 +7,7 @@ import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
+import 'package:ucuzpark/presentation/widgets/section.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -112,7 +113,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      child: SectionTitle(text),
     );
   }
 }

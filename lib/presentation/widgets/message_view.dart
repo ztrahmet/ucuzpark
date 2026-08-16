@@ -25,26 +25,30 @@ class MessageView extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          children: [
-            Icon(icon, size: 48, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (action case final action?) ...[
-              const SizedBox(height: 24),
-              action,
+        // Screen readers read it as soon as it appears.
+        child: Semantics(
+          liveRegion: true,
+          child: Column(
+            children: [
+              Icon(icon, size: 48, color: theme.colorScheme.primary),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                body,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              if (action case final action?) ...[
+                const SizedBox(height: 24),
+                action,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -99,33 +103,36 @@ class ErrorCard extends StatelessWidget {
     final (icon, title, body) = _describe(l10n, error);
     final dataFrom = this.dataFrom;
 
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
+    return Semantics(
+      liveRegion: true,
+      child: Card.outlined(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (dataFrom == null)
-              Text(body)
-            else
-              Text(l10n.savedDataNotice(l10n.istanbulTime(dataFrom))),
-            if (isDataOutdated) Text(l10n.carParkOutdated),
-            TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
-          ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (dataFrom == null)
+                Text(body)
+              else
+                Text(l10n.savedDataNotice(l10n.istanbulTime(dataFrom))),
+              if (isDataOutdated) Text(l10n.carParkOutdated),
+              TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
+            ],
+          ),
         ),
       ),
     );

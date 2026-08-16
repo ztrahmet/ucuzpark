@@ -7,6 +7,7 @@ import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
 import 'package:ucuzpark/presentation/destination/current_location_tile.dart';
 import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
+import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 
 /// Lets the user choose a [Destination] and returns it to the previous page.
@@ -95,9 +96,7 @@ class _DestinationViewState extends State<_DestinationView> {
             child: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
               builder: (context, state) => switch (state) {
                 PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
-                PlaceSearchLoading() => const Center(
-                  child: CircularProgressIndicator(),
-                ),
+                PlaceSearchLoading() => const LoadingView(),
                 PlaceSearchLoaded(places: []) => MessageView(
                   icon: Icons.search_off,
                   title: l10n.destinationNotFoundTitle,

@@ -12,6 +12,7 @@ import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/section.dart';
 import 'package:ucuzpark/presentation/widgets/warning_text.dart';
 
 typedef CarParkArguments = ({ParkingOption option, ParkingSearch search});
@@ -43,7 +44,9 @@ class CarParkPage extends StatelessWidget {
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(4),
               child: state.isLoading
-                  ? const LinearProgressIndicator()
+                  ? LinearProgressIndicator(
+                      semanticsLabel: context.l10n.loading,
+                    )
                   : const SizedBox(height: 4),
             ),
           ),
@@ -130,7 +133,7 @@ class _CarParkBody extends StatelessWidget {
               onRetry: context.read<CarParkCubit>().load,
             ),
           ),
-        _Section(
+        Section(
           title: l10n.carParkFreeSpaces,
           children: [
             Text(l10n.freeSpacesOf(option)),
@@ -142,7 +145,7 @@ class _CarParkBody extends StatelessWidget {
             if (option.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
           ],
         ),
-        _Section(
+        Section(
           title: l10n.carParkHours,
           children: [
             Text(
@@ -155,44 +158,22 @@ class _CarParkBody extends StatelessWidget {
           ],
         ),
         if (detail != null && detail.address.isNotEmpty)
-          _Section(
+          Section(
             title: l10n.carParkAddress,
             children: [Text(detail.address)],
           ),
-        _Section(
+        Section(
           title: l10n.carParkDistance,
           children: [
             Text(l10n.carParkStraightLine(l10n.distance(option.meters))),
           ],
         ),
         if (detail != null)
-          _Section(
+          Section(
             title: l10n.carParkTariff,
             children: [_TariffTable(detail.tariff)],
           ),
       ],
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          ...children,
-        ],
-      ),
     );
   }
 }

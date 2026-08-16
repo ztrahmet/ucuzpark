@@ -26,9 +26,12 @@ class CurrentLocationTile extends StatelessWidget {
 
         return ListTile(
           leading: isLoading
-              ? const SizedBox.square(
+              ? SizedBox.square(
                   dimension: 24,
-                  child: CircularProgressIndicator(strokeWidth: 3),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    semanticsLabel: context.l10n.loading,
+                  ),
                 )
               : const Icon(Icons.my_location),
           title: Text(context.l10n.destinationUseLocation),

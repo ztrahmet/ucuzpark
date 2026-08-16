@@ -20,10 +20,9 @@ void main() {
     ValueChanged<GeoPoint>? onTap,
     Brightness brightness = Brightness.light,
   }) async {
-    tester.platformDispatcher.platformBrightnessTestValue = brightness;
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpPage(
       AppMap(center: center, radiusInMeters: 1000, onTap: onTap),
+      brightness: brightness,
       linkOpener: links,
     );
     await tester.pumpAndSettle();

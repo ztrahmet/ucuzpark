@@ -8,6 +8,7 @@ import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 import 'package:ucuzpark/presentation/results/results_map.dart';
+import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 
 /// The car parks near a destination, cheapest first, as a list or on a map.
@@ -45,9 +46,7 @@ class _ResultsPageState extends State<ResultsPage> {
         ),
         body: BlocBuilder<ResultsBloc, ResultsState>(
           builder: (context, state) => switch (state) {
-            ResultsLoading() => const Center(
-              child: CircularProgressIndicator(),
-            ),
+            ResultsLoading() => const LoadingView(),
             ResultsLoaded(results: ParkingResults(options: [])) =>
               _NothingNearby(search.radius),
             ResultsLoaded() when _showMap => LayoutBuilder(

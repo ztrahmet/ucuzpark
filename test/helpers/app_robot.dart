@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/app/app.dart';
+import 'package:ucuzpark/app/app_theme.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
+import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
+import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 import 'fake_map_tiles.dart';
@@ -41,7 +44,9 @@ extension AppRobot on WidgetTester {
   Future<void> pumpPage(
     Widget page, {
     String language = 'en',
+    Brightness brightness = Brightness.light,
     MockParkingRepository? parkingRepository,
+    MockPlaceRepository? placeRepository,
     MockLinkOpener? linkOpener,
   }) {
     return pumpWidget(
@@ -49,6 +54,12 @@ extension AppRobot on WidgetTester {
         providers: [
           RepositoryProvider<ParkingRepository>.value(
             value: parkingRepository ?? MockParkingRepository(),
+          ),
+          RepositoryProvider<PlaceRepository>.value(
+            value: placeRepository ?? MockPlaceRepository(),
+          ),
+          RepositoryProvider<LocationService>.value(
+            value: MockLocationService(),
           ),
           RepositoryProvider<MapTiles>.value(value: const FakeMapTiles()),
           RepositoryProvider<LinkOpener>.value(
@@ -59,7 +70,11 @@ extension AppRobot on WidgetTester {
           locale: Locale(language),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          darkTheme: ThemeData.dark(),
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: brightness == Brightness.dark
+              ? ThemeMode.dark
+              : ThemeMode.light,
           home: page,
         ),
       ),

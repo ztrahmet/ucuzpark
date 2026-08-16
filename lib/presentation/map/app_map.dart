@@ -54,31 +54,34 @@ class _AppMapState extends State<AppMap> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final onTap = widget.onTap;
 
-    return FlutterMap(
-      options: MapOptions(
-        initialCameraFit: CameraFit.bounds(
-          bounds: _startArea,
-          padding: const EdgeInsets.all(24),
+    return Semantics(
+      label: context.l10n.mapLabel,
+      child: FlutterMap(
+        options: MapOptions(
+          initialCameraFit: CameraFit.bounds(
+            bounds: _startArea,
+            padding: const EdgeInsets.all(24),
+          ),
+          minZoom: 9,
+          maxZoom: MapTiles.maxZoom,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+          interactionOptions: const InteractionOptions(
+            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+          ),
+          onTap: onTap == null
+              ? null
+              : (_, point) => onTap(GeoPoint(point.latitude, point.longitude)),
         ),
-        minZoom: 9,
-        maxZoom: MapTiles.maxZoom,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-        interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-        ),
-        onTap: onTap == null
-            ? null
-            : (_, point) => onTap(GeoPoint(point.latitude, point.longitude)),
+        children: [
+          TileLayer(
+            urlTemplate: MapTiles.urlTemplate,
+            tileProvider: _tileProvider,
+            tileBuilder: isDark ? darkModeTileBuilder : null,
+          ),
+          ...widget.layers,
+          const _Attribution(),
+        ],
       ),
-      children: [
-        TileLayer(
-          urlTemplate: MapTiles.urlTemplate,
-          tileProvider: _tileProvider,
-          tileBuilder: isDark ? darkModeTileBuilder : null,
-        ),
-        ...widget.layers,
-        const _Attribution(),
-      ],
     );
   }
 }
@@ -93,17 +96,34 @@ class _Attribution extends StatelessWidget {
       alignment: Alignment.bottomRight,
       // Keeps it above the navigation bar of the phone.
       child: SafeArea(
-        child: Material(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
-          child: InkWell(
-            onTap: () => unawaited(
-              context.read<LinkOpener>().open(MapTiles.copyrightPage),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => unawaited(
+            context.read<LinkOpener>().open(MapTiles.copyrightPage),
+          ),
+          // Small to look at, but large enough to tap.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text(
-                context.l10n.mapAttribution,
-                style: Theme.of(context).textTheme.bodySmall,
+            child: Align(
+              alignment: Alignment.bottomRight,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: ColoredBox(
+                color: Theme.of(
+                  context,
+                ).colorScheme.surface.withValues(alpha: 0.85),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    context.l10n.mapAttribution,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               ),
             ),
           ),

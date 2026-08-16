@@ -85,6 +85,8 @@
   "aboutPrivacyBody": "Hesap yok, reklam yok, izleme yok. Uygulama konumunuzu kimseye göndermez. Yer aramaları Photon'a iletilir. Otopark verilerini ve harita görüntülerini sağlayan hizmetler hangi bölgeye baktığınızı görebilir.",
   "aboutLicences": "Açık kaynak lisansları",
   "linkNotOpened": "Bu bağlantı açılamadı.",
+  "loading": "Yükleniyor",
+  "mapLabel": "Harita",
   "durationMinutes": "{minutes} dk",
   "durationHours": "{hours} saat",
   "durationHoursMinutes": "{hours} sa {minutes} dk",

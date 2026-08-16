@@ -4,6 +4,7 @@ import 'package:ucuzpark/app/app_info.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/widgets/section.dart';
 
 /// Credits, licences and privacy.
 class AboutPage extends StatelessWidget {
@@ -35,26 +36,32 @@ class AboutPage extends StatelessWidget {
         children: [
           Text(l10n.appTitle, style: Theme.of(context).textTheme.headlineSmall),
           Text(version),
-          _Section(
+          Section(
             title: l10n.aboutUnofficialTitle,
-            texts: [l10n.aboutUnofficialBody, l10n.aboutEstimates],
+            children: [
+              Text(l10n.aboutUnofficialBody),
+              Text(l10n.aboutEstimates),
+            ],
           ),
-          _Section(
+          Section(
             title: l10n.aboutDataTitle,
-            texts: [l10n.aboutDataBody, _dataCredit],
-            links: {l10n.aboutDataLicence: _dataLicence},
+            children: [
+              Text(l10n.aboutDataBody),
+              const Text(_dataCredit),
+              _Link(l10n.aboutDataLicence, _dataLicence),
+            ],
           ),
-          _Section(
+          Section(
             title: l10n.aboutMapTitle,
-            texts: [l10n.aboutMapBody],
-            links: {
-              l10n.aboutMapLicence: MapTiles.copyrightPage,
-              l10n.aboutMapIssue: _mapIssue,
-            },
+            children: [
+              Text(l10n.aboutMapBody),
+              _Link(l10n.aboutMapLicence, MapTiles.copyrightPage),
+              _Link(l10n.aboutMapIssue, _mapIssue),
+            ],
           ),
-          _Section(
+          Section(
             title: l10n.aboutPrivacyTitle,
-            texts: [l10n.aboutPrivacyBody],
+            children: [Text(l10n.aboutPrivacyBody)],
           ),
           const SizedBox(height: 24),
           OutlinedButton(
@@ -71,18 +78,13 @@ class AboutPage extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.texts,
-    this.links = const {},
-  });
+class _Link extends StatelessWidget {
+  const _Link(this.label, this.link);
 
-  final String title;
-  final List<String> texts;
-  final Map<String, Uri> links;
+  final String label;
+  final Uri link;
 
-  Future<void> _open(BuildContext context, Uri link) async {
+  Future<void> _open(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final failedMessage = context.l10n.linkNotOpened;
 
@@ -93,22 +95,10 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          for (final text in texts)
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(text)),
-          for (final MapEntry(key: label, value: link) in links.entries)
-            TextButton.icon(
-              onPressed: () => _open(context, link),
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text(label),
-            ),
-        ],
-      ),
+    return TextButton.icon(
+      onPressed: () => _open(context),
+      icon: const Icon(Icons.open_in_new, size: 18),
+      label: Text(label),
     );
   }
 }
