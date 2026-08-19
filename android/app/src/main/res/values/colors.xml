@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_background">#00696d</color>
+    <!-- The surface color of the app theme, so the first screen does not flash. -->
+    <color name="surface">#f4fbfa</color>
+</resources>
