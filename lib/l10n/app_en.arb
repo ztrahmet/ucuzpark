@@ -48,7 +48,7 @@
   "@searchStayLabel": {
     "description": "Label of the slider for the length of the stay."
   },
-  "searchRadiusLabel": "How far away may it be?",
+  "searchRadiusLabel": "How far away can it be?",
   "@searchRadiusLabel": {
     "description": "Label of the choice between 500 m, 1 km and 2 km."
   },
@@ -88,7 +88,7 @@
   "@locationTurnedOff": {
     "description": "Message when location is turned off for the whole phone."
   },
-  "locationDenied": "The app may not use your location. You can also search for a place.",
+  "locationDenied": "The app has no permission to use your location. You can also search for a place.",
   "@locationDenied": {
     "description": "Message when the user did not allow location."
   },
@@ -203,7 +203,7 @@
   "@destinationChooseOnMap": {
     "description": "List entry that opens the map to choose a destination."
   },
-  "destinationMapPoint": "Place on the map",
+  "destinationMapPoint": "Place chosen on the map",
   "@destinationMapPoint": {
     "description": "Name of a destination that was chosen on the map."
   },

@@ -102,6 +102,18 @@ void main() {
       );
     });
 
+    testWidgets('does not call unknown free spaces out of date', (
+      tester,
+    ) async {
+      final option = testOption(freeSpaces: null, areFreeSpacesOutdated: true);
+      whenRefreshed(option).thenAnswer((_) async => option);
+      await openPage(tester, option);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free spaces unknown'), findsOneWidget);
+      expect(find.text('Free spaces may be out of date.'), findsNothing);
+    });
+
     testWidgets('explains an unknown price', (tester) async {
       final option = testOption(kurus: null);
       whenRefreshed(option).thenAnswer((_) async => option);

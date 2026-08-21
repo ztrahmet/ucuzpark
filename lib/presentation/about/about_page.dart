@@ -39,29 +39,29 @@ class AboutPage extends StatelessWidget {
           Section(
             title: l10n.aboutUnofficialTitle,
             children: [
-              Text(l10n.aboutUnofficialBody),
-              Text(l10n.aboutEstimates),
+              _Paragraph(l10n.aboutUnofficialBody),
+              _Paragraph(l10n.aboutEstimates),
             ],
           ),
           Section(
             title: l10n.aboutDataTitle,
             children: [
-              Text(l10n.aboutDataBody),
-              const Text(_dataCredit),
+              _Paragraph(l10n.aboutDataBody),
+              const _Paragraph(_dataCredit),
               _Link(l10n.aboutDataLicence, _dataLicence),
             ],
           ),
           Section(
             title: l10n.aboutMapTitle,
             children: [
-              Text(l10n.aboutMapBody),
+              _Paragraph(l10n.aboutMapBody),
               _Link(l10n.aboutMapLicence, MapTiles.copyrightPage),
               _Link(l10n.aboutMapIssue, _mapIssue),
             ],
           ),
           Section(
             title: l10n.aboutPrivacyTitle,
-            children: [Text(l10n.aboutPrivacyBody)],
+            children: [_Paragraph(l10n.aboutPrivacyBody)],
           ),
           const SizedBox(height: 24),
           OutlinedButton(
@@ -74,6 +74,20 @@ class AboutPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Paragraph extends StatelessWidget {
+  const _Paragraph(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(text),
     );
   }
 }

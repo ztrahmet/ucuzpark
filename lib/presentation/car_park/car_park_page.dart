@@ -142,7 +142,8 @@ class _CarParkBody extends StatelessWidget {
                 l10n.carParkUpdatedAt(l10n.istanbulTime(time)),
                 style: texts.bodySmall,
               ),
-            if (option.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
+            if (option.freeSpaces != null && option.areFreeSpacesOutdated)
+              WarningText(l10n.carParkOutdated),
           ],
         ),
         Section(

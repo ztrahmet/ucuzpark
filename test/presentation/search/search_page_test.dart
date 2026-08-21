@@ -114,7 +114,7 @@ void main() {
 
       await useMyLocation(tester);
 
-      expect(find.textContaining('may not use your location'), findsOneWidget);
+      expect(find.textContaining('no permission'), findsOneWidget);
       expect(find.text('Settings'), findsNothing);
       expect(find.byType(TextField), findsOneWidget);
     });
@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DestinationPage), findsNothing);
-    expect(find.text('Place on the map'), findsOneWidget);
+    expect(find.text('Place chosen on the map'), findsOneWidget);
   });
 
   testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {
