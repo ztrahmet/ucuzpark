@@ -80,6 +80,14 @@ void main() {
       verify(api.fetchCarParks).called(1);
     });
 
+    test('loads the list again when the clock was set back', () async {
+      await idsAndPrices();
+      now = now.subtract(const Duration(days: 1));
+      await idsAndPrices();
+
+      verify(api.fetchCarParks).called(2);
+    });
+
     test('loads prices again after 24 hours', () async {
       await idsAndPrices();
       now = now.add(const Duration(hours: 23, minutes: 59));

@@ -91,7 +91,9 @@ class ParkingRepository {
     required bool refresh,
   }) async {
     final saved = await _database.loadCarParks();
-    if (!refresh && saved != null && _isRecent(saved, _listLifetime)) {
+    if (!refresh &&
+        saved != null &&
+        saved.isRecent(_listLifetime, now: _now())) {
       return (list: saved, error: null);
     }
 
@@ -118,7 +120,8 @@ class ParkingRepository {
     final outdated = [
       for (final CarPark(:id) in carParks)
         if (details[id] case final detail
-            when detail == null || !_isRecent(detail, _detailLifetime))
+            when detail == null ||
+                !detail.isRecent(_detailLifetime, now: _now()))
           id,
     ];
 
@@ -148,8 +151,4 @@ class ParkingRepository {
   }
 
   DateTime _utcNow() => _now().toUtc();
-
-  bool _isRecent(Saved<Object> saved, Duration lifetime) {
-    return _now().difference(saved.loadedAt) < lifetime;
-  }
 }

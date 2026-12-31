@@ -13,4 +13,14 @@ void main() {
     expect(isOutdatedAfter(const Duration(minutes: 30, seconds: 1)), isTrue);
     expect(isTooOldForFreeSpaces(null, now: time), isTrue);
   });
+
+  test('a time far in the future is wrong, a few minutes are not', () {
+    final now = DateTime.utc(2026, 8, 6, 9);
+    bool isTooOld(Duration ahead) {
+      return isTooOldForFreeSpaces(now.add(ahead), now: now);
+    }
+
+    expect(isTooOld(const Duration(minutes: 5)), isFalse);
+    expect(isTooOld(const Duration(hours: 1)), isTrue);
+  });
 }

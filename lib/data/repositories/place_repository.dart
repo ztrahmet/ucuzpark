@@ -20,7 +20,7 @@ class PlaceRepository {
     final key = text.toLowerCase();
 
     final saved = await _database.loadPlaces(key);
-    if (saved != null && _now().difference(saved.loadedAt) < _lifetime) {
+    if (saved != null && saved.isRecent(_lifetime, now: _now())) {
       return saved.data;
     }
 

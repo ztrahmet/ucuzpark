@@ -13,6 +13,15 @@ part 'app_database.g.dart';
 /// Data together with the time when it was loaded from the internet.
 typedef Saved<T> = ({T data, DateTime loadedAt});
 
+extension SavedAge<T> on Saved<T> {
+  /// Whether this was loaded less than [lifetime] ago.
+  bool isRecent(Duration lifetime, {required DateTime now}) {
+    final age = now.difference(loadedAt);
+    // Negative after the clock of the phone was set back.
+    return !age.isNegative && age < lifetime;
+  }
+}
+
 /// The latest list of all car parks.
 @DataClassName('CarParkRow')
 class CarParkRows extends Table {
