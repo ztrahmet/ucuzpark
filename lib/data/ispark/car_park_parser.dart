@@ -2,18 +2,22 @@ import 'package:ucuzpark/data/json_reader.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
-/// Parses the list of all car parks and leaves out records that are broken.
+/// Parses the list of all car parks and leaves out records that are broken or
+/// repeated.
 ///
 /// Throws a [FormatException] if the response is not a list, or if none of its
 /// records can be read. An empty result would look like "no car parks nearby".
 List<CarPark> parseCarParks(Object? json) {
   if (json is! List) throw const FormatException('Expected a list');
 
-  final carParks = json.map(_tryParseCarPark).nonNulls.toList();
+  final carParks = {
+    for (final carPark in json.map(_tryParseCarPark).nonNulls)
+      carPark.id: carPark,
+  };
   if (carParks.isEmpty && json.isNotEmpty) {
     throw const FormatException('No readable car park in the list');
   }
-  return carParks;
+  return carParks.values.toList();
 }
 
 CarPark? _tryParseCarPark(Object? record) {

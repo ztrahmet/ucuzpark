@@ -6,13 +6,17 @@ extension JsonReader on Map<String, dynamic> {
   /// Reads a text that may be missing. Returns '' in that case.
   String readOptionalString(String key) => (_read<String?>(key) ?? '').trim();
 
-  int readInt(String key) => _read<num>(key).toInt();
+  int readInt(String key) => _finite(_read<num>(key), key).toInt();
 
   /// Reads a number that the API sends as text, such as "41.0246".
   double readDecimalText(String key) {
-    final number = double.parse(_read<String>(key));
-    if (!number.isFinite) throw FormatException('"$key" is not finite');
-    return number;
+    return _finite(double.parse(_read<String>(key)), key);
+  }
+
+  /// Leaves out "NaN" and numbers that are too large for a double.
+  T _finite<T extends num>(T number, String key) {
+    if (number.isFinite) return number;
+    throw FormatException('"$key" is not finite');
   }
 
   T _read<T>(String key) {

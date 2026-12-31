@@ -117,6 +117,20 @@ void main() {
       );
     });
 
+    test('leaves out numbers that are too large to be real', () {
+      const large = '99999999999999999999';
+
+      expect(
+        parseTariff(
+          [
+            '0-$large Saat : 10,00;1-2 Saat : $large,00',
+            '2-4 Saat : 1.000.000.000.000.000.000,00;4-8 Saat : 170,00',
+          ].join(';'),
+        ),
+        tariff({8: 170}),
+      );
+    });
+
     for (final text in ['', 'Ücretsiz', 'Tam Gün : ', 'Tam Gün : 0,00']) {
       test('finds no price in "$text"', () {
         expect(parseTariff(text).hasPrices, isFalse);

@@ -43,15 +43,18 @@ List<({String label, String price})> splitTariff(String text) {
 
 /// Matches "0-1 Saat", "25 Dk-1 Saat" and "Tam Gün", alone or followed by
 /// "Otomobil". Any other ending is a vehicle that is not a car.
+///
+/// The number of digits is limited here and in [_price], because larger numbers
+/// are mistakes and do not fit into an int.
 final _label = RegExp(
-  r'^(?:\d+(?: (?:dk|saat))?\s*-\s*(?<end>\d+) (?<unit>dk|saat)|tam gün)'
+  r'^(?:\d+(?: (?:dk|saat))?\s*-\s*(?<end>\d{1,4}) (?<unit>dk|saat)|tam gün)'
   r'(?: otomobil)?$',
   caseSensitive: false,
   unicode: true,
 );
 
 /// Matches "110,00" and "1.250,00".
-final _price = RegExp(r'^(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})$');
+final _price = RegExp(r'^(\d{1,3}(?:\.\d{3}){1,2}|\d{1,9}),(\d{2})$');
 
 int? _parseKurus(String text) {
   final match = _price.firstMatch(text);

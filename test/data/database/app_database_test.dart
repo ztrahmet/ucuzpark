@@ -103,6 +103,31 @@ void main() {
     });
   });
 
+  test('ignores saved values that cannot be read', () async {
+    await database.saveCarParks((data: [testCarPark()], loadedAt: loadedAt));
+    await database.savePlaces('moda', (data: const [], loadedAt: loadedAt));
+    await database.customStatement("UPDATE car_park_rows SET type = 'boat'");
+    await database.customStatement(
+      "UPDATE place_search_rows SET places = '{}'",
+    );
+
+    expect(await database.loadCarParks(), isNull);
+    expect(await database.loadPlaces('moda'), isNull);
+  });
+
+  test('never shows a list that is only half saved', () async {
+    final carParks = [for (var id = 1; id <= 300; id++) testCarPark(id: id)];
+    await database.saveCarParks((data: carParks, loadedAt: loadedAt));
+
+    final saving = database.saveCarParks((data: carParks, loadedAt: later));
+    final lists = await Future.wait([
+      for (var i = 0; i < 10; i++) database.loadCarParks(),
+    ]);
+    await saving;
+
+    expect(lists.map((list) => list?.data.length), everyElement(300));
+  });
+
   test('an update from version 1 keeps the saved car parks', () async {
     final carPark = testCarPark();
     // Builds a version 1 database, which has no table for places.

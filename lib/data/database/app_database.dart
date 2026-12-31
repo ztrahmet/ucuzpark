@@ -250,7 +250,8 @@ class AppDatabase extends _$AppDatabase {
   Future<T?> _tryOrNull<T>(Future<T> Function() action) async {
     try {
       return await action();
-    } on Exception catch (error, stackTrace) {
+    } on Object catch (error, stackTrace) {
+      // Not only an Exception: a saved value that cannot be read is an Error.
       log('Database problem', error: error, stackTrace: stackTrace);
       return null;
     }

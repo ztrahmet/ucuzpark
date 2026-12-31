@@ -70,6 +70,8 @@ void main() {
       'has no name': record()..remove('parkName'),
       'has null opening hours': record({'workHours': null}),
       'has text as capacity': record({'capacity': 'many'}),
+      // How Dart reads a JSON number such as 1e999.
+      'has an infinite capacity': record({'capacity': double.infinity}),
       'has an empty latitude': record({'lat': ''}),
       'has a longitude that is not a number': record({'lng': 'NaN'}),
       'has id 0': record({'parkID': 0}),
@@ -81,6 +83,16 @@ void main() {
         expect(carParks.map((carPark) => carPark.id), [7]);
       });
     }
+
+    test('returns a repeated car park only once', () {
+      final carParks = parseCarParks([
+        record(),
+        record({'parkID': 8}),
+        record(),
+      ]);
+
+      expect(carParks.map((carPark) => carPark.id), [7, 8]);
+    });
 
     test('accepts an empty list', () {
       expect(parseCarParks(<Object?>[]), isEmpty);
