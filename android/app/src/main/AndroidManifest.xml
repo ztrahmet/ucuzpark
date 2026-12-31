@@ -5,8 +5,10 @@
     <!-- Location is optional, so phones without GPS can install the app too. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- No backup: it would copy place searches to the user's Google account. -->
     <application
         android:label="UcuzPark"
+        android:allowBackup="false"
         android:localeConfig="@xml/locales_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
