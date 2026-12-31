@@ -33,54 +33,65 @@ class _ResultsMapState extends State<ResultsMap> {
         .where((option) => option.carPark.id == _selectedId)
         .firstOrNull;
 
-    return Column(
-      children: [
-        Expanded(
-          // The card below the map already keeps clear of the navigation bar.
-          child: MediaQuery.removePadding(
-            context: context,
-            removeBottom: selected != null,
-            child: AppMap(
-              center: destination,
-              radiusInMeters: radius,
-              onTap: (_) => setState(() => _selectedId = null),
-              layers: [
-                CircleLayer(
-                  circles: [
-                    CircleMarker(
-                      point: destination.latLng,
-                      radius: radius.toDouble(),
-                      useRadiusInMeter: true,
-                      color: colors.primary.withValues(alpha: 0.08),
-                      borderColor: colors.primary,
-                      borderStrokeWidth: 1,
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          Expanded(
+            // The card below the map already keeps clear of the navigation bar.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: selected != null,
+              child: AppMap(
+                center: destination,
+                radiusInMeters: radius,
+                onTap: (_) => setState(() => _selectedId = null),
+                layers: [
+                  CircleLayer(
+                    circles: [
+                      CircleMarker(
+                        point: destination.latLng,
+                        radius: radius.toDouble(),
+                        useRadiusInMeter: true,
+                        color: colors.primary.withValues(alpha: 0.08),
+                        borderColor: colors.primary,
+                        borderStrokeWidth: 1,
+                      ),
+                    ],
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      destinationMarker(context, destination),
+                      // Later markers are drawn on top, so the best is last.
+                      for (final option in widget.options.reversed)
+                        if (option != selected) _markerFor(option),
+                      if (selected != null)
+                        _markerFor(selected, isSelected: true),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (selected != null)
+            // Leaves room for the map, also in landscape or with large text.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.all(8),
+                child: SingleChildScrollView(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ParkingOptionCard(
+                      option: selected,
+                      search: widget.search,
                     ),
-                  ],
+                  ),
                 ),
-                MarkerLayer(
-                  markers: [
-                    destinationMarker(context, destination),
-                    // Later markers are drawn on top, so the best one is last.
-                    for (final option in widget.options.reversed)
-                      if (option != selected) _markerFor(option),
-                    if (selected != null)
-                      _markerFor(selected, isSelected: true),
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-        if (selected != null)
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.all(8),
-            child: SizedBox(
-              width: double.infinity,
-              child: ParkingOptionCard(option: selected, search: widget.search),
-            ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

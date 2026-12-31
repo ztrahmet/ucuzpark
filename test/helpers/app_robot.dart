@@ -96,9 +96,9 @@ extension AppRobot on WidgetTester {
 
   /// Uses a small phone with the largest common text size. Texts that do not
   /// fit make the test fail.
-  void useSmallPhoneWithLargeText() {
+  void useSmallPhoneWithLargeText({bool inLandscape = false}) {
     view
-      ..physicalSize = const Size(320, 568)
+      ..physicalSize = inLandscape ? const Size(568, 320) : const Size(320, 568)
       ..devicePixelRatio = 1;
     platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(view.reset);

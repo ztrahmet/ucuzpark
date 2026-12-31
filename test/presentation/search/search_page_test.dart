@@ -48,6 +48,53 @@ void main() {
       expect(find.text('Moda'), findsOneWidget);
     });
 
+    for (final inLandscape in [false, true]) {
+      final direction = inLandscape ? 'landscape' : 'portrait';
+      testWidgets('leaves room for the places in $direction, with the keyboard '
+          'and large text', (tester) async {
+        when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+        tester
+          ..useSmallPhoneWithLargeText(inLandscape: inLandscape)
+          ..view.viewInsets = const FakeViewPadding(bottom: 200);
+        await tester.pumpPage(const DestinationPage(), placeRepository: places);
+        await tester.enterText(find.byType(TextField), 'Moda');
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        final place = find.text('Caferağa, Kadıköy');
+        await tester.dragUntilVisible(
+          place,
+          find.byType(CustomScrollView),
+          const Offset(0, -60),
+        );
+        await tester.pumpAndSettle();
+
+        expect(place.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('keeps the credit above the navigation bar', (tester) async {
+      when(() => places.search('Moda')).thenAnswer(
+        (_) async => [
+          for (var i = 1; i <= 15; i++)
+            Place(name: 'Moda $i', area: '', location: moda.location),
+        ],
+      );
+      tester.view.padding = FakeViewPadding(
+        bottom: 48 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.reset);
+      await tester.startApp(placeRepository: places);
+      await searchFor(tester, 'Moda');
+
+      await tester.fling(find.text('Moda 2'), const Offset(0, -2000), 5000);
+      await tester.pumpAndSettle();
+
+      final screen = tester.getRect(find.byType(DestinationPage));
+      final credit = tester.getRect(find.textContaining('OpenStreetMap'));
+      expect(credit.bottom, lessThanOrEqualTo(screen.bottom - 48));
+    });
+
     testWidgets('says when nothing was found', (tester) async {
       when(() => places.search('Moda')).thenAnswer((_) async => []);
       await tester.startApp(placeRepository: places);

@@ -86,30 +86,38 @@ class _DestinationViewState extends State<_DestinationView> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const CurrentLocationTile(),
-          ListTile(
-            leading: const Icon(Icons.map_outlined),
-            title: Text(l10n.destinationChooseOnMap),
-            onTap: _chooseOnMap,
+      // Everything scrolls together, and scrolling hides the keyboard. In
+      // landscape, there would be no room for the places otherwise.
+      body: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverList.list(
+            children: [
+              const CurrentLocationTile(),
+              ListTile(
+                leading: const Icon(Icons.map_outlined),
+                title: Text(l10n.destinationChooseOnMap),
+                onTap: _chooseOnMap,
+              ),
+              const Divider(height: 1),
+            ],
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
+          SliverSafeArea(
+            top: false,
+            sliver: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
               builder: (context, state) => switch (state) {
                 PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
-                PlaceSearchLoading() => const LoadingView(),
-                PlaceSearchLoaded(places: []) => MessageView(
-                  icon: Icons.search_off,
-                  title: l10n.destinationNotFoundTitle,
-                  body: l10n.destinationNotFoundBody,
+                PlaceSearchLoading() => const _RestOfPage(LoadingView()),
+                PlaceSearchLoaded(places: []) => _RestOfPage(
+                  MessageView(
+                    icon: Icons.search_off,
+                    title: l10n.destinationNotFoundTitle,
+                    body: l10n.destinationNotFoundBody,
+                  ),
                 ),
                 PlaceSearchLoaded(:final places) => _PlaceList(places),
-                PlaceSearchFailed(:final error) => ErrorView(
-                  error: error,
-                  onRetry: _search,
+                PlaceSearchFailed(:final error) => _RestOfPage(
+                  ErrorView(error: error, onRetry: _search),
                 ),
               },
             ),
@@ -120,6 +128,18 @@ class _DestinationViewState extends State<_DestinationView> {
   }
 }
 
+/// Centers [child] in the space that is left, or makes the page longer.
+class _RestOfPage extends StatelessWidget {
+  const _RestOfPage(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverFillRemaining(hasScrollBody: false, child: child);
+  }
+}
+
 class _Hint extends StatelessWidget {
   const _Hint(this.text);
 
@@ -127,9 +147,11 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return SliverPadding(
       padding: const EdgeInsets.all(16),
-      child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      sliver: SliverToBoxAdapter(
+        child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      ),
     );
   }
 }
@@ -141,7 +163,7 @@ class _PlaceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return SliverList.list(
       children: [
         for (final place in places)
           ListTile(

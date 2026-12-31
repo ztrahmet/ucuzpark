@@ -10,6 +10,7 @@ import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
+import 'package:ucuzpark/presentation/map/app_map.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
@@ -371,6 +372,20 @@ void main() {
         await tester.tap(find.byTooltip('Show list'));
         await tester.pumpAndSettle();
         expect(find.byType(ParkingOptionCard), findsNWidgets(2));
+      });
+
+      testWidgets('stays visible above the card in landscape', (tester) async {
+        tester.useSmallPhoneWithLargeText(inLandscape: true);
+        await openLoadedResults(tester, [testOption(id: 1)]);
+        await tester.tap(find.byTooltip('Show map'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('₺170'));
+        await tester.pumpAndSettle();
+
+        final map = tester.getSize(find.byType(AppMap));
+        final card = tester.getSize(find.byType(SingleChildScrollView).last);
+        expect(map.height, greaterThanOrEqualTo(card.height));
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('shows the card of a tapped price', (tester) async {
