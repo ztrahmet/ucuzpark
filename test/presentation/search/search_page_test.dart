@@ -10,6 +10,7 @@ import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
+import 'package:ucuzpark/presentation/results/results_page.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/mocks.dart';
@@ -126,6 +127,26 @@ void main() {
       await tester.tap(find.text('Use my location'));
       await tester.pumpAndSettle();
       await tester.leaveAndReturn();
+      expect(find.text('Choose a destination'), findsOneWidget);
+    });
+
+    testWidgets('does not search near a location that became outdated', (
+      tester,
+    ) async {
+      const almostOutdated = Duration(minutes: 14, seconds: 58);
+      when(location.findCurrentLocation)
+          .thenAnswer((_) async => found(age: almostOutdated));
+      await useMyLocation(tester);
+      expect(find.text('My location'), findsOneWidget);
+
+      // The page uses the real clock.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2100)),
+      );
+      await tester.tap(find.text('Find parking'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ResultsPage), findsNothing);
       expect(find.text('Choose a destination'), findsOneWidget);
     });
 

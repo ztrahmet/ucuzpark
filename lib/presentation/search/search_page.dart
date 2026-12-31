@@ -55,7 +55,11 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
     super.dispose();
   }
 
-  void _showResults(Destination destination) {
+  void _showResults() {
+    final destination = _destination;
+    // The location was still recent when the button was built.
+    if (destination == null) return setState(() {});
+
     final search = ParkingSearch(
       destination: destination,
       stay: _stay,
@@ -86,9 +90,7 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.all(16),
           child: FilledButton(
-            onPressed: destination == null
-                ? null
-                : () => _showResults(destination),
+            onPressed: destination == null ? null : _showResults,
             child: Text(l10n.searchButton),
           ),
         ),
