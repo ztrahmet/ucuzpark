@@ -1,4 +1,3 @@
-import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
@@ -12,18 +11,29 @@ part 'results_state.dart';
 /// Loads the car parks for one [ParkingSearch].
 class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
   ResultsBloc(this._repository, this._search) : super(const ResultsLoading()) {
-    // Asking again while the page is loading changes nothing.
-    on<ResultsRequested>(_onRequested, transformer: droppable());
+    on<ResultsRequested>(_onRequested);
     on<ResultsUnavailableToggled>(_onUnavailableToggled);
   }
 
   final ParkingRepository _repository;
   final ParkingSearch _search;
 
+  bool _isLoading = false;
+
+  /// Whether the user asked for a refresh while the page was loading.
+  bool _mustRefresh = false;
+
   Future<void> _onRequested(
     ResultsRequested event,
     Emitter<ResultsState> emit,
   ) async {
+    if (_isLoading) {
+      // Asking again changes nothing, but a refresh must not get lost.
+      _mustRefresh |= event.refresh;
+      return;
+    }
+    _isLoading = true;
+
     switch (state) {
       case ResultsLoaded(:final options, :final error) when event.refresh:
         emit(_loaded(options, isRefreshing: true, error: error));
@@ -42,11 +52,16 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     } on ApiException catch (exception) {
       error = exception;
     }
+    _isLoading = false;
 
     if (state case ResultsLoaded(:final options)) {
-      emit(_loaded(options, error: error));
+      emit(_loaded(options, isRefreshing: _mustRefresh, error: error));
     } else if (error != null) {
       emit(ResultsFailed(error));
+    }
+    if (_mustRefresh && !emit.isDone) {
+      _mustRefresh = false;
+      add(const ResultsRequested(refresh: true));
     }
   }
 

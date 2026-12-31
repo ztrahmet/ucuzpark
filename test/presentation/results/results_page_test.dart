@@ -220,6 +220,29 @@ void main() {
       expect(find.text('5 of 100 spaces free'), findsOneWidget);
     });
 
+    testWidgets('can be pulled down while it loads by itself', (tester) async {
+      await openLoadedResults(tester, [testOption()]);
+      final automatic = StreamController<List<ParkingOption>>();
+      when(() => parking.findParking(search))
+          .thenAnswer((_) => automatic.stream);
+      when(() => parking.findParking(search, refresh: true))
+          .thenAnswer((_) => Stream.value([testOption(freeSpaces: 5)]));
+      await tester.leaveAndReturn();
+
+      await tester.fling(
+        find.byType(ParkingOptionCard),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      automatic.addError(const NoConnectionException());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(find.text('5 of 100 spaces free'), findsOneWidget);
+    });
+
     testWidgets('is up to date after coming back to the app', (tester) async {
       await openLoadedResults(tester, [testOption()]);
       when(() => parking.findParking(search)).thenAnswer(

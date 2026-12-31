@@ -162,7 +162,7 @@ void main() {
       act: (bloc) async {
         bloc
           ..add(const ResultsRequested(refresh: true))
-          ..add(const ResultsRequested(refresh: true))
+          ..add(const ResultsRequested())
           ..add(const ResultsUnavailableToggled(show: true));
         await pumpEventQueue();
         answer.add(options);
@@ -177,8 +177,47 @@ void main() {
       verify: (_) {
         verify(() => repository.findParking(testSearch, refresh: true))
             .called(1);
+        verifyNoMoreInteractions(repository);
       },
     );
+
+    final automatic = StreamController<List<ParkingOption>>();
+    final newest = [testOption(id: 1, freeSpaces: 5)];
+    blocTest<ResultsBloc, ResultsState>(
+      'refreshes afterwards when asked to while it is loading',
+      setUp: () {
+        whenRequested().thenAnswer((_) => automatic.stream);
+        whenRequested(refresh: true).thenAnswer((_) => Stream.value(newest));
+      },
+      build: build,
+      seed: () => ResultsLoaded(options),
+      act: (bloc) async {
+        bloc
+          ..add(const ResultsRequested())
+          ..add(const ResultsRequested(refresh: true));
+        await pumpEventQueue();
+        automatic.addError(noConnection);
+      },
+      // It keeps refreshing until the end, like the indicator on the page.
+      expect: () => [
+        ResultsLoaded(options, isRefreshing: true, error: noConnection),
+        ResultsLoaded(newest, isRefreshing: true),
+        ResultsLoaded(newest),
+      ],
+    );
+
+    test('stops when the page is closed before it refreshed', () async {
+      final answer = StreamController<List<ParkingOption>>();
+      whenRequested().thenAnswer((_) => answer.stream);
+      final bloc = build()
+        ..add(const ResultsRequested())
+        ..add(const ResultsRequested(refresh: true));
+      await pumpEventQueue();
+
+      await bloc.close();
+
+      verifyNever(() => repository.findParking(testSearch, refresh: true));
+    });
 
     test('dates the results by their oldest data', () {
       final results = ResultsLoaded([
