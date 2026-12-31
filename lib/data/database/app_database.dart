@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -92,6 +93,9 @@ class PlacesConverter extends TypeConverter<List<Place>, String> {
 }
 
 /// Everything the app remembers after it is closed.
+///
+/// These are only copies of data from the internet. So if the database has a
+/// problem, such as a full disk, nothing is saved or found, but the app works.
 @DriftDatabase(tables: [CarParkRows, DetailRows, PlaceSearchRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
@@ -111,33 +115,35 @@ class AppDatabase extends _$AppDatabase {
 
   /// Replaces the saved list, so car parks that no longer exist disappear.
   Future<void> saveCarParks(Saved<List<CarPark>> carParks) {
-    return transaction(() async {
-      await delete(carParkRows).go();
-      await batch((batch) {
-        batch.insertAll(carParkRows, [
-          for (final carPark in carParks.data)
-            CarParkRowsCompanion.insert(
-              id: Value(carPark.id),
-              name: carPark.name,
-              district: carPark.district,
-              latitude: carPark.location.latitude,
-              longitude: carPark.location.longitude,
-              type: carPark.type,
-              capacity: carPark.capacity,
-              listedFreeSpaces: carPark.listedFreeSpaces,
-              workHours: carPark.workHours,
-              freeMinutes: carPark.freeMinutes,
-              loadedAt: carParks.loadedAt,
-            ),
-        ]);
-      });
-    });
+    return _tryOrNull(
+      () => transaction(() async {
+        await delete(carParkRows).go();
+        await batch((batch) {
+          batch.insertAll(carParkRows, [
+            for (final carPark in carParks.data)
+              CarParkRowsCompanion.insert(
+                id: Value(carPark.id),
+                name: carPark.name,
+                district: carPark.district,
+                latitude: carPark.location.latitude,
+                longitude: carPark.location.longitude,
+                type: carPark.type,
+                capacity: carPark.capacity,
+                listedFreeSpaces: carPark.listedFreeSpaces,
+                workHours: carPark.workHours,
+                freeMinutes: carPark.freeMinutes,
+                loadedAt: carParks.loadedAt,
+              ),
+          ]);
+        });
+      }),
+    );
   }
 
   /// Returns null if no list has been saved yet.
   Future<Saved<List<CarPark>>?> loadCarParks() async {
-    final rows = await select(carParkRows).get();
-    if (rows.isEmpty) return null;
+    final rows = await _tryOrNull(select(carParkRows).get);
+    if (rows == null || rows.isEmpty) return null;
 
     return (
       loadedAt: rows.first.loadedAt,
@@ -160,14 +166,16 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> saveDetail(Saved<CarParkDetail> detail) {
     final (:data, :loadedAt) = detail;
-    return into(detailRows).insertOnConflictUpdate(
-      DetailRowsCompanion.insert(
-        carParkId: Value(data.carParkId),
-        address: data.address,
-        tariff: data.tariff,
-        freeSpaces: Value(data.freeSpaces),
-        updatedAt: Value(data.updatedAt),
-        loadedAt: loadedAt,
+    return _tryOrNull(
+      () => into(detailRows).insertOnConflictUpdate(
+        DetailRowsCompanion.insert(
+          carParkId: Value(data.carParkId),
+          address: data.address,
+          tariff: data.tariff,
+          freeSpaces: Value(data.freeSpaces),
+          updatedAt: Value(data.updatedAt),
+          loadedAt: loadedAt,
+        ),
       ),
     );
   }
@@ -175,9 +183,10 @@ class AppDatabase extends _$AppDatabase {
   /// The saved details of the given car parks by id. Some may be missing.
   Future<Map<int, Saved<CarParkDetail>>> loadDetails(Iterable<int> ids) async {
     final query = select(detailRows)..where((row) => row.carParkId.isIn(ids));
+    final rows = await _tryOrNull(query.get);
 
     return {
-      for (final row in await query.get())
+      for (final row in rows ?? const <DetailRow>[])
         row.carParkId: (
           loadedAt: row.loadedAt,
           data: CarParkDetail(
@@ -193,31 +202,42 @@ class AppDatabase extends _$AppDatabase {
 
   /// Saves the [places] that [text] found, and forgets the oldest searches.
   Future<void> savePlaces(String text, Saved<List<Place>> places) {
-    return transaction(() async {
-      await into(placeSearchRows).insertOnConflictUpdate(
-        PlaceSearchRowsCompanion.insert(
-          searchText: text,
-          places: places.data,
-          loadedAt: places.loadedAt,
-        ),
-      );
+    return _tryOrNull(
+      () => transaction(() async {
+        await into(placeSearchRows).insertOnConflictUpdate(
+          PlaceSearchRowsCompanion.insert(
+            searchText: text,
+            places: places.data,
+            loadedAt: places.loadedAt,
+          ),
+        );
 
-      final newest = selectOnly(placeSearchRows)
-        ..addColumns([placeSearchRows.searchText])
-        ..orderBy([OrderingTerm.desc(placeSearchRows.loadedAt)])
-        ..limit(_maxPlaceSearches);
-      await (delete(
-        placeSearchRows,
-      )..where((row) => row.searchText.isNotInQuery(newest))).go();
-    });
+        final newest = selectOnly(placeSearchRows)
+          ..addColumns([placeSearchRows.searchText])
+          ..orderBy([OrderingTerm.desc(placeSearchRows.loadedAt)])
+          ..limit(_maxPlaceSearches);
+        await (delete(
+          placeSearchRows,
+        )..where((row) => row.searchText.isNotInQuery(newest))).go();
+      }),
+    );
   }
 
   /// Returns null if [text] has not been searched for.
   Future<Saved<List<Place>>?> loadPlaces(String text) async {
     final query = select(placeSearchRows)
       ..where((row) => row.searchText.equals(text));
-    final row = await query.getSingleOrNull();
+    final row = await _tryOrNull(query.getSingleOrNull);
 
     return row == null ? null : (data: row.places, loadedAt: row.loadedAt);
+  }
+
+  Future<T?> _tryOrNull<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on Exception catch (error, stackTrace) {
+      log('Database problem', error: error, stackTrace: stackTrace);
+      return null;
+    }
   }
 }

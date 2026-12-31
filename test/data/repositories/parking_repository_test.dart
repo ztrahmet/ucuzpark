@@ -10,6 +10,7 @@ import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 
+import '../../helpers/broken_database.dart';
 import '../../helpers/car_parks.dart';
 import '../../helpers/mocks.dart';
 
@@ -157,6 +158,12 @@ void main() {
       when(() => api.fetchCarParkDetail(1)).thenAnswer((_) async => null);
 
       expect(await idsAndPrices(), [(2, 15000), (1, null)]);
+    });
+
+    test('works without its database', () async {
+      await database.breakDown();
+
+      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
     });
 
     test('fails when no detail can be loaded', () async {

@@ -6,6 +6,7 @@ import 'package:ucuzpark/data/photon/photon_api.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 
+import '../../helpers/broken_database.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fixtures.dart';
 
@@ -80,6 +81,12 @@ void main() {
         failWith(DioExceptionType.connectionError),
       ]);
       expect(await offline.search('Taksim'), places);
+    });
+
+    test('works without its database', () async {
+      await database.breakDown();
+
+      expect(await repositoryWith([taksim]).search('Taksim'), hasLength(5));
     });
 
     test('asks again after an error', () async {
