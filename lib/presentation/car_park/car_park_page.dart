@@ -159,10 +159,7 @@ class _CarParkBody extends StatelessWidget {
           ],
         ),
         if (detail != null && detail.address.isNotEmpty)
-          Section(
-            title: l10n.carParkAddress,
-            children: [Text(detail.address)],
-          ),
+          Section(title: l10n.carParkAddress, children: [Text(detail.address)]),
         Section(
           title: l10n.carParkDistance,
           children: [

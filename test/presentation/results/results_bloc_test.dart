@@ -25,9 +25,8 @@ void main() {
     blocTest<ResultsBloc, ResultsState>(
       'loads the car parks for its search',
       setUp: () {
-        when(
-          () => repository.findParking(testSearch),
-        ).thenAnswer((_) async => results);
+        when(() => repository.findParking(testSearch))
+            .thenAnswer((_) async => results);
       },
       build: build,
       act: (bloc) => bloc.add(const ResultsRequested()),
@@ -53,9 +52,8 @@ void main() {
     blocTest<ResultsBloc, ResultsState>(
       'can try again after an error',
       setUp: () {
-        when(
-          () => repository.findParking(testSearch),
-        ).thenAnswer((_) async => results);
+        when(() => repository.findParking(testSearch))
+            .thenAnswer((_) async => results);
       },
       build: build,
       seed: () => const ResultsFailed(NoConnectionException()),
@@ -141,9 +139,8 @@ void main() {
         ResultsLoaded(results, showUnavailable: true),
       ],
       verify: (_) {
-        verify(
-          () => repository.findParking(testSearch, refresh: true),
-        ).called(1);
+        verify(() => repository.findParking(testSearch, refresh: true))
+            .called(1);
       },
     );
   });

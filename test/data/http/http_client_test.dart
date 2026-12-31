@@ -9,9 +9,6 @@ void main() {
     expect(client.options.connectTimeout, const Duration(seconds: 10));
     expect(client.options.receiveTimeout, const Duration(seconds: 10));
     expect(client.options.headers['User-Agent'], 'UcuzPark');
-    expect(
-      client.interceptors.whereType<RetryOnceInterceptor>(),
-      hasLength(1),
-    );
+    expect(client.interceptors.whereType<RetryOnceInterceptor>(), hasLength(1));
   });
 }

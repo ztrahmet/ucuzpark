@@ -18,20 +18,15 @@ void main() {
   });
 
   CarParkCubit build() {
-    return CarParkCubit(
-      repository,
-      option: old,
-      search: testSearch,
-    );
+    return CarParkCubit(repository, option: old, search: testSearch);
   }
 
   group('CarParkCubit', () {
     blocTest<CarParkCubit, CarParkState>(
       'shows the known data until the latest data is there',
       setUp: () {
-        when(
-          () => repository.refreshOption(old, testSearch),
-        ).thenAnswer((_) async => fresh);
+        when(() => repository.refreshOption(old, testSearch))
+            .thenAnswer((_) async => fresh);
       },
       build: build,
       act: (cubit) => cubit.load(),
@@ -44,9 +39,8 @@ void main() {
     blocTest<CarParkCubit, CarParkState>(
       'keeps the known data when loading fails',
       setUp: () {
-        when(
-          () => repository.refreshOption(old, testSearch),
-        ).thenThrow(const NoConnectionException());
+        when(() => repository.refreshOption(old, testSearch))
+            .thenThrow(const NoConnectionException());
       },
       build: build,
       act: (cubit) => cubit.load(),

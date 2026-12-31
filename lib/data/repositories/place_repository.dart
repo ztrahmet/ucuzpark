@@ -26,10 +26,7 @@ class PlaceRepository {
 
     try {
       final places = await _api.search(text);
-      await _database.savePlaces(
-        key,
-        (data: places, loadedAt: _now().toUtc()),
-      );
+      await _database.savePlaces(key, (data: places, loadedAt: _now().toUtc()));
       return places;
     } on ApiException {
       if (saved == null) rethrow;

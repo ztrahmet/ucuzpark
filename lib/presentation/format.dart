@@ -43,9 +43,7 @@ extension Format on AppLocalizations {
 
   /// Shows a moment as date and time in Istanbul.
   String istanbulTime(DateTime moment) {
-    return DateFormat.MMMd(
-      localeName,
-    ).add_Hm().format(toIstanbulClock(moment));
+    return DateFormat.MMMd(localeName).add_Hm().format(toIstanbulClock(moment));
   }
 
   /// Null for a type this app does not know.

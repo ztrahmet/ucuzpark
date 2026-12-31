@@ -38,18 +38,16 @@ class ParkingOption extends Equatable {
       detail: detail,
       kurus: detail == null
           ? null
-          : parseTariff(
-              detail.tariff,
-            ).kurusFor(stay, freeMinutes: carPark.freeMinutes),
+          : parseTariff(detail.tariff)
+                .kurusFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(destination),
       freeSpaces: listLoadedAt == null
           ? detail?.freeSpaces
           : _knownFreeSpaces(carPark, detail),
       freeSpacesAt: freeSpacesAt,
       areFreeSpacesOutdated: isTooOldForFreeSpaces(freeSpacesAt, now: arrival),
-      openingStatus: OpeningHours.tryParse(
-        carPark.workHours,
-      )?.statusFor(arrival: arrival, stay: stay),
+      openingStatus: OpeningHours.tryParse(carPark.workHours)
+          ?.statusFor(arrival: arrival, stay: stay),
     );
   }
 

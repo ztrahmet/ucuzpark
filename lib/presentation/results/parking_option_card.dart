@@ -22,10 +22,7 @@ class ParkingOptionCard extends StatelessWidget {
 
   void _open(BuildContext context) {
     unawaited(
-      context.push(
-        AppRoutes.carPark,
-        extra: (option: option, search: search),
-      ),
+      context.push(AppRoutes.carPark, extra: (option: option, search: search)),
     );
   }
 

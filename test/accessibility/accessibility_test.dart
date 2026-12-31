@@ -40,9 +40,8 @@ void main() {
     when(() => parking.findParking(testSearch)).thenAnswer(
       (_) async => testResults([soonClosed, full], error: noConnection),
     );
-    when(
-      () => parking.refreshOption(soonClosed, testSearch),
-    ).thenThrow(noConnection);
+    when(() => parking.refreshOption(soonClosed, testSearch))
+        .thenThrow(noConnection);
     when(() => places.search(any())).thenAnswer(
       (_) async => const [
         Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),
@@ -118,9 +117,8 @@ void main() {
   });
 
   testWidgets('loading is read aloud', (tester) async {
-    when(
-      () => parking.findParking(testSearch),
-    ).thenAnswer((_) => Completer<ParkingResults>().future);
+    when(() => parking.findParking(testSearch))
+        .thenAnswer((_) => Completer<ParkingResults>().future);
     await tester.pumpPage(
       const ResultsPage(search: testSearch),
       parkingRepository: parking,

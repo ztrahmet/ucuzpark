@@ -158,9 +158,8 @@ class _OptionList extends StatelessWidget {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         // Keeps the last card above the navigation bar of the phone.
-        padding: const EdgeInsets.all(16).copyWith(
-          bottom: 16 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: const EdgeInsets.all(16)
+            .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
         children: [
           _SavedDataNotice(state),
           Text(

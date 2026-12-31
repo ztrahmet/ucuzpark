@@ -1644,7 +1644,16 @@ class $$CarParkRowsTableTableManager
                 loadedAt: loadedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CarParkRowsTable, CarParkRow>(table),
+                  BaseReferences<_$AppDatabase, $CarParkRowsTable, CarParkRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -1857,7 +1866,16 @@ class $$DetailRowsTableTableManager
                 loadedAt: loadedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$DetailRowsTable, DetailRow>(table),
+                  BaseReferences<_$AppDatabase, $DetailRowsTable, DetailRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2025,7 +2043,16 @@ class $$PlaceSearchRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlaceSearchRowsTable, PlaceSearchRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PlaceSearchRowsTable,
+                    PlaceSearchRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -16,10 +16,7 @@ void main() {
 
   runApp(
     UcuzParkApp(
-      parkingRepository: ParkingRepository(
-        IsparkApi(httpClient),
-        database,
-      ),
+      parkingRepository: ParkingRepository(IsparkApi(httpClient), database),
       placeRepository: PlaceRepository(PhotonApi(httpClient), database),
       locationService: LocationService(),
       mapTiles: const MapTiles(),

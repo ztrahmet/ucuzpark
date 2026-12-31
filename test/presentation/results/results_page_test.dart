@@ -40,9 +40,8 @@ void main() {
     String language = 'en',
   }) async {
     final places = MockPlaceRepository();
-    when(
-      () => places.search('Moda'),
-    ).thenAnswer((_) async => [search.destination as Place]);
+    when(() => places.search('Moda'))
+        .thenAnswer((_) async => [search.destination as Place]);
     await tester.startApp(
       language: language,
       placeRepository: places,
@@ -65,9 +64,8 @@ void main() {
     List<ParkingOption> options, {
     String language = 'en',
   }) async {
-    when(
-      () => parking.findParking(search),
-    ).thenAnswer((_) async => testResults(options));
+    when(() => parking.findParking(search))
+        .thenAnswer((_) async => testResults(options));
     await openResults(tester, language: language);
     await tester.pumpAndSettle();
   }
@@ -202,9 +200,8 @@ void main() {
 
     testWidgets('loads new free spaces when pulled down', (tester) async {
       await openLoadedResults(tester, [testOption()]);
-      when(
-        () => parking.findParking(search, refresh: true),
-      ).thenAnswer((_) async => testResults([testOption(freeSpaces: 5)]));
+      when(() => parking.findParking(search, refresh: true))
+          .thenAnswer((_) async => testResults([testOption(freeSpaces: 5)]));
 
       await tester.fling(
         find.byType(ParkingOptionCard),
@@ -222,9 +219,8 @@ void main() {
       ], error: const NoConnectionException());
 
       Future<void> openOffline(WidgetTester tester) async {
-        when(
-          () => parking.findParking(search),
-        ).thenAnswer((_) async => offline);
+        when(() => parking.findParking(search))
+            .thenAnswer((_) async => offline);
         await openResults(tester);
         await tester.pumpAndSettle();
       }
@@ -248,9 +244,8 @@ void main() {
       testWidgets('disappears once the latest data is there', (tester) async {
         await openOffline(tester);
         final answer = Completer<ParkingResults>();
-        when(
-          () => parking.findParking(search, refresh: true),
-        ).thenAnswer((_) => answer.future);
+        when(() => parking.findParking(search, refresh: true))
+            .thenAnswer((_) => answer.future);
 
         await tester.tap(find.text('Try again'));
         await tester.pump();
@@ -264,9 +259,8 @@ void main() {
 
       testWidgets('stays when pulling down fails too', (tester) async {
         await openOffline(tester);
-        when(
-          () => parking.findParking(search, refresh: true),
-        ).thenAnswer((_) async => offline);
+        when(() => parking.findParking(search, refresh: true))
+            .thenAnswer((_) async => offline);
 
         await tester.fling(
           find.byType(ParkingOptionCard),
@@ -291,9 +285,8 @@ void main() {
 
     testWidgets('opens the car park that was tapped', (tester) async {
       final option = testOption();
-      when(
-        () => parking.refreshOption(option, search),
-      ).thenAnswer((_) async => option);
+      when(() => parking.refreshOption(option, search))
+          .thenAnswer((_) async => option);
       await openLoadedResults(tester, [option]);
 
       await tester.tap(find.byType(ParkingOptionCard));
@@ -354,16 +347,14 @@ void main() {
     });
 
     testWidgets('explains an error and can try again', (tester) async {
-      when(
-        () => parking.findParking(search),
-      ).thenThrow(const NoConnectionException());
+      when(() => parking.findParking(search))
+          .thenThrow(const NoConnectionException());
       await openResults(tester);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
 
-      when(
-        () => parking.findParking(search),
-      ).thenAnswer((_) async => testResults([testOption()]));
+      when(() => parking.findParking(search))
+          .thenAnswer((_) async => testResults([testOption()]));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 

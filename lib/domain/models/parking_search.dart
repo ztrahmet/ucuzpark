@@ -6,7 +6,7 @@ enum SearchRadius {
   km1(1000),
   km2(2000);
 
-  const SearchRadius(this.meters);
+  SearchRadius(this.meters);
 
   final int meters;
 }

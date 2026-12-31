@@ -45,9 +45,9 @@ void main() {
     });
 
     test('knows every car park type in the real list', () {
-      final types = parseCarParks(
-        readFixture('ispark/list'),
-      ).map((carPark) => carPark.type).toSet();
+      final types = parseCarParks(readFixture('ispark/list'))
+          .map((carPark) => carPark.type)
+          .toSet();
 
       expect(types, {
         CarParkType.openAir,
@@ -96,10 +96,7 @@ void main() {
     });
 
     test('fails when the response is not a list', () {
-      expect(
-        () => parseCarParks('<html>Bakım</html>'),
-        throwsFormatException,
-      );
+      expect(() => parseCarParks('<html>Bakım</html>'), throwsFormatException);
       expect(() => parseCarParks(null), throwsFormatException);
     });
   });

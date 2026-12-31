@@ -71,9 +71,8 @@ void main() {
     blocTest<PlaceSearchBloc, PlaceSearchState>(
       'ignores an answer that arrives after the text was cleared',
       setUp: () {
-        when(
-          () => repository.search('Moda'),
-        ).thenAnswer((_) => slowAnswer.future);
+        when(() => repository.search('Moda'))
+            .thenAnswer((_) => slowAnswer.future);
       },
       build: build,
       act: (bloc) async {
@@ -89,9 +88,8 @@ void main() {
     blocTest<PlaceSearchBloc, PlaceSearchState>(
       'reports why a search failed',
       setUp: () {
-        when(
-          () => repository.search('Moda'),
-        ).thenThrow(const NoConnectionException());
+        when(() => repository.search('Moda'))
+            .thenThrow(const NoConnectionException());
       },
       build: build,
       act: (bloc) => bloc.add(const PlaceSearchTextChanged('Moda')),

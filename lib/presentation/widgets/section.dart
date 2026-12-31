@@ -28,11 +28,7 @@ class Section extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(title),
-          const SizedBox(height: 4),
-          ...children,
-        ],
+        children: [SectionTitle(title), const SizedBox(height: 4), ...children],
       ),
     );
   }

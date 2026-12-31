@@ -120,10 +120,7 @@ void main() {
       final carPark = testCarPark(listedFreeSpaces: 1);
       final options = [
         evaluate(carPark: carPark),
-        evaluate(
-          carPark: carPark,
-          detail: testCarParkDetail(freeSpaces: null),
-        ),
+        evaluate(carPark: carPark, detail: testCarParkDetail(freeSpaces: null)),
       ];
 
       for (final option in options) {

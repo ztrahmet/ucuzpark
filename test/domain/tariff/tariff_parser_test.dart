@@ -92,10 +92,9 @@ void main() {
     });
 
     test('reads ranges that end in minutes', () {
-      expect(
-        parseTariff('0-30 Dk : 50,00').steps,
-        [const PriceStep(maxMinutes: 30, kurus: 5000)],
-      );
+      expect(parseTariff('0-30 Dk : 50,00').steps, [
+        const PriceStep(maxMinutes: 30, kurus: 5000),
+      ]);
     });
 
     test('reads kuruş and thousands', () {

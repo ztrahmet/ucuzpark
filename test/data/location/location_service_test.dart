@@ -36,9 +36,8 @@ void main() {
     service = LocationService(geolocator: geolocator);
 
     when(geolocator.isLocationServiceEnabled).thenAnswer((_) async => true);
-    when(
-      geolocator.checkPermission,
-    ).thenAnswer((_) async => LocationPermission.whileInUse);
+    when(geolocator.checkPermission)
+        .thenAnswer((_) async => LocationPermission.whileInUse);
     when(currentPosition).thenAnswer((_) async => position);
   });
 
@@ -76,31 +75,26 @@ void main() {
     });
 
     test('asks for permission the first time', () async {
-      when(
-        geolocator.checkPermission,
-      ).thenAnswer((_) async => LocationPermission.denied);
-      when(
-        geolocator.requestPermission,
-      ).thenAnswer((_) async => LocationPermission.whileInUse);
+      when(geolocator.checkPermission)
+          .thenAnswer((_) async => LocationPermission.denied);
+      when(geolocator.requestPermission)
+          .thenAnswer((_) async => LocationPermission.whileInUse);
 
       expect(await service.findCurrentLocation(), location);
     });
 
     test('reports when the user does not allow it', () async {
-      when(
-        geolocator.checkPermission,
-      ).thenAnswer((_) async => LocationPermission.denied);
-      when(
-        geolocator.requestPermission,
-      ).thenAnswer((_) async => LocationPermission.denied);
+      when(geolocator.checkPermission)
+          .thenAnswer((_) async => LocationPermission.denied);
+      when(geolocator.requestPermission)
+          .thenAnswer((_) async => LocationPermission.denied);
 
       await expectProblem(LocationProblem.denied);
     });
 
     test('reports when Android does not ask again', () async {
-      when(
-        geolocator.checkPermission,
-      ).thenAnswer((_) async => LocationPermission.deniedForever);
+      when(geolocator.checkPermission)
+          .thenAnswer((_) async => LocationPermission.deniedForever);
 
       await expectProblem(LocationProblem.deniedForever);
       verifyNever(geolocator.requestPermission);

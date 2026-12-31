@@ -42,9 +42,6 @@ FakeAnswer answer(
 }
 
 FakeAnswer failWith(DioExceptionType type, {Object? error}) {
-  return (request) => throw DioException(
-    requestOptions: request,
-    type: type,
-    error: error,
-  );
+  return (request) =>
+      throw DioException(requestOptions: request, type: type, error: error);
 }

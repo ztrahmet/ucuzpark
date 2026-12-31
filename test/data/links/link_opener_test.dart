@@ -20,9 +20,8 @@ void main() {
 
   group('LinkOpener.openDirections', () {
     test('prefers the maps app of the user', () async {
-      final result = await openerFor(
-        'geo',
-      ).openDirections(place, name: 'Şişli (Açık) Otoparkı');
+      final result = await openerFor('geo')
+          .openDirections(place, name: 'Şişli (Açık) Otoparkı');
 
       expect(result, isTrue);
       final link = opened.single.toString();
@@ -32,9 +31,8 @@ void main() {
     });
 
     test('uses the browser without a maps app', () async {
-      final result = await openerFor(
-        'https',
-      ).openDirections(place, name: 'Test');
+      final result = await openerFor('https')
+          .openDirections(place, name: 'Test');
 
       expect(result, isTrue);
       expect(

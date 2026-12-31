@@ -26,12 +26,11 @@ void main() {
   }
 
   test('the Android language setting offers every app language', () {
-    final config = File(
-      'android/app/src/main/res/xml/locales_config.xml',
-    ).readAsStringSync();
-    final offered = RegExp(
-      'android:name="([^"]+)"',
-    ).allMatches(config).map((match) => match.group(1));
+    final config = File('android/app/src/main/res/xml/locales_config.xml')
+        .readAsStringSync();
+    final offered = RegExp('android:name="([^"]+)"')
+        .allMatches(config)
+        .map((match) => match.group(1));
 
     expect(offered, unorderedEquals(languages));
   });

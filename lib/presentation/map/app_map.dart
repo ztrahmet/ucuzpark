@@ -111,9 +111,8 @@ class _Attribution extends StatelessWidget {
               widthFactor: 1,
               heightFactor: 1,
               child: ColoredBox(
-                color: Theme.of(
-                  context,
-                ).colorScheme.surface.withValues(alpha: 0.85),
+                color: Theme.of(context).colorScheme.surface
+                    .withValues(alpha: 0.85),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

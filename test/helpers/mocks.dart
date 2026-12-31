@@ -6,14 +6,14 @@ import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 
-class MockIsparkApi extends Mock implements IsparkApi {}
+class MockIsparkApi extends Mock implements IsparkApi;
 
-class MockGeolocator extends Mock implements GeolocatorPlatform {}
+class MockGeolocator extends Mock implements GeolocatorPlatform;
 
-class MockLinkOpener extends Mock implements LinkOpener {}
+class MockLinkOpener extends Mock implements LinkOpener;
 
-class MockLocationService extends Mock implements LocationService {}
+class MockLocationService extends Mock implements LocationService;
 
-class MockParkingRepository extends Mock implements ParkingRepository {}
+class MockParkingRepository extends Mock implements ParkingRepository;
 
-class MockPlaceRepository extends Mock implements PlaceRepository {}
+class MockPlaceRepository extends Mock implements PlaceRepository;

@@ -48,9 +48,8 @@ void main() {
     testWidgets('credits OpenStreetMap and links to its licence', (
       tester,
     ) async {
-      when(
-        () => links.open(MapTiles.copyrightPage),
-      ).thenAnswer((_) async => true);
+      when(() => links.open(MapTiles.copyrightPage))
+          .thenAnswer((_) async => true);
       await showMap(tester);
 
       await tester.tap(find.text('© OpenStreetMap contributors'));

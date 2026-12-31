@@ -54,9 +54,8 @@ void main() {
     });
 
     testWidgets('can try again after an error', (tester) async {
-      when(
-        () => places.search('Moda'),
-      ).thenThrow(const NoConnectionException());
+      when(() => places.search('Moda'))
+          .thenThrow(const NoConnectionException());
       await tester.startApp(placeRepository: places);
       await searchFor(tester, 'Moda');
       expect(find.text('No connection'), findsOneWidget);
@@ -95,9 +94,8 @@ void main() {
     }
 
     testWidgets('puts it on the search page', (tester) async {
-      when(
-        location.findCurrentLocation,
-      ).thenAnswer((_) async => const GeoPoint(41, 29));
+      when(location.findCurrentLocation)
+          .thenAnswer((_) async => const GeoPoint(41, 29));
 
       await useMyLocation(tester);
 
@@ -108,9 +106,8 @@ void main() {
     testWidgets('keeps the text search usable without permission', (
       tester,
     ) async {
-      when(
-        location.findCurrentLocation,
-      ).thenThrow(const LocationException(LocationProblem.denied));
+      when(location.findCurrentLocation)
+          .thenThrow(const LocationException(LocationProblem.denied));
 
       await useMyLocation(tester);
 
@@ -122,9 +119,8 @@ void main() {
     testWidgets('offers the settings when Android does not ask again', (
       tester,
     ) async {
-      when(
-        location.findCurrentLocation,
-      ).thenThrow(const LocationException(LocationProblem.deniedForever));
+      when(location.findCurrentLocation)
+          .thenThrow(const LocationException(LocationProblem.deniedForever));
       when(location.openAppSettings).thenAnswer((_) async {});
 
       await useMyLocation(tester);

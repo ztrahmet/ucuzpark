@@ -36,9 +36,10 @@ void main() {
     });
 
     test('replaces the earlier list', () async {
-      await database.saveCarParks(
-        (data: [testCarPark(id: 1), testCarPark(id: 2)], loadedAt: loadedAt),
-      );
+      await database.saveCarParks((
+        data: [testCarPark(id: 1), testCarPark(id: 2)],
+        loadedAt: loadedAt,
+      ));
       final newer = testCarPark(id: 2, listedFreeSpaces: 3);
       await database.saveCarParks((data: [newer], loadedAt: later));
 
@@ -90,10 +91,10 @@ void main() {
 
     test('keeps the 100 latest searches', () async {
       for (var i = 0; i < 101; i++) {
-        await database.savePlaces(
-          'search $i',
-          (data: const [], loadedAt: loadedAt.add(Duration(minutes: i))),
-        );
+        await database.savePlaces('search $i', (
+          data: const [],
+          loadedAt: loadedAt.add(Duration(minutes: i)),
+        ));
       }
 
       expect(await database.loadPlaces('search 0'), isNull);

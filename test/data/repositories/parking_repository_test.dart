@@ -45,9 +45,8 @@ void main() {
   });
 
   void failDetail(int id) {
-    when(
-      () => api.fetchCarParkDetail(id),
-    ).thenThrow(const NoConnectionException());
+    when(() => api.fetchCarParkDetail(id))
+        .thenThrow(const NoConnectionException());
   }
 
   Future<List<(int, int?)>> idsAndPrices({bool refresh = false}) async {
@@ -111,9 +110,8 @@ void main() {
 
     test('loads free spaces but not prices again on refresh', () async {
       await idsAndPrices();
-      when(api.fetchCarParks).thenAnswer(
-        (_) async => [testCarPark(id: 2, listedFreeSpaces: 3)],
-      );
+      when(api.fetchCarParks)
+          .thenAnswer((_) async => [testCarPark(id: 2, listedFreeSpaces: 3)]);
 
       final results = await repository.findParking(search, refresh: true);
 
@@ -175,9 +173,8 @@ void main() {
       when(api.fetchCarParks).thenAnswer(
         (_) async => [for (var id = 1; id <= 20; id++) testCarPark(id: id)],
       );
-      when(
-        () => api.fetchCarParkDetail(any()),
-      ).thenAnswer((_) async => throw const NoConnectionException());
+      when(() => api.fetchCarParkDetail(any()))
+          .thenAnswer((_) async => throw const NoConnectionException());
 
       await expectLater(
         repository.findParking(search),
@@ -202,9 +199,8 @@ void main() {
     void goOffline() {
       clearInteractions(api);
       when(api.fetchCarParks).thenThrow(const NoConnectionException());
-      when(
-        () => api.fetchCarParkDetail(any()),
-      ).thenThrow(const NoConnectionException());
+      when(() => api.fetchCarParkDetail(any()))
+          .thenThrow(const NoConnectionException());
     }
 
     test('returns the last saved results with their time', () async {

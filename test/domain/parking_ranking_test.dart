@@ -17,10 +17,10 @@ void main() {
     final far = testCarPark(id: 3, location: const GeoPoint(41.01, 29));
 
     test('keeps car parks within the radius, nearest first', () {
-      expect(
-        carParksNear(center, [far, middle, near], radiusInMeters: 1000),
-        [near, middle],
-      );
+      expect(carParksNear(center, [far, middle, near], radiusInMeters: 1000), [
+        near,
+        middle,
+      ]);
     });
 
     test('is empty when nothing is near', () {
@@ -92,10 +92,7 @@ void main() {
     });
 
     test('keeps a fixed order when price and distance are equal', () {
-      expect(
-        rankedIds([option(2, lira: 110), option(1, lira: 110)]),
-        [1, 2],
-      );
+      expect(rankedIds([option(2, lira: 110), option(1, lira: 110)]), [1, 2]);
     });
 
     test('does not change the list it gets', () {
