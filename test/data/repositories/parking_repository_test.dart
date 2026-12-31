@@ -7,8 +7,11 @@ import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
 
 import '../../helpers/broken_database.dart';
 import '../../helpers/car_parks.dart';
@@ -25,13 +28,14 @@ void main() {
     stay: Duration(hours: 1),
     radius: SearchRadius.km1,
   );
+  const closesAt6 = '08:00-18:00';
   final near = testCarPark(id: 1, location: const GeoPoint(41.001, 29));
   final nearer = testCarPark(id: 2);
   final far = testCarPark(id: 3, location: const GeoPoint(41.1, 29));
 
   setUp(() {
     api = MockIsparkApi();
-    now = DateTime.utc(2026, 7, 1, 9);
+    now = testTime;
     database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     repository = ParkingRepository(api, database, now: () => now);
@@ -50,11 +54,35 @@ void main() {
         .thenThrow(const NoConnectionException());
   }
 
+  /// Everything that [stream] emits, and the error it ends with, if any.
+  Future<({List<T> data, ApiException? error})> collect<T>(
+    Stream<T> stream,
+  ) async {
+    final data = <T>[];
+    try {
+      await stream.forEach(data.add);
+    } on ApiException catch (error) {
+      return (data: data, error: error);
+    }
+    return (data: data, error: null);
+  }
+
+  List<(int, int?)> idsAndPricesOf(List<ParkingOption> options) {
+    return [for (final option in options) (option.carPark.id, option.kurus)];
+  }
+
   Future<List<(int, int?)>> idsAndPrices({bool refresh = false}) async {
-    final results = await repository.findParking(search, refresh: refresh);
-    return [
-      for (final option in results.options) (option.carPark.id, option.kurus),
-    ];
+    final found = await collect(
+      repository.findParking(search, refresh: refresh),
+    );
+    return idsAndPricesOf(found.data.last);
+  }
+
+  void goOffline() {
+    clearInteractions(api);
+    when(api.fetchCarParks).thenThrow(const NoConnectionException());
+    when(() => api.fetchCarParkDetail(any()))
+        .thenThrow(const NoConnectionException());
   }
 
   group('ParkingRepository.findParking', () {
@@ -99,33 +127,61 @@ void main() {
       verify(() => api.fetchCarParkDetail(1)).called(1);
     });
 
-    test('uses saved data after the app was closed', () async {
+    test('uses recent data after the app was closed', () async {
       await idsAndPrices();
       clearInteractions(api);
       repository = ParkingRepository(api, database, now: () => now);
 
-      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data.map(idsAndPricesOf), [
+        [(1, 9000), (2, 15000)],
+      ]);
       verifyZeroInteractions(api);
     });
 
-    test('keeps an old price when loading a new one fails', () async {
+    test('shows saved data while it loads the latest', () async {
       await idsAndPrices();
-      now = now.add(const Duration(days: 2));
-      failDetail(1);
-      failDetail(2);
+      now = now.add(const Duration(hours: 1));
+      when(api.fetchCarParks)
+          .thenAnswer((_) async => [testCarPark(id: 2, listedFreeSpaces: 3)]);
 
-      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data.map(idsAndPricesOf), [
+        [(1, 9000), (2, 15000)],
+        [(2, 15000)],
+      ]);
+      expect(found.data.last.single.freeSpaces?.count, 3);
+      expect(found.error, isNull);
+    });
+
+    test('waits for the prices when some are not saved', () async {
+      failDetail(1);
+      await idsAndPrices();
+      when(() => api.fetchCarParkDetail(1)).thenAnswer(
+        (_) async => testCarParkDetail(carParkId: 1, tariff: 'Tam Gün : 90,00'),
+      );
+
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data.map(idsAndPricesOf), [
+        [(1, 9000), (2, 15000)],
+      ]);
     });
 
     test('loads free spaces but not prices again on refresh', () async {
       await idsAndPrices();
+      now = now.add(const Duration(minutes: 1));
       when(api.fetchCarParks)
           .thenAnswer((_) async => [testCarPark(id: 2, listedFreeSpaces: 3)]);
 
-      final results = await repository.findParking(search, refresh: true);
+      final found = await collect(
+        repository.findParking(search, refresh: true),
+      );
 
-      expect(results.options.single.freeSpaces, 3);
-      expect(results.options.single.kurus, 15000);
+      expect(found.data.last.single.freeSpaces?.count, 3);
+      expect(found.data.last.single.kurus, 15000);
       verify(() => api.fetchCarParkDetail(2)).called(1);
     });
 
@@ -146,20 +202,13 @@ void main() {
       expect(mostRunning, 4);
     });
 
-    test('still shows a car park whose detail fails', () async {
+    test('still shows a car park whose detail fails, and says so', () async {
       failDetail(1);
 
-      expect(await idsAndPrices(), [(2, 15000), (1, null)]);
-    });
+      final found = await collect(repository.findParking(search));
 
-    test('tries a failed detail again next time', () async {
-      failDetail(1);
-      await idsAndPrices();
-      when(() => api.fetchCarParkDetail(1)).thenAnswer(
-        (_) async => testCarParkDetail(carParkId: 1, tariff: 'Tam Gün : 90,00'),
-      );
-
-      expect(await idsAndPrices(), [(1, 9000), (2, 15000)]);
+      expect(idsAndPricesOf(found.data.last), [(2, 15000), (1, null)]);
+      expect(found.error, isA<NoConnectionException>());
     });
 
     test('still shows a car park the detail service does not know', () async {
@@ -178,10 +227,10 @@ void main() {
       failDetail(1);
       failDetail(2);
 
-      await expectLater(
-        repository.findParking(search),
-        throwsA(isA<NoConnectionException>()),
-      );
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data, isEmpty);
+      expect(found.error, isA<NoConnectionException>());
     });
 
     test('stops asking for details once the connection is gone', () async {
@@ -191,69 +240,83 @@ void main() {
       when(() => api.fetchCarParkDetail(any()))
           .thenAnswer((_) async => throw const NoConnectionException());
 
-      await expectLater(
-        repository.findParking(search),
-        throwsA(isA<NoConnectionException>()),
-      );
+      final found = await collect(repository.findParking(search));
+
+      expect(found.error, isA<NoConnectionException>());
       verify(() => api.fetchCarParkDetail(any())).called(4);
     });
 
     test('fails when the list cannot be loaded', () async {
       when(api.fetchCarParks).thenThrow(const ServerErrorException(503));
 
-      await expectLater(
-        repository.findParking(search),
-        throwsA(isA<ServerErrorException>()),
-      );
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data, isEmpty);
+      expect(found.error, isA<ServerErrorException>());
     });
   });
 
   group('ParkingRepository.findParking without a connection', () {
-    final firstLoad = DateTime.utc(2026, 7, 1, 9);
-
-    void goOffline() {
-      clearInteractions(api);
-      when(api.fetchCarParks).thenThrow(const NoConnectionException());
-      when(() => api.fetchCarParkDetail(any()))
-          .thenThrow(const NoConnectionException());
-    }
-
-    test('returns the last saved results with their time', () async {
-      final online = await repository.findParking(search);
-      expect(online.error, isNull);
-      expect(online.loadedAt, firstLoad);
-
+    test('shows the saved data with its time and the error', () async {
+      await idsAndPrices();
       goOffline();
-      now = now.add(const Duration(days: 3));
-      final offline = await repository.findParking(search);
+      now = now.add(const Duration(hours: 3));
 
-      expect(offline.error, isA<NoConnectionException>());
-      expect(offline.loadedAt, firstLoad);
-      expect(offline.options.map((option) => option.carPark.id), [1, 2]);
-      expect(offline.options.first.kurus, 9000);
-      expect(offline.options.first.areFreeSpacesOutdated, isTrue);
+      final found = await collect(repository.findParking(search));
+
+      expect(found.error, isA<NoConnectionException>());
+      expect(idsAndPricesOf(found.data.last), [(1, 9000), (2, 15000)]);
+      expect(found.data.last.first.dataFrom, testTime);
+      expect(found.data.last.first.areFreeSpacesOutdated, isTrue);
       // It does not even try to load details.
       verifyNever(() => api.fetchCarParkDetail(any()));
     });
 
-    test('says so when a refresh returns recent saved results', () async {
-      await repository.findParking(search);
+    test('tells how old a price is that cannot be loaded again', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(days: 2));
+      failDetail(1);
+      failDetail(2);
+
+      final found = await collect(repository.findParking(search));
+
+      expect(found.error, isA<NoConnectionException>());
+      expect(idsAndPricesOf(found.data.last), [(1, 9000), (2, 15000)]);
+      expect(found.data.last.first.dataFrom, testTime);
+    });
+
+    test('says so when a refresh returns recent saved data', () async {
+      await idsAndPrices();
       goOffline();
       now = now.add(const Duration(minutes: 1));
 
-      final results = await repository.findParking(search, refresh: true);
+      final found = await collect(
+        repository.findParking(search, refresh: true),
+      );
 
-      expect(results.error, isA<NoConnectionException>());
-      expect(results.options, hasLength(2));
-      expect(results.options.first.areFreeSpacesOutdated, isFalse);
+      expect(found.error, isA<NoConnectionException>());
+      expect(found.data.last, hasLength(2));
+      expect(found.data.last.first.areFreeSpacesOutdated, isFalse);
     });
 
-    test('fails when nothing useful is saved for this place', () async {
-      await repository.findParking(search);
+    test('shows what there is when only some prices are saved', () async {
+      failDetail(1);
+      await idsAndPrices();
       goOffline();
       now = now.add(const Duration(hours: 1));
 
-      await expectLater(
+      final found = await collect(repository.findParking(search));
+
+      expect(found.error, isA<NoConnectionException>());
+      expect(idsAndPricesOf(found.data.single), [(2, 15000), (1, null)]);
+    });
+
+    test('fails when nothing useful is saved for this place', () async {
+      await idsAndPrices();
+      goOffline();
+      now = now.add(const Duration(hours: 1));
+
+      final found = await collect(
         repository.findParking(
           ParkingSearch(
             destination: MapPoint(far.location),
@@ -261,59 +324,127 @@ void main() {
             radius: search.radius,
           ),
         ),
-        throwsA(isA<NoConnectionException>()),
       );
-    });
 
-    test('also uses saved results when the server has a problem', () async {
-      await repository.findParking(search);
-      when(api.fetchCarParks).thenThrow(const ServerErrorException(500));
-
-      final results = await repository.findParking(search, refresh: true);
-
-      expect(results.error, isA<ServerErrorException>());
-      expect(results.options, hasLength(2));
+      expect(found.data, isEmpty);
+      expect(found.error, isA<NoConnectionException>());
     });
   });
 
-  group('ParkingRepository.refreshOption', () {
-    test('loads the latest price and free spaces', () async {
-      final option = (await repository.findParking(search)).options.first;
+  group('ParkingRepository free spaces', () {
+    setUp(() {
+      when(api.fetchCarParks)
+          .thenAnswer((_) async => [testCarPark(id: 2, listedFreeSpaces: 1)]);
+    });
+
+    void whenDetailSays(int? freeSpaces) {
+      when(() => api.fetchCarParkDetail(2)).thenAnswer(
+        (_) async => testCarParkDetail(carParkId: 2, freeSpaces: freeSpaces),
+      );
+    }
+
+    Future<FreeSpaces?> freeSpaces({bool refresh = false}) async {
+      final options = repository.findParking(search, refresh: refresh);
+      return (await options.last).single.freeSpaces;
+    }
+
+    test('come from the detail when it was loaded last', () async {
+      whenDetailSays(12);
+
+      expect(await freeSpaces(), FreeSpaces(12, measuredAt: testTime));
+    });
+
+    test('come from the list when it was loaded last', () async {
+      whenDetailSays(12);
+      await freeSpaces();
+      now = now.add(const Duration(minutes: 1));
+
+      expect(await freeSpaces(refresh: true), FreeSpaces(1, measuredAt: now));
+    });
+
+    test('stay unknown when the car park was never measured', () async {
+      whenDetailSays(null);
+
+      expect(await freeSpaces(), isNull);
+      now = now.add(const Duration(minutes: 1));
+      expect(await freeSpaces(refresh: true), isNull);
+    });
+  });
+
+  group('ParkingRepository.findCarPark', () {
+    test('shows the saved data first and then the latest', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(minutes: 1));
       when(() => api.fetchCarParkDetail(1)).thenAnswer(
         (_) async => testCarParkDetail(
           carParkId: 1,
           tariff: 'Tam Gün : 95,00',
-          freeSpaces: 1,
+          freeSpaces: 7,
         ),
       );
 
-      final refreshed = await repository.refreshOption(option, search);
+      final found = await collect(repository.findCarPark(1, search));
 
-      expect(refreshed.kurus, 9500);
-      expect(refreshed.freeSpaces, 1);
-      expect(refreshed.meters, option.meters);
-      // The next search uses the new price without loading it again.
-      expect(await idsAndPrices(), [(1, 9500), (2, 15000)]);
-      verify(() => api.fetchCarParkDetail(1)).called(2);
+      expect(found.data.map((option) => option.kurus), [9000, 9500]);
+      expect(found.data.last.freeSpaces?.count, 7);
+      expect(found.error, isNull);
     });
 
-    test('knows when free spaces are unknown', () async {
-      final option = (await repository.findParking(search)).options.first;
+    test('makes the next search show the same', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(minutes: 1));
       when(() => api.fetchCarParkDetail(1)).thenAnswer(
-        (_) async => testCarParkDetail(carParkId: 1, freeSpaces: null),
+        (_) async => testCarParkDetail(
+          carParkId: 1,
+          tariff: 'Tam Gün : 95,00',
+          freeSpaces: 7,
+        ),
       );
+      final option = await repository.findCarPark(1, search).last;
+      clearInteractions(api);
 
-      final refreshed = await repository.refreshOption(option, search);
-
-      expect(option.freeSpaces, 40);
-      expect(refreshed.freeSpaces, isNull);
+      expect((await repository.findParking(search).last).first, option);
+      verifyZeroInteractions(api);
     });
 
-    test('keeps the option when the car park is not found', () async {
-      final option = (await repository.findParking(search)).options.first;
+    test('judges the saved data for the current time when offline', () async {
+      when(api.fetchCarParks)
+          .thenAnswer((_) async => [testCarPark(id: 1, workHours: closesAt6)]);
+      await idsAndPrices();
+      goOffline();
+      // 17:30 in Istanbul.
+      now = DateTime.utc(2026, 6, 15, 14, 30);
+
+      final found = await collect(repository.findCarPark(1, search));
+
+      expect(found.error, isA<NoConnectionException>());
+      expect(found.data.single.openingStatus, OpeningStatus.closesDuringStay);
+      expect(found.data.single.areFreeSpacesOutdated, isTrue);
+    });
+
+    test('keeps the saved data when the car park is not found', () async {
+      await idsAndPrices();
       when(() => api.fetchCarParkDetail(1)).thenAnswer((_) async => null);
 
-      expect(await repository.refreshOption(option, search), option);
+      final found = await collect(repository.findCarPark(1, search));
+
+      expect(found.data.single.kurus, 9000);
+      expect(found.error, isNull);
+    });
+
+    test('works without its database', () async {
+      await database.breakDown();
+
+      final option = await repository.findCarPark(1, search).last;
+
+      expect(option.kurus, 9000);
+    });
+
+    test('fails when the list no longer has the car park', () async {
+      final found = await collect(repository.findCarPark(99, search));
+
+      expect(found.data, isEmpty);
+      expect(found.error, isA<UnexpectedResponseException>());
     });
   });
 }

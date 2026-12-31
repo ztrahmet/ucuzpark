@@ -15,7 +15,7 @@ class MapTiles {
   static const _userAgent = 'UcuzPark (io.github.ztrahmet.ucuzpark)';
   static const int _maxCacheSizeInBytes = 100 * 1000 * 1000;
 
-  /// Where to keep tiles. The default is a folder that Android may empty.
+  /// Where to keep tiles. The default is a folder that the phone may empty.
   final MapCachingProvider? _cache;
 
   /// Creates a provider for one map. It loads visible tiles only, and keeps

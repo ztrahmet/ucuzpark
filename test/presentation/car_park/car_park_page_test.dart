@@ -21,17 +21,13 @@ void main() {
     links = MockLinkOpener();
   });
 
-  When<Future<ParkingOption>> whenRefreshed(ParkingOption option) {
-    return when(() => parking.refreshOption(option, testSearch));
+  When<Stream<ParkingOption>> whenLoaded() {
+    return when(() => parking.findCarPark(7, testSearch));
   }
 
-  Future<void> openPage(
-    WidgetTester tester,
-    ParkingOption option, {
-    String language = 'en',
-  }) async {
+  Future<void> openPage(WidgetTester tester, {String language = 'en'}) async {
     await tester.pumpPage(
-      CarParkPage(arguments: (option: option, search: testSearch)),
+      const CarParkPage(carParkId: 7, search: testSearch),
       language: language,
       parkingRepository: parking,
       linkOpener: links,
@@ -47,8 +43,8 @@ void main() {
   group('CarParkPage', () {
     testWidgets('shows everything about the car park', (tester) async {
       final option = testOption(freeSpaces: 12);
-      whenRefreshed(option).thenAnswer((_) async => option);
-      await openPage(tester, option);
+      whenLoaded().thenAnswer((_) => Stream.value(option));
+      await openPage(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Test Otoparkı 7'), findsOneWidget);
@@ -69,17 +65,19 @@ void main() {
       await expectOnPage(tester, find.text('Tam Gün'));
     });
 
-    testWidgets('shows known data while the latest is loading', (tester) async {
-      final answer = Completer<ParkingOption>();
-      final option = testOption(freeSpaces: 12);
-      whenRefreshed(option).thenAnswer((_) => answer.future);
+    testWidgets('shows saved data while the latest is loading', (tester) async {
+      final answer = StreamController<ParkingOption>();
+      whenLoaded().thenAnswer((_) => answer.stream);
 
-      await openPage(tester, option);
+      await openPage(tester);
+      answer.add(testOption(freeSpaces: 12));
+      await tester.pump();
       await tester.pump();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('12 of 100 spaces free'), findsOneWidget);
 
-      answer.complete(testOption(freeSpaces: 3));
+      answer.add(testOption(freeSpaces: 3));
+      unawaited(answer.close());
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.text('3 of 100 spaces free'), findsOneWidget);
@@ -91,8 +89,8 @@ void main() {
         workHours: '08:00-18:00',
         openingStatus: OpeningStatus.closesDuringStay,
       );
-      whenRefreshed(option).thenAnswer((_) async => option);
-      await openPage(tester, option);
+      whenLoaded().thenAnswer((_) => Stream.value(option));
+      await openPage(tester);
       await tester.pumpAndSettle();
 
       await expectOnPage(tester, find.text('Free spaces may be out of date.'));
@@ -102,33 +100,34 @@ void main() {
       );
     });
 
-    testWidgets('does not call unknown free spaces out of date', (
-      tester,
-    ) async {
-      final option = testOption(freeSpaces: null, areFreeSpacesOutdated: true);
-      whenRefreshed(option).thenAnswer((_) async => option);
-      await openPage(tester, option);
+    testWidgets('does not date unknown free spaces', (tester) async {
+      whenLoaded().thenAnswer(
+        (_) => Stream.value(testOption(freeSpaces: null)),
+      );
+      await openPage(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Free spaces unknown'), findsOneWidget);
-      expect(find.text('Free spaces may be out of date.'), findsNothing);
+      expect(find.textContaining('Updated'), findsNothing);
     });
 
     testWidgets('explains an unknown price', (tester) async {
       final option = testOption(kurus: null);
-      whenRefreshed(option).thenAnswer((_) async => option);
-      await openPage(tester, option);
+      whenLoaded().thenAnswer((_) => Stream.value(option));
+      await openPage(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Price unknown'), findsOneWidget);
     });
 
-    testWidgets('keeps known data after an error and can try again', (
+    testWidgets('keeps saved data after an error and can try again', (
       tester,
     ) async {
       final option = testOption(hasDetail: false, kurus: null);
-      whenRefreshed(option).thenThrow(const NoConnectionException());
-      await openPage(tester, option);
+      whenLoaded().thenAnswer(
+        (_) => savedOnly(option, const NoConnectionException()),
+      );
+      await openPage(tester);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
       expect(
@@ -137,7 +136,7 @@ void main() {
       );
       expect(find.text('Price not loaded'), findsOneWidget);
 
-      whenRefreshed(option).thenAnswer((_) async => testOption());
+      whenLoaded().thenAnswer((_) => Stream.value(testOption()));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 
@@ -147,25 +146,41 @@ void main() {
 
     testWidgets('is up to date after coming back to the app', (tester) async {
       final option = testOption(freeSpaces: 12);
-      whenRefreshed(option).thenAnswer((_) async => option);
-      await openPage(tester, option);
+      whenLoaded().thenAnswer((_) => Stream.value(option));
+      await openPage(tester);
       await tester.pumpAndSettle();
-      whenRefreshed(option).thenAnswer((_) async => testOption(freeSpaces: 3));
+      whenLoaded().thenAnswer((_) => Stream.value(testOption(freeSpaces: 3)));
 
       await tester.leaveAndReturn();
 
       expect(find.text('3 of 100 spaces free'), findsOneWidget);
     });
 
+    testWidgets('explains an error when nothing is saved', (tester) async {
+      whenLoaded().thenAnswer(
+        (_) => Stream.error(const NoConnectionException()),
+      );
+      await openPage(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('No connection'), findsOneWidget);
+      expect(find.text('Directions'), findsNothing);
+
+      whenLoaded().thenAnswer((_) => Stream.value(testOption()));
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Directions'), findsOneWidget);
+    });
+
     testWidgets('opens directions in a maps app', (tester) async {
       final option = testOption();
-      whenRefreshed(option).thenAnswer((_) async => option);
+      whenLoaded().thenAnswer((_) => Stream.value(option));
       Future<bool> openDirections() => links.openDirections(
         option.carPark.location,
         name: 'Test Otoparkı 7',
       );
       when(openDirections).thenAnswer((_) async => true);
-      await openPage(tester, option);
+      await openPage(tester);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Directions'));
@@ -189,8 +204,10 @@ void main() {
           workHours: '08:00-18:00',
           openingStatus: OpeningStatus.closed,
         );
-        whenRefreshed(option).thenThrow(const ServerErrorException(500));
-        await openPage(tester, option, language: language);
+        whenLoaded().thenAnswer(
+          (_) => savedOnly(option, const ServerErrorException(500)),
+        );
+        await openPage(tester, language: language);
         await tester.pumpAndSettle();
 
         await expectOnPage(tester, find.text('Tam Gün'));

@@ -2,41 +2,66 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_router.dart';
+import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
+import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 import 'package:ucuzpark/presentation/widgets/section.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({this.destination, super.key});
+
+  /// Null until the user has chosen one.
+  final Destination? destination;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
-  Destination? _destination;
-  Duration _stay = const Duration(hours: 2);
-  SearchRadius _radius = SearchRadius.km1;
+class _SearchPageState extends State<SearchPage> with RestorationMixin {
+  final RestorableInt _stayInMinutes = RestorableInt(
+    const Duration(hours: 2).inMinutes,
+  );
+  final RestorableEnum<SearchRadius> _radius = RestorableEnum(
+    SearchRadius.km1,
+    values: SearchRadius.values,
+  );
 
-  Future<void> _chooseDestination() async {
-    final chosen = await context.push<Destination>(AppRoutes.destination);
-    if (chosen != null && mounted) setState(() => _destination = chosen);
+  Duration get _stay => Duration(minutes: _stayInMinutes.value);
+
+  /// Forgets the location of the phone after a while, because the phone has
+  /// probably moved.
+  Destination? get _destination => switch (widget.destination) {
+    CurrentLocation(:final isOutdated) when isOutdated(now: DateTime.now()) =>
+      null,
+    final destination => destination,
+  };
+
+  @override
+  String get restorationId => 'search';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_stayInMinutes, 'stay');
+    registerForRestoration(_radius, 'radius');
+  }
+
+  @override
+  void dispose() {
+    _stayInMinutes.dispose();
+    _radius.dispose();
+    super.dispose();
   }
 
   void _showResults(Destination destination) {
-    unawaited(
-      context.push(
-        AppRoutes.results,
-        extra: ParkingSearch(
-          destination: destination,
-          stay: _stay,
-          radius: _radius,
-        ),
-      ),
+    final search = ParkingSearch(
+      destination: destination,
+      stay: _stay,
+      radius: _radius.value,
     );
+    unawaited(context.push(AppRoutes.resultsFor(search)));
   }
 
   @override
@@ -44,61 +69,67 @@ class _SearchPageState extends State<SearchPage> {
     final l10n = context.l10n;
     final destination = _destination;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        actions: [
-          IconButton(
-            onPressed: () => context.push(AppRoutes.about),
-            tooltip: l10n.aboutTitle,
-            icon: const Icon(Icons.info_outline),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: FilledButton(
-          onPressed: destination == null
-              ? null
-              : () => _showResults(destination),
-          child: Text(l10n.searchButton),
+    return ReturnListener(
+      // The destination may be outdated by now.
+      onReturn: () => setState(() {}),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.appTitle),
+          actions: [
+            IconButton(
+              onPressed: () => context.push(AppRoutes.about),
+              tooltip: l10n.aboutTitle,
+              icon: const Icon(Icons.info_outline),
+            ),
+          ],
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            l10n.searchIntroTitle,
-            style: Theme.of(context).textTheme.headlineSmall,
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: destination == null
+                ? null
+                : () => _showResults(destination),
+            child: Text(l10n.searchButton),
           ),
-          const SizedBox(height: 24),
-          _Label(l10n.searchDestinationLabel),
-          _DestinationField(
-            destination: destination,
-            onTap: _chooseDestination,
-          ),
-          const SizedBox(height: 24),
-          _Label(l10n.searchStayLabel),
-          _StaySlider(
-            stay: _stay,
-            onChanged: (stay) => setState(() => _stay = stay),
-          ),
-          const SizedBox(height: 24),
-          _Label(l10n.searchRadiusLabel),
-          SegmentedButton(
-            segments: [
-              for (final radius in SearchRadius.values)
-                ButtonSegment(
-                  value: radius,
-                  label: Text(l10n.distance(radius.meters)),
-                ),
-            ],
-            selected: {_radius},
-            onSelectionChanged: (selection) {
-              setState(() => _radius = selection.single);
-            },
-          ),
-        ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              l10n.searchIntroTitle,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 24),
+            _Label(l10n.searchDestinationLabel),
+            _DestinationField(
+              destination: destination,
+              onTap: () => context.push(AppRoutes.destination),
+            ),
+            const SizedBox(height: 24),
+            _Label(l10n.searchStayLabel),
+            _StaySlider(
+              stay: _stay,
+              onChanged: (stay) {
+                setState(() => _stayInMinutes.value = stay.inMinutes);
+              },
+            ),
+            const SizedBox(height: 24),
+            _Label(l10n.searchRadiusLabel),
+            SegmentedButton(
+              segments: [
+                for (final radius in SearchRadius.values)
+                  ButtonSegment(
+                    value: radius,
+                    label: Text(l10n.distance(radius.meters)),
+                  ),
+              ],
+              selected: {_radius.value},
+              onSelectionChanged: (selection) {
+                setState(() => _radius.value = selection.single);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

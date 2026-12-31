@@ -5,7 +5,7 @@ enum LocationProblem {
   /// The user did not allow it this time.
   denied,
 
-  /// Android does not ask again. Only the settings can change this.
+  /// The phone does not ask again. Only the settings can change this.
   deniedForever,
 
   /// Allowed, but the phone could not find its position.

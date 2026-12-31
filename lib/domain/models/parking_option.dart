@@ -1,58 +1,58 @@
 import 'package:equatable/equatable.dart';
-import 'package:ucuzpark/domain/free_spaces_age.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
-import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
 
-/// A car park, judged for one destination and one stay.
+/// A car park, judged for one search and one arrival time.
 class ParkingOption extends Equatable {
   const ParkingOption({
     required this.carPark,
     required this.detail,
+    required this.freeSpaces,
+    required this.areFreeSpacesOutdated,
     required this.kurus,
     required this.meters,
-    required this.freeSpaces,
-    required this.freeSpacesAt,
-    required this.areFreeSpacesOutdated,
     required this.openingStatus,
+    required this.dataFrom,
   });
 
-  /// Judges [carPark]. Its [detail] is null if it could not be loaded.
-  ///
-  /// Free spaces come from the list that was loaded at [listLoadedAt], because
-  /// the detail may be hours old. Without that time, the detail must be fresh.
   factory ParkingOption.evaluate({
     required CarPark carPark,
     required CarParkDetail? detail,
-    required GeoPoint destination,
+    required FreeSpaces? freeSpaces,
+    required DateTime dataFrom,
+    required ParkingSearch search,
     required DateTime arrival,
-    required Duration stay,
-    required DateTime? listLoadedAt,
   }) {
-    final freeSpacesAt = listLoadedAt ?? detail?.updatedAt;
-
     return ParkingOption(
       carPark: carPark,
       detail: detail,
+      freeSpaces: freeSpaces,
+      areFreeSpacesOutdated: freeSpaces?.isOutdated(now: arrival) ?? false,
       kurus: detail == null
           ? null
           : parseTariff(detail.tariff)
-                .kurusFor(stay, freeMinutes: carPark.freeMinutes),
-      meters: carPark.location.metersTo(destination),
-      freeSpaces: listLoadedAt == null
-          ? detail?.freeSpaces
-          : _knownFreeSpaces(carPark, detail),
-      freeSpacesAt: freeSpacesAt,
-      areFreeSpacesOutdated: isTooOldForFreeSpaces(freeSpacesAt, now: arrival),
+                .kurusFor(search.stay, freeMinutes: carPark.freeMinutes),
+      meters: carPark.location.metersTo(search.destination.location),
       openingStatus: OpeningHours.tryParse(carPark.workHours)
-          ?.statusFor(arrival: arrival, stay: stay),
+          ?.statusFor(arrival: arrival, stay: search.stay),
+      dataFrom: dataFrom,
     );
   }
 
   final CarPark carPark;
+
+  /// Null if it could not be loaded.
   final CarParkDetail? detail;
+
+  /// The latest known free spaces. Null if they are unknown.
+  final FreeSpaces? freeSpaces;
+
+  /// Whether [freeSpaces] may be wrong on arrival.
+  final bool areFreeSpacesOutdated;
 
   /// The estimated total price in kuruş, or null if it is unknown.
   final int? kurus;
@@ -60,27 +60,13 @@ class ParkingOption extends Equatable {
   /// Straight-line distance to the destination.
   final double meters;
 
-  /// Null if unknown.
-  final int? freeSpaces;
-
-  /// The time that [freeSpaces] is from. Null if there is none.
-  final DateTime? freeSpacesAt;
-
-  /// Whether [freeSpaces] may be wrong by now.
-  final bool areFreeSpacesOutdated;
-
   /// Null if the opening hours could not be read.
   final OpeningStatus? openingStatus;
 
-  static int? _knownFreeSpaces(CarPark carPark, CarParkDetail? detail) {
-    // The list says 1 when it has no data. A car park that has been measured
-    // before may really have 1 free space.
-    final mayBePlaceholder = detail?.updatedAt == null;
-    if (carPark.listedFreeSpaces == 1 && mayBePlaceholder) return null;
-    return carPark.listedFreeSpaces;
-  }
+  /// When the data was loaded. If some of it is out of date, the time of that.
+  final DateTime dataFrom;
 
-  bool get isFull => freeSpaces == 0;
+  bool get isFull => freeSpaces?.count == 0;
 
   bool get isClosed => openingStatus == OpeningStatus.closed;
 
@@ -92,11 +78,11 @@ class ParkingOption extends Equatable {
   List<Object?> get props => [
     carPark,
     detail,
+    freeSpaces,
+    areFreeSpacesOutdated,
     kurus,
     meters,
-    freeSpaces,
-    freeSpacesAt,
-    areFreeSpacesOutdated,
     openingStatus,
+    dataFrom,
   ];
 }

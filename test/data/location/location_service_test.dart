@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
 import '../../helpers/mocks.dart';
@@ -59,7 +60,12 @@ void main() {
 
   group('LocationService.findCurrentLocation', () {
     test('returns the position without asking again', () async {
-      expect(await service.findCurrentLocation(), location);
+      now = now.add(const Duration(minutes: 1));
+
+      expect(
+        await service.findCurrentLocation(),
+        CurrentLocation(location, foundAt: now),
+      );
       verifyNever(geolocator.requestPermission);
     });
 
@@ -87,7 +93,7 @@ void main() {
       when(geolocator.requestPermission)
           .thenAnswer((_) async => LocationPermission.whileInUse);
 
-      expect(await service.findCurrentLocation(), location);
+      expect((await service.findCurrentLocation()).location, location);
     });
 
     test('reports when the user does not allow it', () async {
@@ -118,7 +124,10 @@ void main() {
       when(lastPosition).thenAnswer((_) async => position);
       now = now.add(const Duration(minutes: 15));
 
-      expect(await service.findCurrentLocation(), location);
+      expect(
+        await service.findCurrentLocation(),
+        CurrentLocation(location, foundAt: position.timestamp),
+      );
     });
 
     test('does not use an old position, the phone may have moved', () async {

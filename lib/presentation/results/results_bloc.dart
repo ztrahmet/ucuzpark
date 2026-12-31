@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
-import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 
 part 'results_event.dart';
@@ -13,9 +12,8 @@ part 'results_state.dart';
 /// Loads the car parks for one [ParkingSearch].
 class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
   ResultsBloc(this._repository, this._search) : super(const ResultsLoading()) {
-    on<ResultsRequested>(_onRequested);
-    // Pulling again while a refresh is running changes nothing.
-    on<ResultsRefreshed>(_onRefreshed, transformer: droppable());
+    // Asking again while the page is loading changes nothing.
+    on<ResultsRequested>(_onRequested, transformer: droppable());
     on<ResultsUnavailableToggled>(_onUnavailableToggled);
   }
 
@@ -26,41 +24,29 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     ResultsRequested event,
     Emitter<ResultsState> emit,
   ) async {
-    emit(const ResultsLoading());
-    try {
-      emit(ResultsLoaded(await _repository.findParking(_search)));
-    } on ApiException catch (error) {
-      emit(ResultsFailed(error));
+    switch (state) {
+      case ResultsLoaded(:final options, :final error) when event.refresh:
+        emit(_loaded(options, isRefreshing: true, error: error));
+      case ResultsFailed():
+        emit(const ResultsLoading());
+      case ResultsLoading() || ResultsLoaded():
+        break;
     }
-  }
 
-  Future<void> _onRefreshed(
-    ResultsRefreshed event,
-    Emitter<ResultsState> emit,
-  ) async {
-    if (state case ResultsLoaded(:final results, :final showUnavailable)) {
-      emit(
-        ResultsLoaded(
-          results,
-          showUnavailable: showUnavailable,
-          isRefreshing: true,
-        ),
+    ApiException? error;
+    try {
+      await emit.onEach(
+        _repository.findParking(_search, refresh: event.refresh),
+        onData: (options) => emit(_loaded(options, isRefreshing: true)),
       );
+    } on ApiException catch (exception) {
+      error = exception;
+    }
 
-      ParkingResults newResults;
-      try {
-        newResults = await _repository.findParking(
-          _search,
-          refresh: !event.isAutomatic,
-        );
-      } on ApiException catch (error) {
-        newResults = results.withError(error);
-      }
-
-      // The user may have used the switch while this was loading.
-      if (state case ResultsLoaded(:final showUnavailable)) {
-        emit(ResultsLoaded(newResults, showUnavailable: showUnavailable));
-      }
+    if (state case ResultsLoaded(:final options)) {
+      emit(_loaded(options, error: error));
+    } else if (error != null) {
+      emit(ResultsFailed(error));
     }
   }
 
@@ -68,14 +54,36 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     ResultsUnavailableToggled event,
     Emitter<ResultsState> emit,
   ) {
-    if (state case ResultsLoaded(:final results, :final isRefreshing)) {
+    if (state case ResultsLoaded(
+      :final options,
+      :final isRefreshing,
+      :final error,
+    )) {
       emit(
         ResultsLoaded(
-          results,
+          options,
           showUnavailable: event.show,
           isRefreshing: isRefreshing,
+          error: error,
         ),
       );
     }
+  }
+
+  /// Keeps the switch for full and closed car parks as the user set it.
+  ResultsLoaded _loaded(
+    List<ParkingOption> options, {
+    bool isRefreshing = false,
+    ApiException? error,
+  }) {
+    return ResultsLoaded(
+      options,
+      showUnavailable: switch (state) {
+        ResultsLoaded(:final showUnavailable) => showUnavailable,
+        ResultsLoading() || ResultsFailed() => false,
+      },
+      isRefreshing: isRefreshing,
+      error: error,
+    );
   }
 }

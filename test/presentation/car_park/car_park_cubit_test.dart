@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
 
 import '../../helpers/car_parks.dart';
@@ -10,57 +13,86 @@ import '../../helpers/mocks.dart';
 void main() {
   late MockParkingRepository repository;
 
-  final old = testOption();
-  final fresh = testOption(kurus: 18000, freeSpaces: 3);
+  final saved = testOption();
+  final latest = testOption(kurus: 18000, freeSpaces: 3);
+  const noConnection = NoConnectionException();
 
-  setUp(() {
-    repository = MockParkingRepository();
-  });
+  setUp(() => repository = MockParkingRepository());
+
+  When<Stream<ParkingOption>> whenLoaded() {
+    return when(() => repository.findCarPark(7, testSearch));
+  }
 
   CarParkCubit build() {
-    return CarParkCubit(repository, option: old, search: testSearch);
+    return CarParkCubit(repository, carParkId: 7, search: testSearch);
   }
 
   group('CarParkCubit', () {
     blocTest<CarParkCubit, CarParkState>(
-      'shows the known data until the latest data is there',
+      'shows saved data until the latest is there',
       setUp: () {
-        when(() => repository.refreshOption(old, testSearch))
-            .thenAnswer((_) async => fresh);
+        whenLoaded().thenAnswer((_) => Stream.fromIterable([saved, latest]));
       },
       build: build,
       act: (cubit) => cubit.load(),
       expect: () => [
-        CarParkState(option: old, isLoading: true),
-        CarParkState(option: fresh),
+        CarParkLoaded(saved, isRefreshing: true),
+        CarParkLoaded(latest, isRefreshing: true),
+        CarParkLoaded(latest),
       ],
     );
 
     blocTest<CarParkCubit, CarParkState>(
       'loads only once at a time',
-      setUp: () {
-        when(() => repository.refreshOption(old, testSearch))
-            .thenAnswer((_) async => fresh);
-      },
+      setUp: () => whenLoaded().thenAnswer((_) => Stream.value(latest)),
       build: build,
       act: (cubit) => Future.wait([cubit.load(), cubit.load()]),
       verify: (_) {
-        verify(() => repository.refreshOption(old, testSearch)).called(1);
+        verify(() => repository.findCarPark(7, testSearch)).called(1);
       },
     );
 
     blocTest<CarParkCubit, CarParkState>(
-      'keeps the known data when loading fails',
+      'keeps saved data when the latest cannot be loaded',
       setUp: () {
-        when(() => repository.refreshOption(old, testSearch))
-            .thenThrow(const NoConnectionException());
+        whenLoaded().thenAnswer((_) => savedOnly(saved, noConnection));
       },
       build: build,
       act: (cubit) => cubit.load(),
-      skip: 1,
       expect: () => [
-        CarParkState(option: old, error: const NoConnectionException()),
+        CarParkLoaded(saved, isRefreshing: true),
+        CarParkLoaded(saved, error: noConnection),
       ],
     );
+
+    blocTest<CarParkCubit, CarParkState>(
+      'reports an error when there is no saved data, and can try again',
+      setUp: () => whenLoaded().thenAnswer((_) => Stream.error(noConnection)),
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        whenLoaded().thenAnswer((_) => Stream.value(latest));
+        await cubit.load();
+      },
+      expect: () => [
+        const CarParkFailed(noConnection),
+        const CarParkLoading(),
+        CarParkLoaded(latest, isRefreshing: true),
+        CarParkLoaded(latest),
+      ],
+    );
+
+    test('stops when the page is closed', () async {
+      final answer = StreamController<ParkingOption>();
+      whenLoaded().thenAnswer((_) => answer.stream);
+      final cubit = build();
+      final loading = cubit.load();
+      await cubit.close();
+
+      answer.add(latest);
+
+      await expectLater(loading, completes);
+      expect(cubit.state, const CarParkLoading());
+    });
   });
 }

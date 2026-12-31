@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
 /// Finds the position of the phone. It is only used on the phone itself.
@@ -9,33 +11,25 @@ class LocationService {
   LocationService({GeolocatorPlatform? geolocator, this._now = DateTime.now})
     : _geolocator = geolocator ?? GeolocatorPlatform.instance;
 
+  static const _timeLimit = Duration(seconds: 15);
+
   /// Uses Android itself instead of Google Play services, which would ask the
-  /// user to share sensor data with Google.
+  /// user to share sensor data with Google. Other platforms ignore this.
   static const _forceLocationManager = true;
-
-  static final _settings = AndroidSettings(
-    timeLimit: const Duration(seconds: 15),
-    forceLocationManager: _forceLocationManager,
-  );
-
-  /// An older position may be from another part of the city. This is more than
-  /// 10 minutes, because Android renews approximate positions only that often.
-  static const _maxPositionAge = Duration(minutes: 15);
 
   final GeolocatorPlatform _geolocator;
   final DateTime Function() _now;
 
   /// Asks for permission if needed. Throws a [LocationException] if there is
   /// no position.
-  Future<GeoPoint> findCurrentLocation() async {
+  Future<CurrentLocation> findCurrentLocation() async {
     try {
       if (!await _geolocator.isLocationServiceEnabled()) {
         throw const LocationException(LocationProblem.turnedOff);
       }
       await _ensurePermission();
 
-      final position = await _currentPosition();
-      return GeoPoint(position.latitude, position.longitude);
+      return await _currentLocation();
     } on LocationException {
       rethrow;
     } on LocationServiceDisabledException {
@@ -66,19 +60,38 @@ class LocationService {
     }
   }
 
-  Future<Position> _currentPosition() async {
+  Future<CurrentLocation> _currentLocation() async {
     try {
-      return await _geolocator.getCurrentPosition(locationSettings: _settings);
+      final position = await _geolocator.getCurrentPosition(
+        locationSettings: defaultTargetPlatform == TargetPlatform.android
+            ? AndroidSettings(
+                timeLimit: _timeLimit,
+                forceLocationManager: _forceLocationManager,
+              )
+            : const LocationSettings(timeLimit: _timeLimit),
+      );
+      // Not the time of the position, because GPS clocks can be wrong.
+      return _locationFrom(position, foundAt: _now());
     } on TimeoutException {
       // Common indoors. A recent position is usually close enough.
-      final last = await _geolocator.getLastKnownPosition(
+      final position = await _geolocator.getLastKnownPosition(
         forceLocationManager: _forceLocationManager,
       );
-      if (last != null &&
-          _now().difference(last.timestamp) <= _maxPositionAge) {
-        return last;
+      if (position != null) {
+        final last = _locationFrom(position, foundAt: position.timestamp);
+        if (!last.isOutdated(now: _now())) return last;
       }
       throw const LocationException(LocationProblem.notFound);
     }
+  }
+
+  CurrentLocation _locationFrom(
+    Position position, {
+    required DateTime foundAt,
+  }) {
+    return CurrentLocation(
+      GeoPoint(position.latitude, position.longitude),
+      foundAt: foundAt,
+    );
   }
 }

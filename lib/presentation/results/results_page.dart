@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 import 'package:ucuzpark/presentation/results/results_map.dart';
+import 'package:ucuzpark/presentation/widgets/error_view.dart';
 import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/progress_line.dart';
 import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 
 /// The car parks near a destination, cheapest first, as a list or on a map.
@@ -32,28 +33,30 @@ class _ResultsPageState extends State<ResultsPage> {
     return BlocProvider(
       create: (context) =>
           ResultsBloc(context.read(), search)..add(const ResultsRequested()),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(context.l10n.destinationName(search.destination)),
-          actions: [
-            IconButton(
-              onPressed: () => setState(() => _showMap = !_showMap),
-              tooltip: _showMap
-                  ? context.l10n.resultsShowList
-                  : context.l10n.resultsShowMap,
-              icon: Icon(_showMap ? Icons.list : Icons.map_outlined),
+      child: BlocBuilder<ResultsBloc, ResultsState>(
+        builder: (context, state) => ReturnListener(
+          onReturn: () {
+            context.read<ResultsBloc>().add(const ResultsRequested());
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(context.l10n.destinationName(search.destination)),
+              actions: [
+                IconButton(
+                  onPressed: () => setState(() => _showMap = !_showMap),
+                  tooltip: _showMap
+                      ? context.l10n.resultsShowList
+                      : context.l10n.resultsShowMap,
+                  icon: Icon(_showMap ? Icons.list : Icons.map_outlined),
+                ),
+              ],
+              bottom: ProgressLine(
+                isVisible: state is ResultsLoaded && state.isRefreshing,
+              ),
             ),
-          ],
-        ),
-        body: BlocBuilder<ResultsBloc, ResultsState>(
-          builder: (context, state) => ReturnListener(
-            onReturn: () => context.read<ResultsBloc>().add(
-              const ResultsRefreshed(isAutomatic: true),
-            ),
-            child: switch (state) {
+            body: switch (state) {
               ResultsLoading() => const LoadingView(),
-              ResultsLoaded(results: ParkingResults(options: [])) =>
-                _NothingNearby(search.radius),
+              ResultsLoaded(options: []) => _NothingNearby(search.radius),
               ResultsLoaded() when _showMap => _OptionMap(search, state),
               ResultsLoaded() => _OptionList(search, state),
               ResultsFailed(:final error) => ErrorView(
@@ -99,21 +102,22 @@ class _SavedDataNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final results = state.results;
-    final error = results.error;
+    final error = state.error;
     if (error == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.all(8),
       child: ErrorCard(
         error: error,
-        dataFrom: results.loadedAt,
-        isDataOutdated: results.options.any(
+        dataFrom: state.dataFrom,
+        isDataOutdated: state.options.any(
           (option) => option.areFreeSpacesOutdated,
         ),
         onRetry: state.isRefreshing
             ? null
-            : () => context.read<ResultsBloc>().add(const ResultsRefreshed()),
+            : () => context.read<ResultsBloc>().add(
+                const ResultsRequested(refresh: true),
+              ),
       ),
     );
   }
@@ -151,7 +155,8 @@ class _OptionList extends StatelessWidget {
   final ResultsLoaded state;
 
   Future<void> _refresh(BuildContext context) async {
-    final bloc = context.read<ResultsBloc>()..add(const ResultsRefreshed());
+    final bloc = context.read<ResultsBloc>()
+      ..add(const ResultsRequested(refresh: true));
     // Keeps the refresh indicator visible until the new state is there.
     await bloc.stream.firstWhere(
       (state) => state is! ResultsLoaded || !state.isRefreshing,

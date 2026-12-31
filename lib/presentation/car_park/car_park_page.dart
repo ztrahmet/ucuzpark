@@ -4,35 +4,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
-import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
 import 'package:ucuzpark/presentation/format.dart';
-import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/error_view.dart';
+import 'package:ucuzpark/presentation/widgets/loading_view.dart';
+import 'package:ucuzpark/presentation/widgets/progress_line.dart';
 import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 import 'package:ucuzpark/presentation/widgets/section.dart';
 import 'package:ucuzpark/presentation/widgets/warning_text.dart';
 
-typedef CarParkArguments = ({ParkingOption option, ParkingSearch search});
-
 /// Everything about one car park.
 class CarParkPage extends StatelessWidget {
-  const CarParkPage({required this.arguments, super.key});
+  const CarParkPage({required this.carParkId, required this.search, super.key});
 
-  final CarParkArguments arguments;
+  final int carParkId;
+  final ParkingSearch search;
 
   @override
   Widget build(BuildContext context) {
-    final (:option, :search) = arguments;
-
     return BlocProvider(
       create: (context) {
         final cubit = CarParkCubit(
           context.read(),
-          option: option,
+          carParkId: carParkId,
           search: search,
         );
         unawaited(cubit.load());
@@ -44,17 +42,22 @@ class CarParkPage extends StatelessWidget {
           child: Scaffold(
             appBar: AppBar(
               title: Text(context.l10n.carParkTitle),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(4),
-                child: state.isLoading
-                    ? LinearProgressIndicator(
-                        semanticsLabel: context.l10n.loading,
-                      )
-                    : const SizedBox(height: 4),
+              bottom: ProgressLine(
+                isVisible: state is CarParkLoaded && state.isRefreshing,
               ),
             ),
-            body: _CarParkBody(state: state, stay: search.stay),
-            bottomNavigationBar: _DirectionsButton(option.carPark),
+            body: switch (state) {
+              CarParkLoading() => const LoadingView(),
+              CarParkLoaded() => _CarParkBody(state: state, stay: search.stay),
+              CarParkFailed(:final error) => ErrorView(
+                error: error,
+                onRetry: context.read<CarParkCubit>().load,
+              ),
+            },
+            bottomNavigationBar: switch (state) {
+              CarParkLoaded(:final option) => _DirectionsButton(option.carPark),
+              CarParkLoading() || CarParkFailed() => null,
+            },
           ),
         ),
       ),
@@ -96,7 +99,7 @@ class _DirectionsButton extends StatelessWidget {
 class _CarParkBody extends StatelessWidget {
   const _CarParkBody({required this.state, required this.stay});
 
-  final CarParkState state;
+  final CarParkLoaded state;
   final Duration stay;
 
   @override
@@ -131,7 +134,7 @@ class _CarParkBody extends StatelessWidget {
             padding: const EdgeInsets.only(top: 16),
             child: ErrorCard(
               error: error,
-              dataFrom: option.freeSpacesAt,
+              dataFrom: option.dataFrom,
               // The section about free spaces says so already.
               isDataOutdated: false,
               onRetry: context.read<CarParkCubit>().load,
@@ -141,13 +144,12 @@ class _CarParkBody extends StatelessWidget {
           title: l10n.carParkFreeSpaces,
           children: [
             Text(l10n.freeSpacesOf(option)),
-            if (option.freeSpacesAt case final time?)
+            if (option.freeSpaces case final freeSpaces?)
               Text(
-                l10n.carParkUpdatedAt(l10n.istanbulTime(time)),
+                l10n.carParkUpdatedAt(l10n.istanbulTime(freeSpaces.measuredAt)),
                 style: texts.bodySmall,
               ),
-            if (option.freeSpaces != null && option.areFreeSpacesOutdated)
-              WarningText(l10n.carParkOutdated),
+            if (option.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
           ],
         ),
         Section(

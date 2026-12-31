@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_router.dart';
+import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
 import 'package:ucuzpark/presentation/destination/current_location_tile.dart';
 import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
+import 'package:ucuzpark/presentation/widgets/error_view.dart';
 import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 
-/// Lets the user choose a [Destination] and returns it to the previous page.
+/// Lets the user choose a [Destination] for the search page.
 class DestinationPage extends StatelessWidget {
   const DestinationPage({super.key});
 
@@ -43,6 +46,7 @@ class _DestinationViewState extends State<_DestinationView> {
   }
 
   void _search() {
+    context.read<CurrentLocationCubit>().cancel();
     context.read<PlaceSearchBloc>().add(
       PlaceSearchTextChanged(_textController.text),
     );
@@ -53,9 +57,9 @@ class _DestinationViewState extends State<_DestinationView> {
     _search();
   }
 
-  Future<void> _chooseOnMap() async {
-    final chosen = await context.push<Destination>(AppRoutes.destinationMap);
-    if (chosen != null && mounted) context.pop<Destination>(chosen);
+  void _chooseOnMap() {
+    context.read<CurrentLocationCubit>().cancel();
+    unawaited(context.push(AppRoutes.destinationMap));
   }
 
   @override
@@ -144,7 +148,7 @@ class _PlaceList extends StatelessWidget {
             leading: const Icon(Icons.place_outlined),
             title: Text(place.name),
             subtitle: place.area.isEmpty ? null : Text(place.area),
-            onTap: () => context.pop<Destination>(place),
+            onTap: () => context.go(AppRoutes.searchFor(place)),
           ),
         Padding(
           padding: const EdgeInsets.all(16),

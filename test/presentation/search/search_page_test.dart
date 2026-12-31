@@ -86,6 +86,13 @@ void main() {
   group('using the current location', () {
     late MockLocationService location;
 
+    CurrentLocation found({Duration age = Duration.zero}) {
+      return CurrentLocation(
+        const GeoPoint(41, 29),
+        foundAt: DateTime.now().subtract(age),
+      );
+    }
+
     setUp(() => location = MockLocationService());
 
     Future<void> useMyLocation(WidgetTester tester) async {
@@ -97,8 +104,7 @@ void main() {
     }
 
     testWidgets('puts it on the search page', (tester) async {
-      when(location.findCurrentLocation)
-          .thenAnswer((_) async => const GeoPoint(41, 29));
+      when(location.findCurrentLocation).thenAnswer((_) async => found());
 
       await useMyLocation(tester);
 
@@ -106,22 +112,64 @@ void main() {
       expect(find.text('My location'), findsOneWidget);
     });
 
-    testWidgets('does not close the map that was opened in the meantime', (
-      tester,
-    ) async {
-      final answer = Completer<GeoPoint>();
-      when(location.findCurrentLocation).thenAnswer((_) => answer.future);
-      await tester.startApp(locationService: location);
-      await tester.tap(find.text('Choose a destination'));
+    testWidgets('forgets it when the user returns much later', (tester) async {
+      when(location.findCurrentLocation)
+          .thenAnswer((_) async => found(age: const Duration(minutes: 14)));
+      await useMyLocation(tester);
+      await tester.leaveAndReturn();
+      expect(find.text('My location'), findsOneWidget);
+
+      when(location.findCurrentLocation)
+          .thenAnswer((_) async => found(age: const Duration(minutes: 16)));
+      await tester.tap(find.text('My location'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Use my location'));
-      await tester.tap(find.text('Choose on the map'));
       await tester.pumpAndSettle();
+      await tester.leaveAndReturn();
+      expect(find.text('Choose a destination'), findsOneWidget);
+    });
 
-      answer.complete(const GeoPoint(41, 29));
-      await tester.pumpAndSettle();
+    group('is cancelled', () {
+      late Completer<CurrentLocation> answer;
 
-      expect(find.byType(DestinationMapPage), findsOneWidget);
+      Future<void> startSearching(WidgetTester tester) async {
+        // Not in setUp, because that ignores the fake clock of the test.
+        answer = Completer();
+        when(location.findCurrentLocation).thenAnswer((_) => answer.future);
+        when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+        await tester.startApp(
+          locationService: location,
+          placeRepository: places,
+        );
+        await tester.tap(find.text('Choose a destination'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use my location'));
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      }
+
+      testWidgets('by opening the map', (tester) async {
+        await startSearching(tester);
+        await tester.tap(find.text('Choose on the map'));
+        await tester.pumpAndSettle();
+
+        answer.complete(found());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DestinationMapPage), findsOneWidget);
+      });
+
+      testWidgets('by typing a place', (tester) async {
+        await startSearching(tester);
+        await tester.enterText(find.byType(TextField), 'Moda');
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        answer.complete(found());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DestinationPage), findsOneWidget);
+        expect(find.text('Caferağa, Kadıköy'), findsOneWidget);
+      });
     });
 
     testWidgets('keeps the text search usable without permission', (

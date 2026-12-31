@@ -4,17 +4,13 @@ sealed class ResultsEvent {
   const ResultsEvent();
 }
 
-/// The page was opened, or the user wants to try again after an error.
+/// The page should show the latest data: it was opened, the user came back to
+/// it, or wants to try again.
 final class ResultsRequested extends ResultsEvent {
-  const ResultsRequested();
-}
+  const ResultsRequested({this.refresh = false});
 
-/// The user pulled the list down, or came back to the app.
-final class ResultsRefreshed extends ResultsEvent {
-  const ResultsRefreshed({this.isAutomatic = false});
-
-  /// Whether the user did not ask for it. Recent free spaces are kept then.
-  final bool isAutomatic;
+  /// Whether to load free spaces again even if they are recent.
+  final bool refresh;
 }
 
 final class ResultsUnavailableToggled extends ResultsEvent {

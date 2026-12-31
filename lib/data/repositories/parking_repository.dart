@@ -5,11 +5,21 @@ import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
-import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
-/// Finds car parks. Loaded data is saved, and used again while it is recent.
+/// The car parks near a destination, with the saved details by id.
+typedef _Nearby = ({
+  Saved<List<CarPark>> list,
+  List<CarPark> carParks,
+  Map<int, Saved<CarParkDetail>> details,
+});
+
+/// Finds car parks.
+///
+/// Everything that is loaded gets saved. So both streams first show what is
+/// saved, and then the latest data. They end with an [ApiException] if some of
+/// the latest data could not be loaded.
 class ParkingRepository {
   ParkingRepository(this._api, this._database, {this._now = DateTime.now});
 
@@ -25,122 +35,146 @@ class ParkingRepository {
   final AppDatabase _database;
   final DateTime Function() _now;
 
-  /// Returns the car parks that match [search], best first.
+  /// The car parks that match [search], best first.
   ///
-  /// With [refresh], free spaces are loaded again even if they are recent. If
-  /// loading fails, the results come from saved data, however old it is.
-  ///
-  /// Throws an [ApiException] if there is nothing useful to show. If only some
-  /// details are missing, those options have no detail.
-  Future<ParkingResults> findParking(
+  /// With [refresh], free spaces are loaded again even if they are recent.
+  Stream<List<ParkingOption>> findParking(
     ParkingSearch search, {
     bool refresh = false,
-  }) async {
-    final (:list, :error) = await _loadList(refresh: refresh);
+  }) async* {
+    final savedList = await _database.loadCarParks();
+    final mustLoadList =
+        refresh || savedList == null || !_isListRecent(savedList);
+    var nearby = savedList == null ? null : await _nearby(savedList, search);
+
+    // Without all prices, the best car park could be the wrong one.
+    final hasAllPrices =
+        nearby != null && nearby.details.length == nearby.carParks.length;
+    if (hasAllPrices && (mustLoadList || _outdatedDetails(nearby).isNotEmpty)) {
+      yield _evaluateAll(nearby, search);
+    }
+
+    ApiException? error;
+    try {
+      if (nearby == null || mustLoadList) {
+        nearby = await _nearby(await _fetchList(), search);
+      }
+      await _updateDetails(nearby);
+    } on ApiException catch (exception) {
+      error = exception;
+    }
+
+    if (nearby != null && (error == null || _isUseful(nearby))) {
+      yield _evaluateAll(nearby, search);
+    }
+    if (error != null) throw error;
+  }
+
+  /// The car park with this [id], judged for [search].
+  Stream<ParkingOption> findCarPark(int id, ParkingSearch search) async* {
+    final list = await _database.loadCarParks() ?? await _fetchList();
+    final carPark = list.data.where((carPark) => carPark.id == id).firstOrNull;
+    if (carPark == null) throw const UnexpectedResponseException();
+
+    final details = await _database.loadDetails([id]);
+    yield _evaluate(carPark, details[id], list, search);
+
+    final latest = await _fetchDetail(id);
+    if (latest != null) yield _evaluate(carPark, latest, list, search);
+  }
+
+  Future<_Nearby> _nearby(
+    Saved<List<CarPark>> list,
+    ParkingSearch search,
+  ) async {
     final carParks = carParksNear(
       search.destination.location,
       list.data,
       radiusInMeters: search.radius.meters,
     );
-    // After an error, trying again for every car park would take too long.
-    final details = error == null
-        ? await _loadDetails(carParks)
-        : await _savedDetails(carParks);
-    if (error != null && details.isEmpty && carParks.isNotEmpty) throw error;
-
-    final arrival = _now();
-    return ParkingResults(
-      loadedAt: list.loadedAt,
-      error: error,
-      options: rankParkingOptions([
-        for (final carPark in carParks)
-          ParkingOption.evaluate(
-            carPark: carPark,
-            detail: details[carPark.id]?.data,
-            destination: search.destination.location,
-            arrival: arrival,
-            stay: search.stay,
-            listLoadedAt: list.loadedAt,
-          ),
-      ]),
+    final details = await _database.loadDetails(
+      carParks.map((carPark) => carPark.id),
     );
+    return (list: list, carParks: carParks, details: details);
   }
 
-  /// Loads the detail of [option] again, for the latest price and free spaces.
-  ///
-  /// Throws an [ApiException] when loading fails.
-  Future<ParkingOption> refreshOption(
-    ParkingOption option,
-    ParkingSearch search,
-  ) async {
-    final detail = await _fetchDetail(option.carPark.id);
-    if (detail == null) return option;
-
-    return ParkingOption.evaluate(
-      carPark: option.carPark,
-      detail: detail.data,
-      destination: search.destination.location,
-      arrival: _now(),
-      stay: search.stay,
-      listLoadedAt: null,
-    );
+  /// Whether there is a price to show, or certainly no car park.
+  bool _isUseful(_Nearby nearby) {
+    return nearby.details.isNotEmpty || nearby.carParks.isEmpty;
   }
 
-  /// Returns the saved list with an error if the latest cannot be loaded.
-  Future<({Saved<List<CarPark>> list, ApiException? error})> _loadList({
-    required bool refresh,
-  }) async {
-    final saved = await _database.loadCarParks();
-    if (!refresh &&
-        saved != null &&
-        saved.isRecent(_listLifetime, now: _now())) {
-      return (list: saved, error: null);
-    }
-
-    try {
-      final list = (data: await _api.fetchCarParks(), loadedAt: _utcNow());
-      await _database.saveCarParks(list);
-      return (list: list, error: null);
-    } on ApiException catch (error) {
-      if (saved == null) rethrow;
-      return (list: saved, error: error);
-    }
-  }
-
-  Future<Map<int, Saved<CarParkDetail>>> _savedDetails(List<CarPark> carParks) {
-    return _database.loadDetails(carParks.map((carPark) => carPark.id));
-  }
-
-  /// Returns the details of [carParks] by id, and loads those that are missing
-  /// or old. A detail that cannot be loaded keeps its old value, if any.
-  Future<Map<int, Saved<CarParkDetail>>> _loadDetails(
-    List<CarPark> carParks,
-  ) async {
-    final details = await _savedDetails(carParks);
-    final outdated = [
-      for (final CarPark(:id) in carParks)
-        if (details[id] case final detail
-            when detail == null ||
-                !detail.isRecent(_detailLifetime, now: _now()))
+  /// The ids of the car parks whose detail is missing or old.
+  List<int> _outdatedDetails(_Nearby nearby) {
+    return [
+      for (final CarPark(:id) in nearby.carParks)
+        if (nearby.details[id] case final detail
+            when detail == null || !_isDetailRecent(detail))
           id,
     ];
-
-    ApiException? error;
-    await forEachLimited(outdated, limit: _maxParallelRequests, (id) async {
-      // Without a connection, the other requests would only fail as well.
-      if (error is NoConnectionException) return;
-      try {
-        final detail = await _fetchDetail(id);
-        if (detail != null) details[id] = detail;
-      } on ApiException catch (exception) {
-        error = exception;
-      }
-    });
-
-    if (error != null && details.isEmpty) throw error!;
-    return details;
   }
 
+  /// Loads missing and old details into [nearby]. If one fails, the others are
+  /// still loaded before this throws.
+  Future<void> _updateDetails(_Nearby nearby) async {
+    ApiException? error;
+    await forEachLimited(
+      _outdatedDetails(nearby),
+      limit: _maxParallelRequests,
+      (id) async {
+        // Without a connection, the other requests would only fail as well.
+        if (error is NoConnectionException) return;
+        try {
+          final detail = await _fetchDetail(id);
+          if (detail != null) nearby.details[id] = detail;
+        } on ApiException catch (exception) {
+          error = exception;
+        }
+      },
+    );
+    if (error case final error?) throw error;
+  }
+
+  List<ParkingOption> _evaluateAll(_Nearby nearby, ParkingSearch search) {
+    return rankParkingOptions([
+      for (final carPark in nearby.carParks)
+        _evaluate(carPark, nearby.details[carPark.id], nearby.list, search),
+    ]);
+  }
+
+  ParkingOption _evaluate(
+    CarPark carPark,
+    Saved<CarParkDetail>? detail,
+    Saved<List<CarPark>> list,
+    ParkingSearch search,
+  ) {
+    final isDetailOlder =
+        detail == null || detail.loadedAt.isBefore(list.loadedAt);
+
+    return ParkingOption.evaluate(
+      carPark: carPark,
+      detail: detail?.data,
+      // Both know the free spaces, so the one that was loaded last counts.
+      freeSpaces: isDetailOlder
+          ? carPark.freeSpaces(
+              list.loadedAt,
+              hasBeenMeasured: detail?.data.freeSpaces != null,
+            )
+          : detail.data.freeSpaces,
+      dataFrom: detail != null && isDetailOlder && !_isDetailRecent(detail)
+          ? detail.loadedAt
+          : list.loadedAt,
+      search: search,
+      arrival: _now(),
+    );
+  }
+
+  Future<Saved<List<CarPark>>> _fetchList() async {
+    final list = (data: await _api.fetchCarParks(), loadedAt: _utcNow());
+    await _database.saveCarParks(list);
+    return list;
+  }
+
+  /// Returns null if there is no car park with this [id].
   Future<Saved<CarParkDetail>?> _fetchDetail(int id) async {
     final data = await _api.fetchCarParkDetail(id);
     if (data == null) return null;
@@ -148,6 +182,14 @@ class ParkingRepository {
     final detail = (data: data, loadedAt: _utcNow());
     await _database.saveDetail(detail);
     return detail;
+  }
+
+  bool _isListRecent(Saved<List<CarPark>> list) {
+    return list.isRecent(_listLifetime, now: _now());
+  }
+
+  bool _isDetailRecent(Saved<CarParkDetail> detail) {
+    return detail.isRecent(_detailLifetime, now: _now());
   }
 
   DateTime _utcNow() => _now().toUtc();

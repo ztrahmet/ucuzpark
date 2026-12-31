@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/ispark/car_park_parser.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
-import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
 import '../helpers/car_parks.dart';
@@ -41,15 +40,10 @@ void main() {
 
   group('rankParkingOptions', () {
     ParkingOption option(int id, {required int? lira, double meters = 100}) {
-      return ParkingOption(
-        carPark: testCarPark(id: id),
-        detail: null,
+      return testOption(
+        id: id,
         kurus: lira == null ? null : lira * 100,
         meters: meters,
-        freeSpaces: 10,
-        freeSpacesAt: testTime,
-        areFreeSpacesOutdated: false,
-        openingStatus: OpeningStatus.open,
       );
     }
 

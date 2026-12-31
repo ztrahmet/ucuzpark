@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/ispark/car_park_detail_parser.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
 
 import '../../helpers/fixtures.dart';
 
@@ -30,11 +31,13 @@ void main() {
               'tariff',
               startsWith('0-3 Saat Kamyon : 120,00;'),
             )
-            .having((detail) => detail.freeSpaces, 'freeSpaces', 1500)
             .having(
-              (detail) => detail.updatedAt,
-              'updatedAt',
-              DateTime.utc(2026, 6, 13, 3, 17, 59),
+              (detail) => detail.freeSpaces,
+              'freeSpaces',
+              FreeSpaces(
+                1500,
+                measuredAt: DateTime.utc(2026, 6, 13, 3, 17, 59),
+              ),
             ),
       );
     });
@@ -61,7 +64,7 @@ void main() {
 
     test('converts Istanbul time to UTC, also across midnight', () {
       expect(
-        parseCarParkDetail(response())?.updatedAt,
+        parseCarParkDetail(response())?.freeSpaces?.measuredAt,
         DateTime.utc(2026, 6, 14, 22, 30),
       );
     });
@@ -69,7 +72,7 @@ void main() {
     test('keeps 0 free spaces when they were measured', () {
       final detail = parseCarParkDetail(response({'emptyCapacity': 0}));
 
-      expect(detail?.freeSpaces, 0);
+      expect(detail?.freeSpaces?.count, 0);
     });
 
     for (final time in [null, '', '2026-06-15 01:30', '15.06.2026']) {
@@ -78,7 +81,7 @@ void main() {
           response({'updateDate': time, 'emptyCapacity': 0}),
         );
 
-        expect(detail?.updatedAt, isNull);
+        expect(detail, isNotNull);
         expect(detail?.freeSpaces, isNull);
       });
     }

@@ -6,7 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
-import 'package:ucuzpark/domain/models/parking_results.dart';
+import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/about/about_page.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
@@ -37,11 +37,10 @@ void main() {
   setUp(() {
     parking = MockParkingRepository();
     places = MockPlaceRepository();
-    when(() => parking.findParking(testSearch)).thenAnswer(
-      (_) async => testResults([soonClosed, full], error: noConnection),
-    );
-    when(() => parking.refreshOption(soonClosed, testSearch))
-        .thenThrow(noConnection);
+    when(() => parking.findParking(testSearch))
+        .thenAnswer((_) => savedOnly([soonClosed, full], noConnection));
+    when(() => parking.findCarPark(1, testSearch))
+        .thenAnswer((_) => savedOnly(soonClosed, noConnection));
     when(() => places.search(any())).thenAnswer(
       (_) async => const [
         Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),
@@ -67,10 +66,7 @@ void main() {
         'destination map': (const DestinationMapPage(), null),
         'results': (const ResultsPage(search: testSearch), null),
         'results map': (const ResultsPage(search: testSearch), showMap),
-        'car park': (
-          CarParkPage(arguments: (option: soonClosed, search: testSearch)),
-          null,
-        ),
+        'car park': (const CarParkPage(carParkId: 1, search: testSearch), null),
         'about': (const AboutPage(), null),
       };
 
@@ -118,7 +114,7 @@ void main() {
 
   testWidgets('loading is read aloud', (tester) async {
     when(() => parking.findParking(testSearch))
-        .thenAnswer((_) => Completer<ParkingResults>().future);
+        .thenAnswer((_) => StreamController<List<ParkingOption>>().stream);
     await tester.pumpPage(
       const ResultsPage(search: testSearch),
       parkingRepository: parking,

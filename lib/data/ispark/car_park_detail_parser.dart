@@ -1,6 +1,7 @@
 import 'package:ucuzpark/data/json_reader.dart';
 import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
 
 /// Parses the detail of one car park.
 ///
@@ -19,14 +20,17 @@ CarParkDetail? parseCarParkDetail(Object? json) {
   final id = record.readInt('parkID');
   if (id == 0) return null;
 
-  final updatedAt = _parseIstanbulTime(record.readOptionalString('updateDate'));
+  final measuredAt = _parseIstanbulTime(
+    record.readOptionalString('updateDate'),
+  );
   return CarParkDetail(
     carParkId: id,
     address: record.readOptionalString('address'),
     tariff: record.readOptionalString('tariff'),
-    // Without an update time the API sends 0, although nothing was measured.
-    freeSpaces: updatedAt == null ? null : record.readInt('emptyCapacity'),
-    updatedAt: updatedAt,
+    // Without a time the API sends 0, although nothing was measured.
+    freeSpaces: measuredAt == null
+        ? null
+        : FreeSpaces(record.readInt('emptyCapacity'), measuredAt: measuredAt),
   );
 }
 

@@ -1,5 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/presentation/about/about_page.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
@@ -7,25 +8,20 @@ import 'package:ucuzpark/presentation/destination/destination_page.dart';
 import 'package:ucuzpark/presentation/results/results_page.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
-abstract final class AppRoutes {
-  static const search = '/';
-  static const about = '/about';
-  static const destination = '/destination';
-  static const destinationMap = '/destination/map';
-
-  /// Needs a [ParkingSearch] as `extra`.
-  static const results = '/results';
-
-  /// Needs [CarParkArguments] as `extra`.
-  static const carPark = '/results/car-park';
+/// Starts at the search page if an address has no valid search.
+String? _requireSearch(BuildContext context, GoRouterState state) {
+  return AppRoutes.readSearch(state.uri) == null ? AppRoutes.search : null;
 }
 
 GoRouter createAppRouter() {
   return GoRouter(
+    restorationScopeId: 'pages',
     routes: [
       GoRoute(
         path: AppRoutes.search,
-        builder: (context, state) => const SearchPage(),
+        builder: (context, state) {
+          return SearchPage(destination: AppRoutes.readDestination(state.uri));
+        },
       ),
       GoRoute(
         path: AppRoutes.about,
@@ -41,20 +37,19 @@ GoRouter createAppRouter() {
       ),
       GoRoute(
         path: AppRoutes.results,
-        redirect: (context, state) {
-          return state.extra is ParkingSearch ? null : AppRoutes.search;
-        },
+        redirect: _requireSearch,
         builder: (context, state) {
-          return ResultsPage(search: state.extra! as ParkingSearch);
+          return ResultsPage(search: AppRoutes.readSearch(state.uri)!);
         },
       ),
       GoRoute(
         path: AppRoutes.carPark,
-        redirect: (context, state) {
-          return state.extra is CarParkArguments ? null : AppRoutes.search;
-        },
+        redirect: _requireSearch,
         builder: (context, state) {
-          return CarParkPage(arguments: state.extra! as CarParkArguments);
+          return CarParkPage(
+            carParkId: int.parse(state.pathParameters[AppRoutes.carParkId]!),
+            search: AppRoutes.readSearch(state.uri)!,
+          );
         },
       ),
     ],

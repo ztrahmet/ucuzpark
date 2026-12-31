@@ -52,6 +52,8 @@ class _UcuzParkAppState extends State<UcuzParkApp> {
         RepositoryProvider.value(value: widget.linkOpener),
       ],
       child: MaterialApp.router(
+        // Lets the phone close the app in the background and restore it later.
+        restorationScopeId: 'app',
         onGenerateTitle: (context) => context.l10n.appTitle,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,

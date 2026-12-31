@@ -55,11 +55,14 @@ extension Format on AppLocalizations {
   };
 
   /// The number of free spaces in words.
-  String freeSpacesOf(ParkingOption option) => switch (option.freeSpaces) {
-    null => resultsFreeSpacesUnknown,
-    0 => resultsFull,
-    final free => resultsFreeSpaces(free, option.carPark.capacity),
-  };
+  String freeSpacesOf(ParkingOption option) {
+    final free = option.freeSpaces?.count;
+    return switch (free) {
+      null => resultsFreeSpacesUnknown,
+      0 => resultsFull,
+      _ => resultsFreeSpaces(free, option.carPark.capacity),
+    };
+  }
 
   /// A warning if [option] is closed or closes too early, otherwise null.
   String? openingWarning(ParkingOption option) {

@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
-import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
 
 sealed class CurrentLocationState extends Equatable {
   const CurrentLocationState();
@@ -22,7 +22,7 @@ final class CurrentLocationLoading extends CurrentLocationState {
 final class CurrentLocationFound extends CurrentLocationState {
   const CurrentLocationFound(this.location);
 
-  final GeoPoint location;
+  final CurrentLocation location;
 
   @override
   List<Object> get props => [location];
@@ -42,9 +42,13 @@ class CurrentLocationCubit extends Cubit<CurrentLocationState> {
 
   final LocationService _service;
 
+  /// Counts the searches, so that the answer to a cancelled one is ignored.
+  int _searches = 0;
+
   Future<void> find() async {
     if (state is CurrentLocationLoading) return;
 
+    final search = ++_searches;
     emit(const CurrentLocationLoading());
     CurrentLocationState result;
     try {
@@ -52,7 +56,13 @@ class CurrentLocationCubit extends Cubit<CurrentLocationState> {
     } on LocationException catch (error) {
       result = CurrentLocationFailed(error.problem);
     }
-    // The page may have been closed in the meantime.
-    if (!isClosed) emit(result);
+    if (isClosed || search != _searches) return;
+    emit(result);
+  }
+
+  /// The user wants to choose the destination in another way.
+  void cancel() {
+    _searches++;
+    emit(const CurrentLocationIdle());
   }
 }

@@ -5,51 +5,46 @@ import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 
-class CarParkState extends Equatable {
-  const CarParkState({
-    required this.option,
-    this.isLoading = false,
-    this.error,
-  });
+part 'car_park_state.dart';
 
-  /// The latest data there is. Starts with what the results page knew.
-  final ParkingOption option;
-
-  final bool isLoading;
-
-  /// Why the latest data could not be loaded.
-  final ApiException? error;
-
-  @override
-  List<Object?> get props => [option, isLoading, error];
-}
-
-/// Shows one car park right away and loads its latest data.
+/// Shows the saved data of one car park and loads the latest.
 class CarParkCubit extends Cubit<CarParkState> {
   CarParkCubit(
     this._repository, {
-    required ParkingOption option,
+    required this._carParkId,
     required this._search,
-  }) : super(CarParkState(option: option));
+  }) : super(const CarParkLoading());
 
   final ParkingRepository _repository;
+  final int _carParkId;
   final ParkingSearch _search;
 
+  bool _isLoading = false;
+
   Future<void> load() async {
-    if (state.isLoading) return;
+    if (_isLoading) return;
+    _isLoading = true;
+    if (state is CarParkFailed) emit(const CarParkLoading());
 
-    emit(CarParkState(option: state.option, isLoading: true));
-
-    var option = state.option;
     ApiException? error;
     try {
-      option = await _repository.refreshOption(option, _search);
+      final options = _repository.findCarPark(_carParkId, _search);
+      await for (final option in options) {
+        // The page may have been closed in the meantime.
+        if (isClosed) return;
+        emit(CarParkLoaded(option, isRefreshing: true));
+      }
     } on ApiException catch (exception) {
       error = exception;
+    } finally {
+      _isLoading = false;
     }
-    // The page may have been closed in the meantime.
     if (isClosed) return;
 
-    emit(CarParkState(option: option, error: error));
+    if (state case CarParkLoaded(:final option)) {
+      emit(CarParkLoaded(option, error: error));
+    } else if (error != null) {
+      emit(CarParkFailed(error));
+    }
   }
 }

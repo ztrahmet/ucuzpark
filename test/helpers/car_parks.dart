@@ -2,9 +2,9 @@ import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
-import 'package:ucuzpark/domain/models/parking_results.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 
@@ -47,8 +47,7 @@ CarParkDetail testCarParkDetail({
     carParkId: carParkId,
     address: 'Test Sokak 1',
     tariff: tariff,
-    freeSpaces: freeSpaces,
-    updatedAt: freeSpaces == null ? null : testTime,
+    freeSpaces: _measured(freeSpaces),
   );
 }
 
@@ -61,19 +60,26 @@ ParkingOption testOption({
   bool areFreeSpacesOutdated = false,
   String workHours = '24 Saat',
   OpeningStatus? openingStatus = OpeningStatus.open,
+  DateTime? dataFrom,
 }) {
   return ParkingOption(
     carPark: testCarPark(id: id, workHours: workHours),
     detail: hasDetail ? testCarParkDetail(carParkId: id) : null,
     kurus: kurus,
     meters: meters,
-    freeSpaces: freeSpaces,
-    freeSpacesAt: testTime,
+    freeSpaces: _measured(freeSpaces),
     areFreeSpacesOutdated: areFreeSpacesOutdated,
     openingStatus: openingStatus,
+    dataFrom: dataFrom ?? testTime,
   );
 }
 
-ParkingResults testResults(List<ParkingOption> options, {ApiException? error}) {
-  return ParkingResults(options: options, loadedAt: testTime, error: error);
+FreeSpaces? _measured(int? count) {
+  return count == null ? null : FreeSpaces(count, measuredAt: testTime);
+}
+
+/// Emits saved data and ends with the [error] that kept the latest data away.
+Stream<T> savedOnly<T>(T data, ApiException error) async* {
+  yield data;
+  throw error;
 }

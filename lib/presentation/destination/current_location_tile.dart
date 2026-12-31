@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
-import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
 
@@ -14,18 +14,12 @@ class CurrentLocationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CurrentLocationCubit, CurrentLocationState>(
-      listener: (context, state) {
-        // The user may have opened the map in the meantime.
-        if (ModalRoute.of(context)?.isCurrent == false) return;
-
-        switch (state) {
-          case CurrentLocationFound(:final location):
-            context.pop<Destination>(CurrentLocation(location));
-          case CurrentLocationFailed(:final problem):
-            _explain(context, problem);
-          case CurrentLocationIdle() || CurrentLocationLoading():
-            break;
-        }
+      listener: (context, state) => switch (state) {
+        CurrentLocationFound(:final location) => context.go(
+          AppRoutes.searchFor(location),
+        ),
+        CurrentLocationFailed(:final problem) => _explain(context, problem),
+        CurrentLocationIdle() || CurrentLocationLoading() => null,
       },
       builder: (context, state) {
         final isLoading = state is CurrentLocationLoading;

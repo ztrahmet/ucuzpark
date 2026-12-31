@@ -13,28 +13,38 @@ final class ResultsLoading extends ResultsState {
 
 final class ResultsLoaded extends ResultsState {
   const ResultsLoaded(
-    this.results, {
+    this.options, {
     this.showUnavailable = false,
     this.isRefreshing = false,
+    this.error,
   });
 
-  final ParkingResults results;
+  /// All car parks within the radius, best first.
+  final List<ParkingOption> options;
 
   /// Whether full and closed car parks are shown too.
   final bool showUnavailable;
 
   final bool isRefreshing;
 
+  /// Why [options] are not the latest data. Null if they are.
+  final ApiException? error;
+
   List<ParkingOption> get visibleOptions => showUnavailable
-      ? results.options
-      : results.options.where((option) => option.isAvailable).toList();
+      ? options
+      : options.where((option) => option.isAvailable).toList();
 
   int get unavailableCount {
-    return results.options.where((option) => !option.isAvailable).length;
+    return options.where((option) => !option.isAvailable).length;
   }
 
+  /// The time of the oldest data. There must be at least one option.
+  DateTime get dataFrom => options
+      .map((option) => option.dataFrom)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+
   @override
-  List<Object?> get props => [results, showUnavailable, isRefreshing];
+  List<Object?> get props => [options, showUnavailable, isRefreshing, error];
 }
 
 final class ResultsFailed extends ResultsState {

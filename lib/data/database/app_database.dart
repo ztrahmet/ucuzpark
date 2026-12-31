@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
 part 'app_database.g.dart';
@@ -181,8 +182,8 @@ class AppDatabase extends _$AppDatabase {
           carParkId: Value(data.carParkId),
           address: data.address,
           tariff: data.tariff,
-          freeSpaces: Value(data.freeSpaces),
-          updatedAt: Value(data.updatedAt),
+          freeSpaces: Value(data.freeSpaces?.count),
+          updatedAt: Value(data.freeSpaces?.measuredAt),
           loadedAt: loadedAt,
         ),
       ),
@@ -202,8 +203,13 @@ class AppDatabase extends _$AppDatabase {
             carParkId: row.carParkId,
             address: row.address,
             tariff: row.tariff,
-            freeSpaces: row.freeSpaces,
-            updatedAt: row.updatedAt,
+            freeSpaces: switch (row) {
+              DetailRow(:final freeSpaces?, :final updatedAt?) => FreeSpaces(
+                freeSpaces,
+                measuredAt: updatedAt,
+              ),
+              _ => null,
+            },
           ),
         ),
     };
