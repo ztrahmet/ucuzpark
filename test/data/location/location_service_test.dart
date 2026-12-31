@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:mocktail/mocktail.dart';
@@ -11,6 +12,7 @@ import '../../helpers/mocks.dart';
 
 void main() {
   late MockGeolocator geolocator;
+  late DateTime now;
   late LocationService service;
 
   final position = Position(
@@ -27,13 +29,18 @@ void main() {
   );
   const location = GeoPoint(41.03, 28.98);
 
+  Future<Position?> lastPosition() {
+    return geolocator.getLastKnownPosition(forceLocationManager: true);
+  }
+
   Future<Position> currentPosition() => geolocator.getCurrentPosition(
     locationSettings: any(named: 'locationSettings'),
   );
 
   setUp(() {
     geolocator = MockGeolocator();
-    service = LocationService(geolocator: geolocator);
+    now = position.timestamp;
+    service = LocationService(geolocator: geolocator, now: () => now);
 
     when(geolocator.isLocationServiceEnabled).thenAnswer((_) async => true);
     when(geolocator.checkPermission)
@@ -108,16 +115,41 @@ void main() {
 
     test('uses the last known position when finding a new one fails', () async {
       when(currentPosition).thenThrow(TimeoutException('Indoors'));
-      when(geolocator.getLastKnownPosition).thenAnswer((_) async => position);
+      when(lastPosition).thenAnswer((_) async => position);
+      now = now.add(const Duration(minutes: 15));
 
       expect(await service.findCurrentLocation(), location);
     });
 
-    test('reports when there is no position at all', () async {
+    test('does not use an old position, the phone may have moved', () async {
       when(currentPosition).thenThrow(TimeoutException('Indoors'));
-      when(geolocator.getLastKnownPosition).thenAnswer((_) async => null);
+      when(lastPosition).thenAnswer((_) async => position);
+      now = now.add(const Duration(minutes: 15, seconds: 1));
 
       await expectProblem(LocationProblem.notFound);
     });
+
+    test('reports when there is no position at all', () async {
+      when(currentPosition).thenThrow(TimeoutException('Indoors'));
+      when(lastPosition).thenAnswer((_) async => null);
+
+      await expectProblem(LocationProblem.notFound);
+    });
+
+    for (final (error, problem) in [
+      (const LocationServiceDisabledException(), LocationProblem.turnedOff),
+      (const PermissionDeniedException(null), LocationProblem.denied),
+      (const PositionUpdateException(null), LocationProblem.notFound),
+      (PlatformException(code: 'ERROR'), LocationProblem.notFound),
+    ]) {
+      test('reports ${error.runtimeType} as ${problem.name}', () async {
+        when(currentPosition).thenThrow(error);
+        await expectProblem(problem);
+
+        when(currentPosition).thenThrow(TimeoutException('Indoors'));
+        when(lastPosition).thenThrow(error);
+        await expectProblem(problem);
+      });
+    }
   });
 }
