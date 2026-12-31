@@ -58,12 +58,17 @@ ParkingOption testOption({
   double meters = 350,
   int? freeSpaces = 40,
   bool areFreeSpacesOutdated = false,
+  int freeMinutes = 0,
   String workHours = '24 Saat',
   OpeningStatus? openingStatus = OpeningStatus.open,
   DateTime? dataFrom,
 }) {
   return ParkingOption(
-    carPark: testCarPark(id: id, workHours: workHours),
+    carPark: testCarPark(
+      id: id,
+      workHours: workHours,
+      freeMinutes: freeMinutes,
+    ),
     detail: hasDetail ? testCarParkDetail(carParkId: id) : null,
     kurus: kurus,
     meters: meters,

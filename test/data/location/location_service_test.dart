@@ -69,7 +69,7 @@ void main() {
       verifyNever(geolocator.requestPermission);
     });
 
-    test('does not use Google Play services', () async {
+    test('uses neither Google Play services nor endless time', () async {
       await service.findCurrentLocation();
 
       final settings = verify(
@@ -79,11 +79,17 @@ void main() {
       ).captured.single;
       expect(
         settings,
-        isA<AndroidSettings>().having(
-          (settings) => settings.forceLocationManager,
-          'forceLocationManager',
-          isTrue,
-        ),
+        isA<AndroidSettings>()
+            .having(
+              (settings) => settings.forceLocationManager,
+              'forceLocationManager',
+              isTrue,
+            )
+            .having(
+              (settings) => settings.timeLimit,
+              'timeLimit',
+              const Duration(seconds: 15),
+            ),
       );
     });
 

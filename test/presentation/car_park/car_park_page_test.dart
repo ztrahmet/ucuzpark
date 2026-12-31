@@ -100,6 +100,14 @@ void main() {
       );
     });
 
+    testWidgets('says how long parking is free', (tester) async {
+      whenLoaded().thenAnswer((_) => Stream.value(testOption(freeMinutes: 15)));
+      await openPage(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('The first 15 minutes are free.'), findsOneWidget);
+    });
+
     testWidgets('does not date unknown free spaces', (tester) async {
       whenLoaded().thenAnswer(
         (_) => Stream.value(testOption(freeSpaces: null)),

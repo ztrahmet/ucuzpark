@@ -142,7 +142,8 @@ void main() {
     addTearDown(updated.close);
 
     expect((await updated.loadCarParks())?.data, [carPark]);
-    expect(await updated.loadPlaces('taksim'), isNull);
+    await updated.savePlaces('taksim', (data: const [], loadedAt: loadedAt));
+    expect(await updated.loadPlaces('taksim'), isNotNull);
   });
 }
 

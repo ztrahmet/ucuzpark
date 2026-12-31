@@ -285,6 +285,29 @@ void main() {
       expect(found.data.last.first.dataFrom, testTime);
     });
 
+    test('tells how old the list is when a price is newer', () async {
+      await idsAndPrices();
+      now = now.add(const Duration(days: 1));
+      await collect(repository.findCarPark(1, search));
+      goOffline();
+      now = now.add(const Duration(days: 2));
+
+      final found = await collect(repository.findCarPark(1, search));
+
+      expect(found.data.single.dataFrom, testTime);
+    });
+
+    test('still knows that no car park is near', () async {
+      when(api.fetchCarParks).thenAnswer((_) async => [far]);
+      await idsAndPrices();
+      goOffline();
+      now = now.add(const Duration(hours: 1));
+
+      final found = await collect(repository.findParking(search));
+
+      expect(found.data.last, isEmpty);
+    });
+
     test('says so when a refresh returns recent saved data', () async {
       await idsAndPrices();
       goOffline();

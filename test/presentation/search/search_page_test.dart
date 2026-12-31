@@ -265,6 +265,20 @@ void main() {
 
       verify(location.openAppSettings).called(1);
     });
+
+    testWidgets('offers the settings when location is turned off', (
+      tester,
+    ) async {
+      when(location.findCurrentLocation)
+          .thenThrow(const LocationException(LocationProblem.turnedOff));
+      when(location.openLocationSettings).thenAnswer((_) async {});
+
+      await useMyLocation(tester);
+      expect(find.textContaining('turned off'), findsOneWidget);
+      await tester.tap(find.text('Settings'));
+
+      verify(location.openLocationSettings).called(1);
+    });
   });
 
   testWidgets('a destination can be tapped on the map', (tester) async {

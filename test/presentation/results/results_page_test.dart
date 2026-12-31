@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
@@ -367,6 +368,14 @@ void main() {
         expect(find.text('₺170'), findsOneWidget);
         expect(find.text('?'), findsOneWidget);
         expect(find.text('₺90'), findsNothing);
+        final map = tester.widget<AppMap>(find.byType(AppMap));
+        expect(map.radiusInMeters, search.radius.meters);
+        final markers = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+        expect(
+          markers.markers.last.key,
+          const ValueKey(1),
+          reason: 'The best car park is drawn on top',
+        );
         expect(find.textContaining('OpenStreetMap'), findsOneWidget);
 
         await tester.tap(find.byTooltip('Show list'));
