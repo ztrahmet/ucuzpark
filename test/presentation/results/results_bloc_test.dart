@@ -10,6 +10,7 @@ import 'package:ucuzpark/presentation/results/results_bloc.dart';
 
 import '../../helpers/car_parks.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/run_with_errors.dart';
 
 void main() {
   late MockParkingRepository repository;
@@ -80,6 +81,23 @@ void main() {
         expect: () => [ResultsFailed(error)],
       );
     }
+
+    // Not a blocTest, because that skips "expect" after an uncaught error.
+    test('does not load forever after a mistake in the app', () async {
+      whenRequested().thenAnswer((_) => Stream.error(StateError('Mistake')));
+
+      final (states, errors) = await runWithErrors(() async {
+        final bloc = build();
+        final states = <ResultsState>[];
+        bloc.stream.listen(states.add);
+        bloc.add(const ResultsRequested());
+        await pumpEventQueue();
+        return states;
+      });
+
+      expect(states, const [ResultsFailed(UnexpectedResponseException())]);
+      expect(errors, [isA<StateError>()]);
+    });
 
     blocTest<ResultsBloc, ResultsState>(
       'can try again after an error',

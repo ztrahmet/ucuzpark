@@ -82,6 +82,14 @@ void main() {
       ],
     );
 
+    test('does not load forever after a mistake in the app', () async {
+      whenLoaded().thenAnswer((_) => Stream.error(StateError('Mistake')));
+      final cubit = build();
+
+      await expectLater(cubit.load(), throwsStateError);
+      expect(cubit.state, const CarParkFailed(UnexpectedResponseException()));
+    });
+
     test('stops when the page is closed', () async {
       final answer = StreamController<ParkingOption>();
       whenLoaded().thenAnswer((_) => answer.stream);

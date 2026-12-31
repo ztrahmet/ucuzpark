@@ -43,25 +43,28 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
         break;
     }
 
-    ApiException? error;
+    // Stays if anything but an ApiException is thrown. That is a mistake in the
+    // app, but the page must not load forever.
+    ApiException? error = const UnexpectedResponseException();
     try {
       await emit.onEach(
         _repository.findParking(_search, refresh: event.refresh),
         onData: (options) => emit(_loaded(options, isRefreshing: true)),
       );
+      error = null;
     } on ApiException catch (exception) {
       error = exception;
-    }
-    _isLoading = false;
-
-    if (state case ResultsLoaded(:final options)) {
-      emit(_loaded(options, isRefreshing: _mustRefresh, error: error));
-    } else if (error != null) {
-      emit(ResultsFailed(error));
-    }
-    if (_mustRefresh && !emit.isDone) {
-      _mustRefresh = false;
-      add(const ResultsRequested(refresh: true));
+    } finally {
+      _isLoading = false;
+      if (state case ResultsLoaded(:final options)) {
+        emit(_loaded(options, isRefreshing: _mustRefresh, error: error));
+      } else if (error != null) {
+        emit(ResultsFailed(error));
+      }
+      if (_mustRefresh && !emit.isDone) {
+        _mustRefresh = false;
+        add(const ResultsRequested(refresh: true));
+      }
     }
   }
 

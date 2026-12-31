@@ -9,6 +9,7 @@ import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
 
 import '../../helpers/mocks.dart';
+import '../../helpers/run_with_errors.dart';
 
 void main() {
   late MockPlaceRepository repository;
@@ -99,5 +100,25 @@ void main() {
         PlaceSearchFailed(NoConnectionException()),
       ],
     );
+
+    // Not a blocTest, because that skips "expect" after an uncaught error.
+    test('does not load forever after a mistake in the app', () async {
+      when(() => repository.search('Moda')).thenThrow(StateError('Mistake'));
+
+      final (states, errors) = await runWithErrors(() async {
+        final bloc = build();
+        final states = <PlaceSearchState>[];
+        bloc.stream.listen(states.add);
+        bloc.add(const PlaceSearchTextChanged('Moda'));
+        await Future<void>.delayed(afterPause);
+        return states;
+      });
+
+      expect(states, const [
+        PlaceSearchLoading(),
+        PlaceSearchFailed(UnexpectedResponseException()),
+      ]);
+      expect(errors, [isA<StateError>()]);
+    });
   });
 }

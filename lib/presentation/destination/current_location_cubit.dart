@@ -50,14 +50,18 @@ class CurrentLocationCubit extends Cubit<CurrentLocationState> {
 
     final search = ++_searches;
     emit(const CurrentLocationLoading());
-    CurrentLocationState result;
+    // Stays if anything but a LocationException is thrown. That is a mistake in
+    // the app, but the page must not load forever.
+    CurrentLocationState result = const CurrentLocationFailed(
+      LocationProblem.notFound,
+    );
     try {
       result = CurrentLocationFound(await _service.findCurrentLocation());
     } on LocationException catch (error) {
       result = CurrentLocationFailed(error.problem);
+    } finally {
+      if (!isClosed && search == _searches) emit(result);
     }
-    if (isClosed || search != _searches) return;
-    emit(result);
   }
 
   /// The user wants to choose the destination in another way.

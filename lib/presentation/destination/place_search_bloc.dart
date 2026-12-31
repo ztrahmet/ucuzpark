@@ -31,10 +31,17 @@ class PlaceSearchBloc extends Bloc<PlaceSearchEvent, PlaceSearchState> {
     if (emit.isDone) return;
 
     emit(const PlaceSearchLoading());
+    // Stays if anything but an ApiException is thrown. That is a mistake in the
+    // app, but the page must not load forever.
+    PlaceSearchState result = const PlaceSearchFailed(
+      UnexpectedResponseException(),
+    );
     try {
-      emit(PlaceSearchLoaded(await _repository.search(text)));
+      result = PlaceSearchLoaded(await _repository.search(text));
     } on ApiException catch (error) {
-      emit(PlaceSearchFailed(error));
+      result = PlaceSearchFailed(error);
+    } finally {
+      emit(result);
     }
   }
 }
