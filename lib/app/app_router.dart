@@ -16,6 +16,8 @@ String? _requireSearch(BuildContext context, GoRouterState state) {
 GoRouter createAppRouter() {
   return GoRouter(
     restorationScopeId: 'pages',
+    // For example, an app update removed a page that Android restores.
+    onException: (context, state, router) => router.go(AppRoutes.search),
     routes: [
       GoRoute(
         path: AppRoutes.search,

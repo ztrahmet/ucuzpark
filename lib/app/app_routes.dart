@@ -12,7 +12,9 @@ abstract final class AppRoutes {
   static const destination = '/destination';
   static const destinationMap = '/destination/map';
   static const results = '/results';
-  static const carPark = '/results/:$carParkId(\\d+)';
+
+  /// At most 9 digits, so that the id is always a valid int.
+  static const carPark = '/results/:$carParkId(\\d{1,9})';
 
   static const carParkId = 'carParkId';
 
@@ -34,6 +36,9 @@ abstract final class AppRoutes {
     final latitude = double.tryParse(query['lat'] ?? '');
     final longitude = double.tryParse(query['lng'] ?? '');
     if (latitude == null || longitude == null) return null;
+    // Written so that it is false for "NaN" too.
+    final isOnEarth = latitude.abs() <= 90 && longitude.abs() <= 180;
+    if (!isOnEarth) return null;
 
     final location = GeoPoint(latitude, longitude);
     if (query case {'name': final name, 'area': final area}) {
@@ -49,15 +54,13 @@ abstract final class AppRoutes {
   static ParkingSearch? readSearch(Uri address) {
     final query = address.queryParameters;
     final destination = readDestination(address);
-    final minutes = int.tryParse(query['stay'] ?? '');
+    final stay = ParkingSearch.stays
+        .where((stay) => '${stay.inMinutes}' == query['stay'])
+        .firstOrNull;
     final radius = SearchRadius.values.asNameMap()[query['radius']];
-    if (destination == null || minutes == null || radius == null) return null;
+    if (destination == null || stay == null || radius == null) return null;
 
-    return ParkingSearch(
-      destination: destination,
-      stay: Duration(minutes: minutes),
-      radius: radius,
-    );
+    return ParkingSearch(destination: destination, stay: stay, radius: radius);
   }
 
   static String _address(String path, Map<String, String> query) {

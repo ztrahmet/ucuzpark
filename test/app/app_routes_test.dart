@@ -33,15 +33,25 @@ void main() {
       });
     }
 
-    test('finds nothing in an incomplete address', () {
-      expect(AppRoutes.readDestination(Uri.parse('/')), isNull);
-      expect(AppRoutes.readDestination(Uri.parse('/?lat=41&lng=x')), isNull);
+    test('finds nothing in an incomplete or impossible address', () {
+      for (final address in [
+        '/',
+        '/?lat=41&lng=x',
+        '/?lat=NaN&lng=NaN',
+        '/?lat=41&lng=Infinity',
+        '/?lat=91&lng=29',
+        '/?lat=41&lng=-181',
+      ]) {
+        expect(AppRoutes.readDestination(Uri.parse(address)), isNull);
+      }
       for (final address in [
         '/results',
         '/results?lat=41&lng=29&stay=60',
         '/results?lat=41&lng=29&radius=km1',
         '/results?lat=41&lng=29&stay=60&radius=km9',
         '/results?stay=60&radius=km1',
+        '/results?lat=41&lng=29&stay=-60&radius=km1',
+        '/results?lat=41&lng=29&stay=999999&radius=km1',
       ]) {
         expect(AppRoutes.readSearch(Uri.parse(address)), isNull);
       }
