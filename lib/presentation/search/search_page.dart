@@ -94,43 +94,45 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
             child: Text(l10n.searchButton),
           ),
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              l10n.searchIntroTitle,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 24),
-            _Label(l10n.searchDestinationLabel),
-            _DestinationField(
-              destination: destination,
-              onTap: () => context.push(AppRoutes.destination),
-            ),
-            const SizedBox(height: 24),
-            _Label(l10n.searchStayLabel),
-            _StaySlider(
-              stay: _stay,
-              onChanged: (stay) {
-                setState(() => _stayInMinutes.value = stay.inMinutes);
-              },
-            ),
-            const SizedBox(height: 24),
-            _Label(l10n.searchRadiusLabel),
-            SegmentedButton(
-              segments: [
-                for (final radius in SearchRadius.values)
-                  ButtonSegment(
-                    value: radius,
-                    label: Text(l10n.distance(radius.meters)),
-                  ),
-              ],
-              selected: {_radius.value},
-              onSelectionChanged: (selection) {
-                setState(() => _radius.value = selection.single);
-              },
-            ),
-          ],
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                l10n.searchIntroTitle,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 24),
+              _Label(l10n.searchDestinationLabel),
+              _DestinationField(
+                destination: destination,
+                onTap: () => context.push(AppRoutes.destination),
+              ),
+              const SizedBox(height: 24),
+              _Label(l10n.searchStayLabel),
+              _StaySlider(
+                stay: _stay,
+                onChanged: (stay) {
+                  setState(() => _stayInMinutes.value = stay.inMinutes);
+                },
+              ),
+              const SizedBox(height: 24),
+              _Label(l10n.searchRadiusLabel),
+              SegmentedButton(
+                segments: [
+                  for (final radius in SearchRadius.values)
+                    ButtonSegment(
+                      value: radius,
+                      label: Text(l10n.distance(radius.meters)),
+                    ),
+                ],
+                selected: {_radius.value},
+                onSelectionChanged: (selection) {
+                  setState(() => _radius.value = selection.single);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

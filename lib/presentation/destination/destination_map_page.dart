@@ -31,9 +31,12 @@ class _DestinationMapPageState extends State<DestinationMapPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(l10n.destinationMapHint),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.destinationMapHint),
+            ),
           ),
           Expanded(
             child: AppMap(

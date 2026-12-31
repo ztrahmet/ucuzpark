@@ -137,7 +137,10 @@ class _OptionMap extends StatelessWidget {
           // Leaves room for the map, even with very large text.
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
-            child: SingleChildScrollView(child: _SavedDataNotice(state)),
+            child: SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(child: _SavedDataNotice(state)),
+            ),
           ),
           Expanded(
             child: ResultsMap(search: search, options: state.visibleOptions),
@@ -169,45 +172,50 @@ class _OptionList extends StatelessWidget {
     final l10n = context.l10n;
     final options = state.visibleOptions;
 
-    return RefreshIndicator(
-      onRefresh: () => _refresh(context),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        // Keeps the last card above the navigation bar of the phone.
-        padding: const EdgeInsets.all(16)
-            .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
-        children: [
-          _SavedDataNotice(state),
-          Text(
-            l10n.resultsHeader(l10n.duration(search.stay)),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          if (state.unavailableCount > 0)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.resultsShowUnavailable(state.unavailableCount)),
-              value: state.showUnavailable,
-              onChanged: (show) => context.read<ResultsBloc>().add(
-                ResultsUnavailableToggled(show: show),
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: () => _refresh(context),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          // Keeps the last card above the navigation bar of the phone.
+          padding: const EdgeInsets.all(16)
+              .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
+          children: [
+            _SavedDataNotice(state),
+            Text(
+              l10n.resultsHeader(l10n.duration(search.stay)),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (state.unavailableCount > 0)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.resultsShowUnavailable(state.unavailableCount),
+                ),
+                value: state.showUnavailable,
+                onChanged: (show) => context.read<ResultsBloc>().add(
+                  ResultsUnavailableToggled(show: show),
+                ),
               ),
-            ),
-          const SizedBox(height: 8),
-          if (options.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text(
-                l10n.resultsAllUnavailable,
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center,
+            const SizedBox(height: 8),
+            if (options.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Text(
+                  l10n.resultsAllUnavailable,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-          for (final option in options)
-            ParkingOptionCard(
-              key: ValueKey(option.carPark.id),
-              option: option,
-              search: search,
-            ),
-        ],
+            for (final option in options)
+              ParkingOptionCard(
+                key: ValueKey(option.carPark.id),
+                option: option,
+                search: search,
+              ),
+          ],
+        ),
       ),
     );
   }

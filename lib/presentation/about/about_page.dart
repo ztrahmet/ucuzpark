@@ -26,53 +26,59 @@ class AboutPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aboutTitle)),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          16 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Text(l10n.appTitle, style: Theme.of(context).textTheme.headlineSmall),
-          Text(version),
-          Section(
-            title: l10n.aboutUnofficialTitle,
-            children: [
-              _Paragraph(l10n.aboutUnofficialBody),
-              _Paragraph(l10n.aboutEstimates),
-            ],
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + MediaQuery.paddingOf(context).bottom,
           ),
-          Section(
-            title: l10n.aboutDataTitle,
-            children: [
-              _Paragraph(l10n.aboutDataBody),
-              const _Paragraph(_dataCredit),
-              _Link(l10n.aboutDataLicence, _dataLicence),
-            ],
-          ),
-          Section(
-            title: l10n.aboutMapTitle,
-            children: [
-              _Paragraph(l10n.aboutMapBody),
-              _Link(l10n.aboutMapLicence, MapTiles.copyrightPage),
-              _Link(l10n.aboutMapIssue, _mapIssue),
-            ],
-          ),
-          Section(
-            title: l10n.aboutPrivacyTitle,
-            children: [_Paragraph(l10n.aboutPrivacyBody)],
-          ),
-          const SizedBox(height: 24),
-          OutlinedButton(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: l10n.appTitle,
-              applicationVersion: version,
+          children: [
+            Text(
+              l10n.appTitle,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            child: Text(l10n.aboutLicences),
-          ),
-        ],
+            Text(version),
+            Section(
+              title: l10n.aboutUnofficialTitle,
+              children: [
+                _Paragraph(l10n.aboutUnofficialBody),
+                _Paragraph(l10n.aboutEstimates),
+              ],
+            ),
+            Section(
+              title: l10n.aboutDataTitle,
+              children: [
+                _Paragraph(l10n.aboutDataBody),
+                const _Paragraph(_dataCredit),
+                _Link(l10n.aboutDataLicence, _dataLicence),
+              ],
+            ),
+            Section(
+              title: l10n.aboutMapTitle,
+              children: [
+                _Paragraph(l10n.aboutMapBody),
+                _Link(l10n.aboutMapLicence, MapTiles.copyrightPage),
+                _Link(l10n.aboutMapIssue, _mapIssue),
+              ],
+            ),
+            Section(
+              title: l10n.aboutPrivacyTitle,
+              children: [_Paragraph(l10n.aboutPrivacyBody)],
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: version,
+              ),
+              child: Text(l10n.aboutLicences),
+            ),
+          ],
+        ),
       ),
     );
   }

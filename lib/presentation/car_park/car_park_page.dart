@@ -112,72 +112,80 @@ class _CarParkBody extends StatelessWidget {
     final type = l10n.carParkType(carPark.type);
     final hours = OpeningHours.tryParse(carPark.workHours);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(carPark.name, style: texts.headlineSmall),
-        if (type != null) Text(type),
-        const SizedBox(height: 16),
-        Text(
-          l10n.priceOf(option),
-          style: texts.displaySmall?.copyWith(
-            color: option.kurus == null
-                ? null
-                : Theme.of(context).colorScheme.primary,
-          ),
-        ),
-        Text(l10n.carParkEstimate(l10n.duration(stay))),
-        if (carPark.freeMinutes > 0 && option.kurus != null)
-          Text(l10n.carParkFreeMinutes(carPark.freeMinutes)),
-        if (state.error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: ErrorCard(
-              error: error,
-              dataFrom: option.dataFrom,
-              // The section about free spaces says so already.
-              isDataOutdated: false,
-              onRetry: context.read<CarParkCubit>().load,
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(carPark.name, style: texts.headlineSmall),
+          if (type != null) Text(type),
+          const SizedBox(height: 16),
+          Text(
+            l10n.priceOf(option),
+            style: texts.displaySmall?.copyWith(
+              color: option.kurus == null
+                  ? null
+                  : Theme.of(context).colorScheme.primary,
             ),
           ),
-        Section(
-          title: l10n.carParkFreeSpaces,
-          children: [
-            Text(l10n.freeSpacesOf(option)),
-            if (option.freeSpaces case final freeSpaces?)
-              Text(
-                l10n.carParkUpdatedAt(l10n.istanbulTime(freeSpaces.measuredAt)),
-                style: texts.bodySmall,
+          Text(l10n.carParkEstimate(l10n.duration(stay))),
+          if (carPark.freeMinutes > 0 && option.kurus != null)
+            Text(l10n.carParkFreeMinutes(carPark.freeMinutes)),
+          if (state.error case final error?)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: ErrorCard(
+                error: error,
+                dataFrom: option.dataFrom,
+                // The section about free spaces says so already.
+                isDataOutdated: false,
+                onRetry: context.read<CarParkCubit>().load,
               ),
-            if (option.areFreeSpacesOutdated) WarningText(l10n.carParkOutdated),
-          ],
-        ),
-        Section(
-          title: l10n.carParkHours,
-          children: [
-            Text(
-              hours == OpeningHours.allDay
-                  ? l10n.carParkOpenAllDay
-                  : carPark.workHours,
             ),
-            if (l10n.openingWarning(option) case final warning?)
-              WarningText(warning, icon: Icons.schedule),
-          ],
-        ),
-        if (detail != null && detail.address.isNotEmpty)
-          Section(title: l10n.carParkAddress, children: [Text(detail.address)]),
-        Section(
-          title: l10n.carParkDistance,
-          children: [
-            Text(l10n.carParkStraightLine(l10n.distance(option.meters))),
-          ],
-        ),
-        if (detail != null)
           Section(
-            title: l10n.carParkTariff,
-            children: [_TariffTable(detail.tariff)],
+            title: l10n.carParkFreeSpaces,
+            children: [
+              Text(l10n.freeSpacesOf(option)),
+              if (option.freeSpaces case final freeSpaces?)
+                Text(
+                  l10n.carParkUpdatedAt(
+                    l10n.istanbulTime(freeSpaces.measuredAt),
+                  ),
+                  style: texts.bodySmall,
+                ),
+              if (option.areFreeSpacesOutdated)
+                WarningText(l10n.carParkOutdated),
+            ],
           ),
-      ],
+          Section(
+            title: l10n.carParkHours,
+            children: [
+              Text(
+                hours == OpeningHours.allDay
+                    ? l10n.carParkOpenAllDay
+                    : carPark.workHours,
+              ),
+              if (l10n.openingWarning(option) case final warning?)
+                WarningText(warning, icon: Icons.schedule),
+            ],
+          ),
+          if (detail != null && detail.address.isNotEmpty)
+            Section(
+              title: l10n.carParkAddress,
+              children: [Text(detail.address)],
+            ),
+          Section(
+            title: l10n.carParkDistance,
+            children: [
+              Text(l10n.carParkStraightLine(l10n.distance(option.meters))),
+            ],
+          ),
+          if (detail != null)
+            Section(
+              title: l10n.carParkTariff,
+              children: [_TariffTable(detail.tariff)],
+            ),
+        ],
+      ),
     );
   }
 }

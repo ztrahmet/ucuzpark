@@ -91,6 +91,32 @@ void main() {
     }
   }
 
+  for (final MapEntry(key: name, value: (page, prepare)) in screens.entries) {
+    testWidgets('$name screen keeps texts clear of the camera in landscape', (
+      tester,
+    ) async {
+      const camera = 48.0;
+      tester.view
+        ..physicalSize = const Size(900, 400)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(left: camera, right: camera);
+      addTearDown(tester.view.reset);
+      await tester.pumpPage(
+        page,
+        parkingRepository: parking,
+        placeRepository: places,
+      );
+      await tester.pumpAndSettle();
+      await prepare?.call(tester);
+
+      for (final element in find.byType(Text).evaluate()) {
+        final text = tester.getRect(find.byWidget(element.widget));
+        expect(text.left, greaterThanOrEqualTo(camera), reason: '$element');
+        expect(text.right, lessThanOrEqualTo(900 - camera), reason: '$element');
+      }
+    });
+  }
+
   testWidgets('titles are headings', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpPage(const SearchPage());
