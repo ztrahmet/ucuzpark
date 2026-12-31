@@ -14,12 +14,18 @@ class CurrentLocationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CurrentLocationCubit, CurrentLocationState>(
-      listener: (context, state) => switch (state) {
-        CurrentLocationFound(:final location) => context.pop<Destination>(
-          CurrentLocation(location),
-        ),
-        CurrentLocationFailed(:final problem) => _explain(context, problem),
-        CurrentLocationIdle() || CurrentLocationLoading() => null,
+      listener: (context, state) {
+        // The user may have opened the map in the meantime.
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+
+        switch (state) {
+          case CurrentLocationFound(:final location):
+            context.pop<Destination>(CurrentLocation(location));
+          case CurrentLocationFailed(:final problem):
+            _explain(context, problem);
+          case CurrentLocationIdle() || CurrentLocationLoading():
+            break;
+        }
       },
       builder: (context, state) {
         final isLoading = state is CurrentLocationLoading;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -5,6 +7,7 @@ import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
 
@@ -101,6 +104,24 @@ void main() {
 
       expect(find.byType(DestinationPage), findsNothing);
       expect(find.text('My location'), findsOneWidget);
+    });
+
+    testWidgets('does not close the map that was opened in the meantime', (
+      tester,
+    ) async {
+      final answer = Completer<GeoPoint>();
+      when(location.findCurrentLocation).thenAnswer((_) => answer.future);
+      await tester.startApp(locationService: location);
+      await tester.tap(find.text('Choose a destination'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use my location'));
+      await tester.tap(find.text('Choose on the map'));
+      await tester.pumpAndSettle();
+
+      answer.complete(const GeoPoint(41, 29));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DestinationMapPage), findsOneWidget);
     });
 
     testWidgets('keeps the text search usable without permission', (
