@@ -145,6 +145,18 @@ void main() {
       expect(find.text('₺170'), findsOneWidget);
     });
 
+    testWidgets('is up to date after coming back to the app', (tester) async {
+      final option = testOption(freeSpaces: 12);
+      whenRefreshed(option).thenAnswer((_) async => option);
+      await openPage(tester, option);
+      await tester.pumpAndSettle();
+      whenRefreshed(option).thenAnswer((_) async => testOption(freeSpaces: 3));
+
+      await tester.leaveAndReturn();
+
+      expect(find.text('3 of 100 spaces free'), findsOneWidget);
+    });
+
     testWidgets('opens directions in a maps app', (tester) async {
       final option = testOption();
       whenRefreshed(option).thenAnswer((_) async => option);

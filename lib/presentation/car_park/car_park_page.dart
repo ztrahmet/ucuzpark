@@ -12,6 +12,7 @@ import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 import 'package:ucuzpark/presentation/widgets/section.dart';
 import 'package:ucuzpark/presentation/widgets/warning_text.dart';
 
@@ -38,20 +39,23 @@ class CarParkPage extends StatelessWidget {
         return cubit;
       },
       child: BlocBuilder<CarParkCubit, CarParkState>(
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(
-            title: Text(context.l10n.carParkTitle),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(4),
-              child: state.isLoading
-                  ? LinearProgressIndicator(
-                      semanticsLabel: context.l10n.loading,
-                    )
-                  : const SizedBox(height: 4),
+        builder: (context, state) => ReturnListener(
+          onReturn: context.read<CarParkCubit>().load,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(context.l10n.carParkTitle),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: state.isLoading
+                    ? LinearProgressIndicator(
+                        semanticsLabel: context.l10n.loading,
+                      )
+                    : const SizedBox(height: 4),
+              ),
             ),
+            body: _CarParkBody(state: state, stay: search.stay),
+            bottomNavigationBar: _DirectionsButton(option.carPark),
           ),
-          body: _CarParkBody(state: state, stay: search.stay),
-          bottomNavigationBar: _DirectionsButton(option.carPark),
         ),
       ),
     );

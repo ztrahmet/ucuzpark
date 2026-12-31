@@ -36,6 +36,8 @@ class CarParkCubit extends Cubit<CarParkState> {
   final ParkingSearch _search;
 
   Future<void> load() async {
+    if (state.isLoading) return;
+
     emit(CarParkState(option: state.option, isLoading: true));
 
     var option = state.option;

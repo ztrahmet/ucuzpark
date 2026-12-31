@@ -10,6 +10,7 @@ import 'package:ucuzpark/presentation/results/results_bloc.dart';
 import 'package:ucuzpark/presentation/results/results_map.dart';
 import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
+import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 
 /// The car parks near a destination, cheapest first, as a list or on a map.
 class ResultsPage extends StatefulWidget {
@@ -45,39 +46,24 @@ class _ResultsPageState extends State<ResultsPage> {
           ],
         ),
         body: BlocBuilder<ResultsBloc, ResultsState>(
-          builder: (context, state) => switch (state) {
-            ResultsLoading() => const LoadingView(),
-            ResultsLoaded(results: ParkingResults(options: [])) =>
-              _NothingNearby(search.radius),
-            ResultsLoaded() when _showMap => LayoutBuilder(
-              builder: (context, constraints) => Column(
-                children: [
-                  // Leaves room for the map, even with very large text.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight / 2,
-                    ),
-                    child: SingleChildScrollView(
-                      child: _SavedDataNotice(state),
-                    ),
-                  ),
-                  Expanded(
-                    child: ResultsMap(
-                      search: search,
-                      options: state.visibleOptions,
-                    ),
-                  ),
-                ],
+          builder: (context, state) => ReturnListener(
+            onReturn: () => context.read<ResultsBloc>().add(
+              const ResultsRefreshed(isAutomatic: true),
+            ),
+            child: switch (state) {
+              ResultsLoading() => const LoadingView(),
+              ResultsLoaded(results: ParkingResults(options: [])) =>
+                _NothingNearby(search.radius),
+              ResultsLoaded() when _showMap => _OptionMap(search, state),
+              ResultsLoaded() => _OptionList(search, state),
+              ResultsFailed(:final error) => ErrorView(
+                error: error,
+                onRetry: () {
+                  context.read<ResultsBloc>().add(const ResultsRequested());
+                },
               ),
-            ),
-            ResultsLoaded() => _OptionList(search, state),
-            ResultsFailed(:final error) => ErrorView(
-              error: error,
-              onRetry: () {
-                context.read<ResultsBloc>().add(const ResultsRequested());
-              },
-            ),
-          },
+            },
+          ),
         ),
       ),
     );
@@ -128,6 +114,31 @@ class _SavedDataNotice extends StatelessWidget {
         onRetry: state.isRefreshing
             ? null
             : () => context.read<ResultsBloc>().add(const ResultsRefreshed()),
+      ),
+    );
+  }
+}
+
+class _OptionMap extends StatelessWidget {
+  const _OptionMap(this.search, this.state);
+
+  final ParkingSearch search;
+  final ResultsLoaded state;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          // Leaves room for the map, even with very large text.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+            child: SingleChildScrollView(child: _SavedDataNotice(state)),
+          ),
+          Expanded(
+            child: ResultsMap(search: search, options: state.visibleOptions),
+          ),
+        ],
       ),
     );
   }

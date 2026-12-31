@@ -49,7 +49,10 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
 
       ParkingResults newResults;
       try {
-        newResults = await _repository.findParking(_search, refresh: true);
+        newResults = await _repository.findParking(
+          _search,
+          refresh: !event.isAutomatic,
+        );
       } on ApiException catch (error) {
         newResults = results.withError(error);
       }

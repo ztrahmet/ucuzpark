@@ -81,6 +81,19 @@ extension AppRobot on WidgetTester {
     );
   }
 
+  /// Switches to another app and comes back.
+  Future<void> leaveAndReturn() async {
+    const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    await pumpAndSettle();
+  }
+
   /// Uses a small phone with the largest common text size. Texts that do not
   /// fit make the test fail.
   void useSmallPhoneWithLargeText() {

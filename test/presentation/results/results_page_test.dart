@@ -213,6 +213,24 @@ void main() {
       expect(find.text('5 of 100 spaces free'), findsOneWidget);
     });
 
+    testWidgets('is up to date after coming back to the app', (tester) async {
+      await openLoadedResults(tester, [testOption()]);
+      when(() => parking.findParking(search)).thenAnswer(
+        (_) async => testResults([
+          testOption(
+            freeSpaces: 5,
+            workHours: '08:00-18:00',
+            openingStatus: OpeningStatus.closesDuringStay,
+          ),
+        ]),
+      );
+
+      await tester.leaveAndReturn();
+
+      expect(find.text('5 of 100 spaces free'), findsOneWidget);
+      expect(find.textContaining('Closes before'), findsOneWidget);
+    });
+
     group('with saved data', () {
       final offline = testResults([
         testOption(id: 1, areFreeSpacesOutdated: true),

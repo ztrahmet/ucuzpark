@@ -37,6 +37,19 @@ void main() {
     );
 
     blocTest<CarParkCubit, CarParkState>(
+      'loads only once at a time',
+      setUp: () {
+        when(() => repository.refreshOption(old, testSearch))
+            .thenAnswer((_) async => fresh);
+      },
+      build: build,
+      act: (cubit) => Future.wait([cubit.load(), cubit.load()]),
+      verify: (_) {
+        verify(() => repository.refreshOption(old, testSearch)).called(1);
+      },
+    );
+
+    blocTest<CarParkCubit, CarParkState>(
       'keeps the known data when loading fails',
       setUp: () {
         when(() => repository.refreshOption(old, testSearch))

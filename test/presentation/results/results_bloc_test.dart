@@ -108,6 +108,21 @@ void main() {
     );
 
     blocTest<ResultsBloc, ResultsState>(
+      'keeps recent free spaces when it refreshes by itself',
+      setUp: () {
+        when(() => repository.findParking(testSearch))
+            .thenAnswer((_) async => results);
+      },
+      build: build,
+      seed: () => ResultsLoaded(all),
+      act: (bloc) => bloc.add(const ResultsRefreshed(isAutomatic: true)),
+      expect: () => [
+        ResultsLoaded(all, isRefreshing: true),
+        ResultsLoaded(results),
+      ],
+    );
+
+    blocTest<ResultsBloc, ResultsState>(
       'keeps the old results when a refresh fails',
       setUp: () => whenRefreshed().thenThrow(const NoConnectionException()),
       build: build,
