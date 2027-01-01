@@ -55,6 +55,14 @@ void main() {
     }
   });
 
+  test('OpeningHours.closesAt may be on the next day', () {
+    Duration? closesAt(String text) => OpeningHours.tryParse(text)?.closesAt;
+
+    expect(closesAt('08:00-23:30'), const Duration(hours: 23, minutes: 30));
+    expect(closesAt('13:00-07:00'), const Duration(hours: 7));
+    expect(closesAt('08:00-00:00'), Duration.zero);
+  });
+
   group('OpeningHours.statusFor', () {
     const hour = Duration(hours: 1);
 

@@ -36,8 +36,10 @@ class ParkingOption extends Equatable {
           : parseTariff(detail.data.tariff)
                 .priceFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(search.destination.location),
-      openingStatus: OpeningHours.tryParse(carPark.workHours)
-          ?.statusFor(arrival: arrival, stay: stay),
+      openingStatus: carPark.openingHours?.statusFor(
+        arrival: arrival,
+        stay: stay,
+      ),
       dataFrom: known.dataFrom(now: now),
     );
   }

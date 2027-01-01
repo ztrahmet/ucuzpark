@@ -154,7 +154,7 @@ void main() {
         ),
       ]);
       expect(find.text('Full'), findsNothing);
-      expect(find.textContaining('Closed now'), findsNothing);
+      expect(find.textContaining('Closed when you arrive'), findsNothing);
 
       await tester.tap(find.text('Show full and closed car parks (2)'));
       await tester.pumpAndSettle();
@@ -165,7 +165,19 @@ void main() {
       );
       expect(find.text('Free spaces unknown'), findsOneWidget);
       expect(find.text('Full'), findsOneWidget);
-      expect(find.text('Closed now (08:00-18:00)'), findsOneWidget);
+      expect(find.text('Closed when you arrive (08:00-18:00)'), findsOneWidget);
+    });
+
+    testWidgets('says until when each car park is open', (tester) async {
+      await openLoadedResults(tester, [
+        testOption(id: 1),
+        testOption(id: 2, workHours: '08:00-23:00'),
+        testOption(id: 3, workHours: 'Hafta içi', openingStatus: null),
+      ]);
+
+      expect(find.text('Open 24 hours'), findsOneWidget);
+      expect(find.text('Open until 23:00'), findsOneWidget);
+      expect(find.text('Hafta içi'), findsOneWidget);
     });
 
     testWidgets('says when all car parks are full or closed', (tester) async {

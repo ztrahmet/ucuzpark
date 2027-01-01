@@ -48,6 +48,9 @@ class OpeningHours extends Equatable {
   /// Time from opening until closing. This may go past midnight.
   final Duration openFor;
 
+  /// Time from midnight until closing, on the same or the next day.
+  Duration get closesAt => _wrapDay(opensAt + openFor);
+
   OpeningStatus statusFor({required DateTime arrival, required Duration stay}) {
     if (openFor >= const Duration(days: 1)) return OpeningStatus.open;
 

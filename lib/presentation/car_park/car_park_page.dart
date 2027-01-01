@@ -112,7 +112,7 @@ class _CarParkBody extends StatelessWidget {
     final detail = option.detail;
     final now = DateTime.now();
     final type = l10n.carParkType(carPark.type);
-    final hours = OpeningHours.tryParse(carPark.workHours);
+    final hours = carPark.openingHours;
 
     return SafeArea(
       child: ListView(

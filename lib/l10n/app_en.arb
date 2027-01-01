@@ -180,7 +180,14 @@
   "@resultsFull": {
     "description": "Shown when a car park has no free space."
   },
-  "resultsClosed": "Closed now ({hours})",
+  "resultsOpenUntil": "Open until {time}",
+  "@resultsOpenUntil": {
+    "description": "A car park that is open for the whole stay.",
+    "placeholders": {
+      "time": { "type": "String", "example": "23:00" }
+    }
+  },
+  "resultsClosed": "Closed when you arrive ({hours})",
   "@resultsClosed": {
     "description": "Shown when a car park is closed on arrival.",
     "placeholders": {

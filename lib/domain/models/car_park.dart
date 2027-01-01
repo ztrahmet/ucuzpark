@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
 
 enum CarParkType { openAir, covered, onStreet, other }
 
@@ -26,6 +27,9 @@ class CarPark extends Equatable {
 
   /// How long parking is free, in minutes.
   final int freeMinutes;
+
+  /// Null if [workHours] cannot be read.
+  OpeningHours? get openingHours => OpeningHours.tryParse(workHours);
 
   @override
   List<Object> get props => [

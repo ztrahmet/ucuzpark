@@ -48,7 +48,9 @@ class ParkingOptionCard extends StatelessWidget {
               Text(l10n.distance(option.meters)),
               Text(l10n.freeSpacesOf(option)),
               if (l10n.openingWarning(option) case final warning?)
-                WarningText(warning, icon: Icons.schedule),
+                WarningText(warning, icon: Icons.schedule)
+              else if (l10n.openingText(option) case final hours?)
+                Text(hours),
             ],
           ),
         ),

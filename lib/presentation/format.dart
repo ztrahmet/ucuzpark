@@ -92,9 +92,26 @@ extension Format on AppLocalizations {
     };
   }
 
+  /// Until when [option] is open, for one that has no [openingWarning]. Null if
+  /// nothing is known.
+  String? openingText(ParkingOption option) {
+    final hours = option.carPark.openingHours;
+    if (hours == OpeningHours.allDay) return carParkOpenAllDay;
+    if (hours == null) return option.carPark.workHours.nullIfEmpty;
+
+    final midnight = DateTime.utc(2000);
+    final closesAt = DateFormat.Hm(localeName)
+        .format(midnight.add(hours.closesAt));
+    return resultsOpenUntil(closesAt);
+  }
+
   String destinationName(Destination destination) => switch (destination) {
     Place(:final name) => name,
     CurrentLocation() => destinationCurrentLocation,
     MapPoint() => destinationMapPoint,
   };
+}
+
+extension on String {
+  String? get nullIfEmpty => isEmpty ? null : this;
 }
