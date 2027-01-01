@@ -26,7 +26,7 @@ void main() {
         for (final arrival in [null, time]) {
           final choices = SearchChoices(
             destination: destination,
-            visit: Visit(stay: const Duration(minutes: 90), arrival: arrival),
+            visit: Visit(stay: const Duration(minutes: 30), arrival: arrival),
             radiusInMeters: 500,
           );
           final address = choices.addressOf(AppRoutes.carPark(7));

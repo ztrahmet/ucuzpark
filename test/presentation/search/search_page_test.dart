@@ -401,13 +401,13 @@ void main() {
     });
   });
 
-  testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {
+  testWidgets('the slider goes from 15 minutes to 24 hours', (tester) async {
     await tester.startApp();
     expect(find.text('2 hours'), findsOneWidget);
 
     await tester.drag(find.byType(Slider), const Offset(-800, 0));
     await tester.pumpAndSettle();
-    expect(find.text('30 min'), findsOneWidget);
+    expect(find.text('15 min'), findsOneWidget);
 
     await tester.drag(find.byType(Slider), const Offset(1600, 0));
     await tester.pumpAndSettle();

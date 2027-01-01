@@ -35,6 +35,7 @@
   "resultsHeader": "Şimdi varırsanız {stay} için tahmini toplam ücret. Mesafeler kuş uçuşudur.",
   "resultsHeaderLater": "Varış: {arrival}. {stay} için tahmini toplam ücret. Boş yerler şu ana aittir. Mesafeler kuş uçuşudur.",
   "resultsFree": "Ücretsiz",
+  "resultsSamePrice": "En fazla {stay} için aynı ücret",
   "resultsPriceUnknown": "Ücret bilinmiyor",
   "resultsPriceNotLoaded": "Ücret yüklenemedi",
   "resultsFreeSpaces": "{capacity} yerden {free} tanesi boş",

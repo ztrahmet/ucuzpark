@@ -4,27 +4,18 @@ import 'package:equatable/equatable.dart';
 class Visit extends Equatable {
   const Visit({required this.stay, this.arrival});
 
-  /// The stays to choose from: 30 minutes to 24 hours. The steps get bigger,
-  /// because long price ranges do too.
+  /// The stays to choose from. Prices nearly always change after 1, 2, 4, 8 and
+  /// 12 hours, and many car parks are free for 15 minutes.
   static const stays = [
+    Duration(minutes: 15),
     Duration(minutes: 30),
     Duration(hours: 1),
-    Duration(minutes: 90),
     Duration(hours: 2),
-    Duration(minutes: 150),
     Duration(hours: 3),
     Duration(hours: 4),
-    Duration(hours: 5),
     Duration(hours: 6),
-    Duration(hours: 7),
     Duration(hours: 8),
-    Duration(hours: 9),
-    Duration(hours: 10),
-    Duration(hours: 11),
     Duration(hours: 12),
-    Duration(hours: 15),
-    Duration(hours: 18),
-    Duration(hours: 21),
     Duration(hours: 24),
   ];
 

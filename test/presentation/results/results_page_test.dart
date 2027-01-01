@@ -15,6 +15,7 @@ import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
+import 'package:ucuzpark/presentation/results/results_page.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
 import '../../helpers/app_robot.dart';
@@ -167,6 +168,33 @@ void main() {
       expect(find.text('Free spaces unknown'), findsOneWidget);
       expect(find.text('Full'), findsOneWidget);
       expect(find.text('Closed when you arrive (08:00-18:00)'), findsOneWidget);
+    });
+
+    testWidgets('says how much longer the price stays the same', (
+      tester,
+    ) async {
+      parking.options = [testOption()];
+      await tester.pumpPage(
+        const ResultsPage(search: testSearch),
+        parkingRepository: parking,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Same price up to 4 hours'), findsOneWidget);
+
+      await tester.pumpPage(
+        const ResultsPage(
+          key: ValueKey('4 hours'),
+          search: ParkingSearch(
+            destination: MapPoint(GeoPoint(41, 29)),
+            visit: Visit(stay: Duration(hours: 4)),
+            radiusInMeters: 1000,
+          ),
+        ),
+        parkingRepository: parking,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ParkingOptionCard), findsOneWidget);
+      expect(find.textContaining('Same price'), findsNothing);
     });
 
     testWidgets('says until when each car park is open', (tester) async {

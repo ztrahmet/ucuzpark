@@ -156,6 +156,13 @@
   "@resultsFree": {
     "description": "Price of a stay within the free minutes."
   },
+  "resultsSamePrice": "Same price up to {stay}",
+  "@resultsSamePrice": {
+    "description": "The longest stay that costs the same.",
+    "placeholders": {
+      "stay": { "type": "String", "example": "4 hours" }
+    }
+  },
   "resultsPriceUnknown": "Price unknown",
   "@resultsPriceUnknown": {
     "description": "Shown when a car park has no price for cars."
