@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
@@ -308,6 +311,23 @@ void main() {
 
       verify(location.openLocationSettings).called(1);
     });
+  });
+
+  testWidgets('a place outside Istanbul cannot be chosen', (tester) async {
+    await tester.pumpPage(const DestinationMapPage());
+    await tester.pumpAndSettle();
+    MapController.of(tester.element(find.byType(TileLayer)))
+        .move(const LatLng(Istanbul.south, 29), 12);
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(find.byType(AppMap));
+
+    await tester.tapAt(center + const Offset(0, 50));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.location_pin), findsNothing);
+
+    await tester.tapAt(center - const Offset(0, 50));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.location_pin), findsOneWidget);
   });
 
   testWidgets('a destination can be tapped on the map', (tester) async {

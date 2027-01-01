@@ -42,7 +42,10 @@ class _DestinationMapPageState extends State<DestinationMapPage> {
             child: AppMap(
               center: Istanbul.center,
               radiusInMeters: 7000,
-              onTap: (point) => setState(() => _chosen = point),
+              onTap: (point) {
+                // The edge of the map shows a bit of what is outside.
+                if (Istanbul.contains(point)) setState(() => _chosen = point);
+              },
               layers: [
                 if (chosen != null)
                   MarkerLayer(markers: [destinationMarker(context, chosen)]),
