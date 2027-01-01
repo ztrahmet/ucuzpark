@@ -1,16 +1,17 @@
 # UcuzPark
 
 An Android app that finds the cheapest İSPARK car park near your destination in
-Istanbul. Choose where you are going and how long you will stay, and it ranks
-the car parks nearby by estimated price, with distance and free spaces.
+Istanbul. Choose where you are going, when you arrive and how long you will
+stay, and it ranks the car parks nearby by estimated price.
 
 > This is an unofficial app. It is not made, approved or supported by İBB or
 > İSPARK. Prices are estimates.
 
 ## Features
 
-- Destination by name, on the map, or from your location
-- Results as a list or on a map, cheapest first
+- Destination by name, on the map, from your location, or a recent one
+- Results as a list or on a map, cheapest first, that follow every change of
+  arrival, stay and distance
 - Full tariff, free spaces, opening hours and directions
 - Last results available offline
 - English and Turkish, light and dark theme
