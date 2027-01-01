@@ -82,11 +82,17 @@ extension Format on AppLocalizations {
     };
   }
 
-  /// A warning if [option] is closed or closes too early, otherwise null.
+  /// A warning if [option] is not open for the whole stay, otherwise null.
   String? openingWarning(ParkingOption option) {
     final hours = option.carPark.workHours;
+    final isOnStreet = option.carPark.isOnStreet;
     return switch (option.openingStatus) {
+      OpeningStatus.closed when isOnStreet => resultsOnStreetOutsideHours(
+        hours,
+      ),
       OpeningStatus.closed => resultsClosed(hours),
+      OpeningStatus.closesDuringStay when isOnStreet =>
+        resultsOnStreetEndsEarly(hours),
       OpeningStatus.closesDuringStay => resultsClosesEarly(hours),
       OpeningStatus.open || null => null,
     };

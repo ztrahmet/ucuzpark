@@ -25,12 +25,13 @@ CarPark testCarPark({
   GeoPoint location = const GeoPoint(41, 29),
   String workHours = '24 Saat',
   int freeMinutes = 0,
+  CarParkType type = CarParkType.openAir,
 }) {
   return CarPark(
     id: id,
     name: 'Test Otoparkı $id',
     location: location,
-    type: CarParkType.openAir,
+    type: type,
     capacity: 100,
     workHours: workHours,
     freeMinutes: freeMinutes,
@@ -63,6 +64,7 @@ ParkingOption testOption({
   int freeMinutes = 0,
   String workHours = '24 Saat',
   OpeningStatus? openingStatus = OpeningStatus.open,
+  CarParkType type = CarParkType.openAir,
   DateTime? dataFrom,
 }) {
   return ParkingOption(
@@ -71,6 +73,7 @@ ParkingOption testOption({
         id: id,
         workHours: workHours,
         freeMinutes: freeMinutes,
+        type: type,
       ),
       listedAt: testTime,
       detail: hasDetail

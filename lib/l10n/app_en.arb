@@ -201,6 +201,20 @@
       "hours": { "type": "String", "example": "08:00-18:00" }
     }
   },
+  "resultsOnStreetOutsideHours": "Outside operating hours ({hours}). Check the sign.",
+  "@resultsOnStreetOutsideHours": {
+    "description": "On-street parking has no gate, so it is not closed. Nobody knows the price then.",
+    "placeholders": {
+      "hours": { "type": "String", "example": "08:00-18:00" }
+    }
+  },
+  "resultsOnStreetEndsEarly": "Operating hours end before your stay does ({hours})",
+  "@resultsOnStreetEndsEarly": {
+    "description": "On-street parking has no gate, so the car can stay.",
+    "placeholders": {
+      "hours": { "type": "String", "example": "08:00-18:00" }
+    }
+  },
   "resultsEmptyTitle": "No car park nearby",
   "@resultsEmptyTitle": {
     "description": "Title when there is no car park within the radius."

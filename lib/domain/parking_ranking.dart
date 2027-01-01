@@ -24,7 +24,7 @@ List<ParkingOption> rankParkingOptions(Iterable<ParkingOption> options) {
 }
 
 int _compare(ParkingOption a, ParkingOption b) {
-  if (a.isOpenForStay != b.isOpenForStay) return a.isOpenForStay ? -1 : 1;
+  if (a.fitsStay != b.fitsStay) return a.fitsStay ? -1 : 1;
 
   final byPrice = switch ((a.kurus, b.kurus)) {
     (final int a, final int b) => a.compareTo(b),

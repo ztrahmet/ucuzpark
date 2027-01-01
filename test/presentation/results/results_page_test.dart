@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
@@ -178,6 +179,33 @@ void main() {
       expect(find.text('Open 24 hours'), findsOneWidget);
       expect(find.text('Open until 23:00'), findsOneWidget);
       expect(find.text('Hafta içi'), findsOneWidget);
+    });
+
+    testWidgets('does not call on-street parking closed', (tester) async {
+      await openLoadedResults(tester, [
+        testOption(
+          kurus: null,
+          type: CarParkType.onStreet,
+          workHours: '08:00-18:00',
+          openingStatus: OpeningStatus.closed,
+        ),
+      ]);
+
+      expect(
+        find.text('Outside operating hours (08:00-18:00). Check the sign.'),
+        findsOneWidget,
+      );
+      expect(find.text('Price unknown'), findsOneWidget);
+
+      parking.options = [
+        testOption(
+          type: CarParkType.onStreet,
+          workHours: '08:00-18:00',
+          openingStatus: OpeningStatus.closesDuringStay,
+        ),
+      ];
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Operating hours end before'), findsOneWidget);
     });
 
     testWidgets('says when all car parks are full or closed', (tester) async {

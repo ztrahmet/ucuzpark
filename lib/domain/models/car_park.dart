@@ -28,6 +28,8 @@ class CarPark extends Equatable {
   /// How long parking is free, in minutes.
   final int freeMinutes;
 
+  bool get isOnStreet => type == CarParkType.onStreet;
+
   /// Null if [workHours] cannot be read.
   OpeningHours? get openingHours => OpeningHours.tryParse(workHours);
 

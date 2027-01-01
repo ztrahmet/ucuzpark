@@ -28,18 +28,23 @@ class ParkingOption extends Equatable {
     final arrival = search.visit.arrivalAt(now);
     final stay = search.visit.stay;
 
+    final openingStatus = carPark.openingHours?.statusFor(
+      arrival: arrival,
+      stay: stay,
+    );
+    // The tariff only counts during the operating hours.
+    final isUnattended =
+        carPark.isOnStreet && openingStatus == OpeningStatus.closed;
+
     return ParkingOption(
       known: known,
       areFreeSpacesOutdated: freeSpaces?.isOutdated(now: arrival) ?? false,
-      price: detail == null
+      price: detail == null || isUnattended
           ? null
           : parseTariff(detail.data.tariff)
                 .priceFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(search.destination.location),
-      openingStatus: carPark.openingHours?.statusFor(
-        arrival: arrival,
-        stay: stay,
-      ),
+      openingStatus: openingStatus,
       dataFrom: known.dataFrom(now: now),
     );
   }
@@ -73,11 +78,17 @@ class ParkingOption extends Equatable {
 
   bool get isFull => freeSpaces?.count == 0;
 
-  bool get isClosed => openingStatus == OpeningStatus.closed;
+  /// On-street parking has no gate. Outside its hours, only nobody is there.
+  bool get isClosed =>
+      openingStatus == OpeningStatus.closed && !carPark.isOnStreet;
 
-  /// Whether it is open until the user leaves. Unknown hours count as yes.
-  bool get isOpenForStay =>
-      openingStatus == null || openingStatus == OpeningStatus.open;
+  /// Whether the user can leave with the car at the end of the stay. Unknown
+  /// hours count as yes.
+  bool get fitsStay => switch (openingStatus) {
+    OpeningStatus.open || null => true,
+    OpeningStatus.closesDuringStay ||
+    OpeningStatus.closed => carPark.isOnStreet,
+  };
 
   /// Whether a driver can probably park here. Unknown values count as yes, and
   /// so does a car park that was full a while ago.

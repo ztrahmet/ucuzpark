@@ -130,6 +130,30 @@ void main() {
       expect(evaluate(freeSpaces: free(25)).kurus, isNull);
     });
 
+    group('on the street', () {
+      ParkingOption onStreet(String workHours) => evaluate(
+        carPark: testCarPark(workHours: workHours, type: CarParkType.onStreet),
+        detail: testDetail().detail,
+      );
+
+      test('is not closed outside its hours, but has no known price', () {
+        final option = onStreet('13:00-18:00');
+
+        expect(option.isClosed, isFalse);
+        expect(option.isAvailable, isTrue);
+        expect(option.fitsStay, isTrue);
+        expect(option.kurus, isNull);
+      });
+
+      test('lets the car stay when its hours end', () {
+        final option = onStreet('08:00-12:30');
+
+        expect(option.openingStatus, OpeningStatus.closesDuringStay);
+        expect(option.fitsStay, isTrue);
+        expect(option.kurus, 11000);
+      });
+    });
+
     test('is available when the opening hours cannot be read', () {
       final option = evaluate(
         carPark: testCarPark(workHours: 'Hafta içi'),

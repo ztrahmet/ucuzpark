@@ -43,6 +43,8 @@
   "resultsOpenUntil": "{time} saatine kadar açık",
   "resultsClosed": "Vardığınızda kapalı ({hours})",
   "resultsClosesEarly": "Kalış süreniz bitmeden kapanıyor ({hours})",
+  "resultsOnStreetOutsideHours": "Çalışma saatleri dışında ({hours}). Tabelaya bakın.",
+  "resultsOnStreetEndsEarly": "Çalışma saatleri kalış sürenizden önce bitiyor ({hours})",
   "resultsEmptyTitle": "Yakınlarda otopark yok",
   "resultsEmptyBody": "Gideceğiniz yerin {radius} çevresinde İSPARK otoparkı yok. Daha uzak bir mesafe deneyin.",
   "resultsChangeSearch": "Aramayı değiştir",
