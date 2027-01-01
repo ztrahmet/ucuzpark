@@ -75,6 +75,10 @@ class ParkingOption extends Equatable {
 
   bool get isClosed => openingStatus == OpeningStatus.closed;
 
+  /// Whether it is open until the user leaves. Unknown hours count as yes.
+  bool get isOpenForStay =>
+      openingStatus == null || openingStatus == OpeningStatus.open;
+
   /// Whether a driver can probably park here. Unknown values count as yes, and
   /// so does a car park that was full a while ago.
   bool get isAvailable => !isClosed && (!isFull || areFreeSpacesOutdated);

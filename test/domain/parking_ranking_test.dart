@@ -3,6 +3,7 @@ import 'package:ucuzpark/domain/models/city_parking.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/known_car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
 import '../helpers/car_parks.dart';
@@ -29,9 +30,15 @@ void main() {
   });
 
   group('rankParkingOptions', () {
-    ParkingOption option(int id, {required int? lira, double meters = 100}) {
+    ParkingOption option(
+      int id, {
+      required int? lira,
+      double meters = 100,
+      OpeningStatus? openingStatus = OpeningStatus.open,
+    }) {
       return testOption(
         id: id,
+        openingStatus: openingStatus,
         kurus: lira == null ? null : lira * 100,
         meters: meters,
       );
@@ -72,6 +79,19 @@ void main() {
           option(3, lira: 600, meters: 900),
         ]),
         [3, 2, 1],
+      );
+    });
+
+    test('puts car parks last that are not open for the whole stay', () {
+      expect(
+        rankedIds([
+          option(1, lira: 10, openingStatus: OpeningStatus.closesDuringStay),
+          option(2, lira: 5, openingStatus: OpeningStatus.closed),
+          option(3, lira: null),
+          option(4, lira: 600),
+          option(5, lira: 500, openingStatus: null),
+        ]),
+        [5, 4, 3, 2, 1],
       );
     });
 

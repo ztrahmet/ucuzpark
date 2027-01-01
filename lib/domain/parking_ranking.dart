@@ -17,12 +17,15 @@ List<ParkingOption> findParkingOptions(
   ]);
 }
 
-/// Sorts by price, then by distance. Unknown prices come last.
+/// Sorts by price, then by distance. Unknown prices come last, and after them
+/// the car parks that are not open for the whole stay.
 List<ParkingOption> rankParkingOptions(Iterable<ParkingOption> options) {
   return options.toList()..sort(_compare);
 }
 
 int _compare(ParkingOption a, ParkingOption b) {
+  if (a.isOpenForStay != b.isOpenForStay) return a.isOpenForStay ? -1 : 1;
+
   final byPrice = switch ((a.kurus, b.kurus)) {
     (final int a, final int b) => a.compareTo(b),
     (null, null) => 0,
