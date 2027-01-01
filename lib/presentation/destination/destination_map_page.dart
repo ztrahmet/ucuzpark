@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/app/app_routes.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
@@ -17,8 +18,6 @@ class DestinationMapPage extends StatefulWidget {
 }
 
 class _DestinationMapPageState extends State<DestinationMapPage> {
-  static const _istanbul = GeoPoint(41.0258, 28.9984);
-
   GeoPoint? _chosen;
 
   @override
@@ -40,7 +39,7 @@ class _DestinationMapPageState extends State<DestinationMapPage> {
           ),
           Expanded(
             child: AppMap(
-              center: _istanbul,
+              center: Istanbul.center,
               radiusInMeters: 7000,
               onTap: (point) => setState(() => _chosen = point),
               layers: [

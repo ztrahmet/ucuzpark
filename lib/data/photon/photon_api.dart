@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:ucuzpark/data/http/api_call.dart';
 import 'package:ucuzpark/data/photon/place_parser.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 
 /// Place search by Photon, which uses OpenStreetMap data.
@@ -10,8 +11,8 @@ class PhotonApi {
 
   static const _url = 'https://photon.komoot.io/api/';
 
-  /// West, south, east and north edge of Istanbul province.
-  static const _istanbul = '27.95,40.80,29.95,41.60';
+  static const _istanbul =
+      '${Istanbul.west},${Istanbul.south},${Istanbul.east},${Istanbul.north}';
 
   final Dio _dio;
 

@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
@@ -13,7 +14,8 @@ extension GeoPointOnMap on GeoPoint {
   LatLng get latLng => LatLng(latitude, longitude);
 }
 
-/// A map that first shows the area within [radiusInMeters] around [center].
+/// A map of Istanbul that first shows the area within [radiusInMeters] around
+/// [center]. It cannot be moved away from the city.
 class AppMap extends StatefulWidget {
   const AppMap({
     required this.center,
@@ -41,6 +43,11 @@ class _AppMapState extends State<AppMap> {
       .read<MapTiles>()
       .createProvider();
 
+  static final _istanbul = LatLngBounds(
+    const LatLng(Istanbul.south, Istanbul.west),
+    const LatLng(Istanbul.north, Istanbul.east),
+  );
+
   LatLngBounds get _startArea {
     final center = widget.center.latLng;
     return LatLngBounds.fromPoints([
@@ -58,6 +65,7 @@ class _AppMapState extends State<AppMap> {
       label: context.l10n.mapLabel,
       child: FlutterMap(
         options: MapOptions(
+          cameraConstraint: CameraConstraint.containCenter(bounds: _istanbul),
           initialCameraFit: CameraFit.bounds(
             bounds: _startArea,
             padding: const EdgeInsets.all(24),
@@ -76,6 +84,7 @@ class _AppMapState extends State<AppMap> {
           TileLayer(
             urlTemplate: MapTiles.urlTemplate,
             tileProvider: _tileProvider,
+            tileBounds: _istanbul,
             tileBuilder: isDark ? darkModeTileBuilder : null,
           ),
           ...widget.layers,

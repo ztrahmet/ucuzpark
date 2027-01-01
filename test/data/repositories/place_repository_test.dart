@@ -42,7 +42,7 @@ void main() {
       expect(request.host, 'photon.komoot.io');
       expect(request.queryParameters, {
         'q': 'Taksim',
-        'bbox': '27.95,40.80,29.95,41.60',
+        'bbox': '27.95,40.8,29.95,41.6',
         'limit': '15',
       });
     });

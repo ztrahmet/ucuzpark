@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
 
@@ -80,6 +82,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(taps.single.metersTo(center), lessThan(20));
+    });
+
+    testWidgets('does not leave Istanbul', (tester) async {
+      await showMap(tester);
+      final map = find.byType(AppMap);
+      final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
+      final controller = MapController.of(
+        tester.element(find.byType(TileLayer)),
+      )..move(const LatLng(39.93, 32.85), camera.minZoom!);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await tester.drag(map, const Offset(-300, -300));
+        await tester.pumpAndSettle();
+      }
+
+      final center = controller.camera.center;
+      expect(
+        Istanbul.contains(GeoPoint(center.latitude, center.longitude)),
+        isTrue,
+      );
+      final bounds = tester
+          .widget<TileLayer>(find.byType(TileLayer))
+          .tileBounds;
+      expect(bounds?.contains(const LatLng(39.93, 32.85)), isFalse);
+      expect(bounds?.contains(center), isTrue);
     });
 
     testWidgets('darkens the map in the dark theme', (tester) async {
