@@ -15,8 +15,8 @@ void main() {
     return arb.keys.where((key) => !key.startsWith('@')).toSet();
   }
 
-  test('Turkish is the fallback language', () {
-    expect(languages.first, 'tr');
+  test('English is the fallback language', () {
+    expect(languages.first, 'en');
   });
 
   for (final language in languages.where((code) => code != 'en')) {

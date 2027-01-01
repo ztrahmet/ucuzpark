@@ -23,10 +23,10 @@ void main() {
       expect(find.text("İstanbul'un en ucuz otoparkları"), findsOneWidget);
     });
 
-    testWidgets('falls back to Turkish for other languages', (tester) async {
+    testWidgets('falls back to English for other languages', (tester) async {
       await tester.startApp(language: 'de');
 
-      expect(find.text("İstanbul'un en ucuz otoparkları"), findsOneWidget);
+      expect(find.text('Cheapest parking in Istanbul'), findsOneWidget);
     });
 
     for (final address in [
