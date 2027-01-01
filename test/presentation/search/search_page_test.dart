@@ -95,6 +95,25 @@ void main() {
       expect(credit.bottom, lessThanOrEqualTo(screen.bottom - 48));
     });
 
+    testWidgets('keeps the stay and the radius', (tester) async {
+      when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+      await tester.startApp(placeRepository: places);
+      await tester.drag(find.byType(Slider), const Offset(800, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('500 m'));
+      await tester.pumpAndSettle();
+
+      await searchFor(tester, 'Moda');
+      await tester.tap(find.text('Caferağa, Kadıköy'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('24 hours'), findsOneWidget);
+      final radius = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+      expect(radius.selected, {500});
+    });
+
     testWidgets('says when nothing was found', (tester) async {
       when(() => places.search('Moda')).thenAnswer((_) async => []);
       await tester.startApp(placeRepository: places);
@@ -293,6 +312,8 @@ void main() {
 
   testWidgets('a destination can be tapped on the map', (tester) async {
     await tester.startApp();
+    await tester.drag(find.byType(Slider), const Offset(800, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Choose a destination'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose on the map'));
@@ -308,6 +329,7 @@ void main() {
 
     expect(find.byType(DestinationPage), findsNothing);
     expect(find.text('Place chosen on the map'), findsOneWidget);
+    expect(find.text('24 hours'), findsOneWidget);
   });
 
   testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {

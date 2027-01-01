@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ucuzpark/app/app_info.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/data/map/map_tiles.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/about/app_info.dart';
 import 'package:ucuzpark/presentation/widgets/section.dart';
 
 /// Credits, licences and privacy.

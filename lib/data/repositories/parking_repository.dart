@@ -68,7 +68,10 @@ class ParkingRepository {
     }
 
     final outdated = _city
-        .near(search.destination.location, radiusInMeters: search.radius.meters)
+        .near(
+          search.destination.location,
+          radiusInMeters: search.radiusInMeters,
+        )
         .where((known) => known.needsDetail(now: _now()))
         .map((known) => known.carPark.id);
 

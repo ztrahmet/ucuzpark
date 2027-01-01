@@ -28,7 +28,7 @@ class _ResultsMapState extends State<ResultsMap> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final destination = widget.search.destination.location;
-    final radius = widget.search.radius.meters;
+    final radius = widget.search.radiusInMeters;
     final selected = widget.options
         .where((option) => option.carPark.id == _selectedId)
         .firstOrNull;

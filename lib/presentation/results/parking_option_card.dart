@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/app_routes.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/widgets/warning_text.dart';
 
@@ -26,8 +25,10 @@ class ParkingOptionCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () =>
-            context.push(AppRoutes.carParkFor(option.carPark.id, search)),
+        onTap: () => context.goTo(
+          AppRoutes.carPark(option.carPark.id),
+          SearchChoices.of(search),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

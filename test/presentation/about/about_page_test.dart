@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:ucuzpark/app/app_info.dart';
 import 'package:ucuzpark/presentation/about/about_page.dart';
+import 'package:ucuzpark/presentation/about/app_info.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/mocks.dart';

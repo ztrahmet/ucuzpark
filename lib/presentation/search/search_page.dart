@@ -1,72 +1,56 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/app_routes.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/widgets/return_listener.dart';
 import 'package:ucuzpark/presentation/widgets/section.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({this.destination, super.key});
+  const SearchPage({this.choices = const SearchChoices(), super.key});
 
-  /// Null until the user has chosen one.
-  final Destination? destination;
+  final SearchChoices choices;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> with RestorationMixin {
-  final RestorableInt _stayInMinutes = RestorableInt(
-    const Duration(hours: 2).inMinutes,
-  );
-  final RestorableEnum<SearchRadius> _radius = RestorableEnum(
-    SearchRadius.km1,
-    values: SearchRadius.values,
-  );
+class _SearchPageState extends State<SearchPage> {
+  /// Newer than those of the widget until the next frame, so that two quick
+  /// changes do not undo each other.
+  late SearchChoices _choices = widget.choices;
 
-  Duration get _stay => Duration(minutes: _stayInMinutes.value);
+  @override
+  void didUpdateWidget(SearchPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _choices = widget.choices;
+  }
 
   /// Forgets the location of the phone after a while, because the phone has
   /// probably moved.
-  Destination? get _destination => switch (widget.destination) {
+  Destination? get _destination => switch (_choices.destination) {
     CurrentLocation(:final isOutdated) when isOutdated(now: DateTime.now()) =>
       null,
     final destination => destination,
   };
 
-  @override
-  String get restorationId => 'search';
+  void _goTo(String path) => context.goTo(path, _choices);
 
-  @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
-    registerForRestoration(_stayInMinutes, 'stay');
-    registerForRestoration(_radius, 'radius');
-  }
-
-  @override
-  void dispose() {
-    _stayInMinutes.dispose();
-    _radius.dispose();
-    super.dispose();
+  void _change({Duration? stay, int? radiusInMeters}) {
+    _choices = _choices.copyWith(
+      visit: _choices.visit.copyWith(stay: stay),
+      radiusInMeters: radiusInMeters,
+    );
+    _goTo(AppRoutes.search);
   }
 
   void _showResults() {
-    final destination = _destination;
     // The location was still recent when the button was built.
-    if (destination == null) return setState(() {});
+    if (_destination == null) return setState(() {});
 
-    final search = ParkingSearch(
-      destination: destination,
-      visit: Visit(stay: _stay),
-      radius: _radius.value,
-    );
-    unawaited(context.push(AppRoutes.resultsFor(search)));
+    _goTo(AppRoutes.results);
   }
 
   @override
@@ -82,7 +66,7 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
           title: Text(l10n.appTitle),
           actions: [
             IconButton(
-              onPressed: () => context.push(AppRoutes.about),
+              onPressed: () => _goTo(AppRoutes.about),
               tooltip: l10n.aboutTitle,
               icon: const Icon(Icons.info_outline),
             ),
@@ -107,29 +91,27 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
               _Label(l10n.searchDestinationLabel),
               _DestinationField(
                 destination: destination,
-                onTap: () => context.push(AppRoutes.destination),
+                onTap: () => _goTo(AppRoutes.destination),
               ),
               const SizedBox(height: 24),
               _Label(l10n.searchStayLabel),
               _StaySlider(
-                stay: _stay,
-                onChanged: (stay) {
-                  setState(() => _stayInMinutes.value = stay.inMinutes);
-                },
+                stay: _choices.visit.stay,
+                onChanged: (stay) => _change(stay: stay),
               ),
               const SizedBox(height: 24),
               _Label(l10n.searchRadiusLabel),
               SegmentedButton(
                 segments: [
-                  for (final radius in SearchRadius.values)
+                  for (final radius in ParkingSearch.radii)
                     ButtonSegment(
                       value: radius,
-                      label: Text(l10n.distance(radius.meters)),
+                      label: Text(l10n.distance(radius)),
                     ),
                 ],
-                selected: {_radius.value},
+                selected: {_choices.radiusInMeters},
                 onSelectionChanged: (selection) {
-                  setState(() => _radius.value = selection.single);
+                  _change(radiusInMeters: selection.single);
                 },
               ),
             ],

@@ -56,7 +56,9 @@ class _ResultsPageState extends State<ResultsPage> {
             ),
             body: switch (state) {
               ResultsLoading() => const LoadingView(),
-              ResultsLoaded(options: []) => _NothingNearby(search.radius),
+              ResultsLoaded(options: []) => _NothingNearby(
+                search.radiusInMeters,
+              ),
               ResultsLoaded() when _showMap => _OptionMap(search, state),
               ResultsLoaded() => _OptionList(search, state),
               ResultsFailed(:final error) => ErrorView(
@@ -74,9 +76,9 @@ class _ResultsPageState extends State<ResultsPage> {
 }
 
 class _NothingNearby extends StatelessWidget {
-  const _NothingNearby(this.radius);
+  const _NothingNearby(this.radiusInMeters);
 
-  final SearchRadius radius;
+  final int radiusInMeters;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +87,7 @@ class _NothingNearby extends StatelessWidget {
     return MessageView(
       icon: Icons.local_parking,
       title: l10n.resultsEmptyTitle,
-      body: l10n.resultsEmptyBody(l10n.distance(radius.meters)),
+      body: l10n.resultsEmptyBody(l10n.distance(radiusInMeters)),
       action: FilledButton(
         onPressed: context.pop,
         child: Text(l10n.resultsChangeSearch),

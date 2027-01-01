@@ -32,7 +32,7 @@ void main() {
       location: GeoPoint(41, 29),
     ),
     visit: Visit(stay: Duration(hours: 2)),
-    radius: SearchRadius.km1,
+    radiusInMeters: 1000,
   );
 
   setUp(() => parking = FakeParkingRepository());
@@ -366,7 +366,7 @@ void main() {
         expect(find.text('?'), findsOneWidget);
         expect(find.text('₺90'), findsNothing);
         final map = tester.widget<AppMap>(find.byType(AppMap));
-        expect(map.radiusInMeters, search.radius.meters);
+        expect(map.radiusInMeters, search.radiusInMeters);
         final markers = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
         expect(
           markers.markers.last.key,

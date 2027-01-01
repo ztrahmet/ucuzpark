@@ -23,7 +23,7 @@ void main() {
   const search = ParkingSearch(
     destination: moda,
     visit: Visit(stay: Duration(hours: 24)),
-    radius: SearchRadius.km2,
+    radiusInMeters: 2000,
   );
 
   late MockPlaceRepository places;
@@ -62,10 +62,10 @@ void main() {
   void expectFilledInSearch(WidgetTester tester) {
     expect(find.text('Moda'), findsOneWidget);
     expect(find.text('24 hours'), findsOneWidget);
-    final radius = tester.widget<SegmentedButton<SearchRadius>>(
-      find.byType(SegmentedButton<SearchRadius>),
+    final radius = tester.widget<SegmentedButton<int>>(
+      find.byType(SegmentedButton<int>),
     );
-    expect(radius.selected, {SearchRadius.km2});
+    expect(radius.selected, {2000});
   }
 
   testWidgets('restores what was chosen on the search page', (tester) async {

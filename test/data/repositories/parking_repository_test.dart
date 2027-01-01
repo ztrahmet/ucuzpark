@@ -29,7 +29,7 @@ void main() {
   const search = ParkingSearch(
     destination: Place(name: 'Moda', area: '', location: GeoPoint(41, 29)),
     visit: Visit(stay: Duration(hours: 1)),
-    radius: SearchRadius.km1,
+    radiusInMeters: 1000,
   );
   final near = testCarPark(id: 1, location: const GeoPoint(41.001, 29));
   final nearer = testCarPark(id: 2);
@@ -291,7 +291,7 @@ void main() {
       final elsewhere = ParkingSearch(
         destination: MapPoint(far.location),
         visit: search.visit,
-        radius: search.radius,
+        radiusInMeters: search.radiusInMeters,
       );
       expect(pricesOf(await known(elsewhere)), [(3, null)]);
     });
@@ -345,7 +345,7 @@ void main() {
       final elsewhere = ParkingSearch(
         destination: MapPoint(far.location),
         visit: search.visit,
-        radius: search.radius,
+        radiusInMeters: search.radiusInMeters,
       );
 
       expect(pricesOf(await loadOffline(elsewhere)), [(3, null)]);

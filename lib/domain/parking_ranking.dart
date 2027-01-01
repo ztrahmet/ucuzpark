@@ -10,7 +10,7 @@ List<ParkingOption> findParkingOptions(
 }) {
   final near = city.near(
     search.destination.location,
-    radiusInMeters: search.radius.meters,
+    radiusInMeters: search.radiusInMeters,
   );
   return rankParkingOptions([
     for (final known in near) ParkingOption.evaluate(known, search, now: now),

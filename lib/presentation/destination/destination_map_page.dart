@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/app_routes.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
 import 'package:ucuzpark/presentation/map/destination_marker.dart';
 
 /// Lets the user tap a [Destination] for the search page on the map.
 class DestinationMapPage extends StatefulWidget {
-  const DestinationMapPage({super.key});
+  const DestinationMapPage({this.choices = const SearchChoices(), super.key});
+
+  final SearchChoices choices;
 
   @override
   State<DestinationMapPage> createState() => _DestinationMapPageState();
@@ -55,7 +56,10 @@ class _DestinationMapPageState extends State<DestinationMapPage> {
         child: FilledButton(
           onPressed: chosen == null
               ? null
-              : () => context.go(AppRoutes.searchFor(MapPoint(chosen))),
+              : () => context.goTo(
+                  AppRoutes.search,
+                  widget.choices.copyWith(destination: MapPoint(chosen)),
+                ),
           child: Text(l10n.destinationMapConfirm),
         ),
       ),

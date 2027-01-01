@@ -33,7 +33,7 @@ void main() {
       ParkingSearch(
         destination: const MapPoint(GeoPoint(41.01, 29)),
         visit: Visit(stay: const Duration(hours: 1), arrival: arrival),
-        radius: SearchRadius.km2,
+        radiusInMeters: 2000,
       ),
       now: testTime,
     );

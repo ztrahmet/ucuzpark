@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/data/location/location_service.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
 
-/// Chooses the position of the phone as the destination.
+/// Finds the position of the phone.
 class CurrentLocationTile extends StatelessWidget {
-  const CurrentLocationTile({super.key});
+  const CurrentLocationTile({required this.onFound, super.key});
+
+  final ValueChanged<CurrentLocation> onFound;
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CurrentLocationCubit, CurrentLocationState>(
       listener: (context, state) => switch (state) {
-        CurrentLocationFound(:final location) => context.go(
-          AppRoutes.searchFor(location),
-        ),
+        CurrentLocationFound(:final location) => onFound(location),
         CurrentLocationFailed(:final problem) => _explain(context, problem),
         CurrentLocationIdle() || CurrentLocationLoading() => null,
       },

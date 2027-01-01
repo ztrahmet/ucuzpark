@@ -40,6 +40,10 @@ class Visit extends Equatable {
     return arrival == null || arrival.isBefore(now) ? now : arrival;
   }
 
+  Visit copyWith({Duration? stay}) {
+    return Visit(stay: stay ?? this.stay, arrival: arrival);
+  }
+
   @override
   List<Object?> get props => [arrival, stay];
 }

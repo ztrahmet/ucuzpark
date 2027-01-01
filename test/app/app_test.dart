@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ucuzpark/presentation/about/about_page.dart';
+import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
+import 'package:ucuzpark/presentation/results/results_page.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
 import '../helpers/app_robot.dart';
+import '../helpers/car_parks.dart';
+import '../helpers/fake_parking_repository.dart';
 
 void main() {
   group('UcuzParkApp', () {
@@ -41,11 +44,53 @@ void main() {
       });
     }
 
-    testWidgets('starts on the page of a valid address', (tester) async {
-      tester.platformDispatcher.defaultRouteNameTestValue = '/about';
+    testWidgets('starts on the page of a valid address, with the pages below '
+        'it', (tester) async {
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/results/7?lat=41&lng=29&stay=60&radius=500';
+      final parking = FakeParkingRepository(options: [testOption()]);
+      await tester.startApp(parkingRepository: parking);
+      expect(find.byType(CarParkPage), findsOneWidget);
+      expect(parking.searches.single.visit.stay, const Duration(hours: 1));
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultsPage), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.text('Place chosen on the map'), findsOneWidget);
+      expect(find.text('1 hour'), findsOneWidget);
+    });
+
+    testWidgets('keeps the other choices when the destination is not valid', (
+      tester,
+    ) async {
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/results?lat=0&lng=0&stay=60&radius=500';
       await tester.startApp();
 
-      expect(find.byType(AboutPage), findsOneWidget);
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.text('1 hour'), findsOneWidget);
+    });
+
+    testWidgets('opens a page only once when it is tapped twice', (
+      tester,
+    ) async {
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/?lat=41&lng=29&stay=60&radius=500';
+      final parking = FakeParkingRepository(options: [testOption()]);
+      await tester.startApp(parkingRepository: parking);
+
+      await tester.tap(find.text('Find parking'));
+      await tester.tap(find.text('Find parking'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultsPage), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsOneWidget);
     });
 
     for (final brightness in Brightness.values) {
