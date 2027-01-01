@@ -8,6 +8,7 @@ import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
+import 'package:ucuzpark/domain/tariff/tariff.dart';
 
 /// 12:00 in Istanbul.
 final testTime = DateTime.utc(2026, 6, 15, 9);
@@ -70,7 +71,7 @@ ParkingOption testOption({
       freeMinutes: freeMinutes,
     ),
     detail: hasDetail ? testCarParkDetail(carParkId: id) : null,
-    kurus: kurus,
+    price: kurus == null ? null : PriceStep(maxMinutes: 240, kurus: kurus),
     meters: meters,
     freeSpaces: _measured(freeSpaces),
     areFreeSpacesOutdated: areFreeSpacesOutdated,

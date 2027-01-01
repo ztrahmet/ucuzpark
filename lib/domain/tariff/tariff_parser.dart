@@ -4,28 +4,29 @@ import 'package:ucuzpark/domain/tariff/tariff.dart';
 /// "0-1 Saat : 110,00;1-2 Saat : 140,00;Tam Gün : 370,00".
 ///
 /// Entries for other vehicles, for events, and entries that cannot be read are
-/// left out. A tariff without any car price has [Tariff.hasPrices] false.
+/// left out.
 Tariff parseTariff(String text) {
   final steps = <PriceStep>[];
-  int? fullDayKurus;
 
   for (final entry in splitTariff(text)) {
     final label = _label.firstMatch(entry.label);
     final kurus = _parseKurus(entry.price);
     if (label == null || kurus == null) continue;
 
-    final end = label.namedGroup('end');
-    if (end == null) {
-      fullDayKurus ??= kurus;
-    } else {
-      final isHours = label.namedGroup('unit')!.toLowerCase() == 'saat';
-      final maxMinutes = int.parse(end) * (isHours ? 60 : 1);
-      steps.add(PriceStep(maxMinutes: maxMinutes, kurus: kurus));
-    }
+    steps.add(PriceStep(maxMinutes: _maxMinutes(label), kurus: kurus));
   }
 
   steps.sort((a, b) => a.maxMinutes.compareTo(b.maxMinutes));
-  return Tariff(steps: steps, fullDayKurus: fullDayKurus);
+  return Tariff(steps);
+}
+
+/// The end of the range, which is 24 hours for "Tam Gün".
+int _maxMinutes(RegExpMatch label) {
+  final end = label.namedGroup('end');
+  if (end == null) return Duration.minutesPerDay;
+
+  final isHours = label.namedGroup('unit')!.toLowerCase() == 'saat';
+  return int.parse(end) * (isHours ? Duration.minutesPerHour : 1);
 }
 
 /// Splits a tariff into its labels and prices without changing them, for all

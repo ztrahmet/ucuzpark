@@ -13,13 +13,11 @@ void main() {
 
   /// Builds a tariff from hours and lira, which are easier to read.
   Tariff tariff(Map<int, int> liraByMaxHours, {int? fullDay}) {
-    return Tariff(
-      steps: [
-        for (final MapEntry(key: hours, value: lira) in liraByMaxHours.entries)
-          PriceStep(maxMinutes: hours * 60, kurus: lira * 100),
-      ],
-      fullDayKurus: fullDay == null ? null : fullDay * 100,
-    );
+    return Tariff([
+      for (final MapEntry(key: hours, value: lira) in liraByMaxHours.entries)
+        PriceStep(maxMinutes: hours * 60, kurus: lira * 100),
+      if (fullDay != null) PriceStep(maxMinutes: 24 * 60, kurus: fullDay * 100),
+    ]);
   }
 
   group('parseTariff reads the real tariff', () {
@@ -78,7 +76,7 @@ void main() {
 
     for (final (id, vehicles) in [(1912, 'buses'), (2216, 'trucks and vans')]) {
       test('that is only for $vehicles', () {
-        expect(realTariff(id).hasPrices, isFalse);
+        expect(realTariff(id).steps, isEmpty);
       });
     }
   });
@@ -98,9 +96,9 @@ void main() {
     });
 
     test('reads kuruş and thousands', () {
-      expect(parseTariff('Tam Gün : 99,95').fullDayKurus, 9995);
-      expect(parseTariff('Tam Gün : 1.250,50').fullDayKurus, 125050);
-      expect(parseTariff('Tam Gün : 1250,00').fullDayKurus, 125000);
+      expect(parseTariff('Tam Gün : 99,95').steps.single.kurus, 9995);
+      expect(parseTariff('Tam Gün : 1.250,50').steps.single.kurus, 125050);
+      expect(parseTariff('Tam Gün : 1250,00').steps.single.kurus, 125000);
     });
 
     test('ignores spacing, letter case and empty entries', () {
@@ -133,7 +131,7 @@ void main() {
 
     for (final text in ['', 'Ücretsiz', 'Tam Gün : ', 'Tam Gün : 0,00']) {
       test('finds no price in "$text"', () {
-        expect(parseTariff(text).hasPrices, isFalse);
+        expect(parseTariff(text).steps, isEmpty);
       });
     }
 

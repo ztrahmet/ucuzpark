@@ -11,11 +11,11 @@ void main() {
     final parsed = parseTariff(tariff);
     final prices = {
       for (final minutes in liraByMinutes.keys)
-        minutes: switch (parsed.kurusFor(
+        minutes: switch (parsed.priceFor(
           Duration(minutes: minutes),
           freeMinutes: freeMinutes,
         )) {
-          final kurus? => kurus / 100,
+          final price? => price.kurus / 100,
           null => null,
         },
     };
@@ -23,7 +23,7 @@ void main() {
     expect(prices, liraByMinutes);
   }
 
-  group('Tariff.kurusFor', () {
+  group('Tariff.priceFor', () {
     test('uses the total price of the range that contains the stay', () {
       expectPrices(
         [
@@ -75,6 +75,20 @@ void main() {
         freeMinutes: 60,
         liraByMinutes: {60: 0, 61: 140},
       );
+    });
+
+    test('says up to which stay the price is the same', () {
+      final tariff = parseTariff(
+        '0-1 Saat : 90,00;1-2 Saat : 90,00;2-4 Saat : 120,00;Tam Gün : 200,00',
+      );
+      int? maxMinutes(int minutes) => tariff
+          .priceFor(Duration(minutes: minutes), freeMinutes: 15)
+          ?.maxMinutes;
+
+      expect(maxMinutes(15), 15);
+      expect(maxMinutes(16), 2 * 60);
+      expect(maxMinutes(3 * 60), 4 * 60);
+      expect(maxMinutes(5 * 60), 24 * 60);
     });
 
     test('is unknown when only other vehicles have prices', () {

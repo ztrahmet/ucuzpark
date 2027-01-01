@@ -4,6 +4,7 @@ import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
+import 'package:ucuzpark/domain/tariff/tariff.dart';
 import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
 
 /// A car park, judged for one search.
@@ -13,7 +14,7 @@ class ParkingOption extends Equatable {
     required this.detail,
     required this.freeSpaces,
     required this.areFreeSpacesOutdated,
-    required this.kurus,
+    required this.price,
     required this.meters,
     required this.openingStatus,
     required this.dataFrom,
@@ -35,10 +36,10 @@ class ParkingOption extends Equatable {
       detail: detail,
       freeSpaces: freeSpaces,
       areFreeSpacesOutdated: freeSpaces?.isOutdated(now: arrival) ?? false,
-      kurus: detail == null
+      price: detail == null
           ? null
           : parseTariff(detail.tariff)
-                .kurusFor(stay, freeMinutes: carPark.freeMinutes),
+                .priceFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(search.destination.location),
       openingStatus: OpeningHours.tryParse(carPark.workHours)
           ?.statusFor(arrival: arrival, stay: stay),
@@ -57,8 +58,8 @@ class ParkingOption extends Equatable {
   /// Whether [freeSpaces] may be wrong on arrival.
   final bool areFreeSpacesOutdated;
 
-  /// The estimated total price in kuruş, or null if it is unknown.
-  final int? kurus;
+  /// The estimated total price, or null if it is unknown.
+  final PriceStep? price;
 
   /// Straight-line distance to the destination.
   final double meters;
@@ -68,6 +69,8 @@ class ParkingOption extends Equatable {
 
   /// When the data was loaded. If some of it is out of date, the time of that.
   final DateTime dataFrom;
+
+  int? get kurus => price?.kurus;
 
   bool get isFull => freeSpaces?.count == 0;
 
@@ -83,7 +86,7 @@ class ParkingOption extends Equatable {
     detail,
     freeSpaces,
     areFreeSpacesOutdated,
-    kurus,
+    price,
     meters,
     openingStatus,
     dataFrom,
