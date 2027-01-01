@@ -1,116 +1,160 @@
 import 'dart:async';
 
-import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 
 import '../../helpers/car_parks.dart';
-import '../../helpers/mocks.dart';
+import '../../helpers/fake_parking_repository.dart';
 import '../../helpers/run_with_errors.dart';
 
 void main() {
-  late MockParkingRepository repository;
+  late FakeParkingRepository repository;
+  late ResultsBloc bloc;
+  late List<ResultsState> states;
 
   final options = [testOption(id: 1), testOption(id: 2)];
+  final latest = [testOption(id: 1, freeSpaces: 5)];
+  final incomplete = [testOption(id: 1), testOption(id: 2, hasDetail: false)];
+  final onlyNew = [testOption(id: 2, hasDetail: false)];
   const noConnection = NoConnectionException();
 
-  setUp(() => repository = MockParkingRepository());
+  setUp(() {
+    repository = FakeParkingRepository();
+    bloc = ResultsBloc(repository, testSearch);
+    addTearDown(bloc.close);
+    states = [];
+    bloc.stream.listen(states.add);
+  });
 
-  ResultsBloc build() => ResultsBloc(repository, testSearch);
+  /// Asks for the latest data and waits until nothing happens any more.
+  Future<void> request({bool refresh = false}) async {
+    bloc.add(ResultsRequested(refresh: refresh));
+    await pumpEventQueue();
+  }
 
-  When<Stream<List<ParkingOption>>> whenRequested({bool refresh = false}) {
-    return when(() => repository.findParking(testSearch, refresh: refresh));
+  /// Loading ends with [result] and [error] when the completer completes.
+  Completer<void> loadSlowly({
+    List<ParkingOption>? result,
+    ApiException? error,
+  }) {
+    final done = Completer<void>();
+    repository.onLoad = ({required refresh}) async {
+      await done.future;
+      if (result != null) repository.options = result;
+      if (error != null) throw error;
+    };
+    return done;
+  }
+
+  Future<void> finish(Completer<void> loading) async {
+    loading.complete();
+    await pumpEventQueue();
   }
 
   group('ResultsBloc', () {
-    blocTest<ResultsBloc, ResultsState>(
-      'loads the car parks for its search',
-      setUp: () => whenRequested().thenAnswer((_) => Stream.value(options)),
-      build: build,
-      act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [
-        ResultsLoaded(options, isRefreshing: true),
-        ResultsLoaded(options),
-      ],
-    );
+    test('loads the car parks for its search', () async {
+      final loading = loadSlowly(result: options);
+      await request();
+      expect(bloc.state, const ResultsLoading());
 
-    final latest = [testOption(id: 1, freeSpaces: 5)];
-    blocTest<ResultsBloc, ResultsState>(
-      'shows saved data until the latest is there',
-      setUp: () {
-        whenRequested().thenAnswer(
-          (_) => Stream.fromIterable([options, latest]),
-        );
-      },
-      build: build,
-      act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [
-        ResultsLoaded(options, isRefreshing: true),
-        ResultsLoaded(latest, isRefreshing: true),
-        ResultsLoaded(latest),
-      ],
-    );
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(options));
+      expect(repository.searches, {testSearch});
+      expect(repository.loads, [false]);
+    });
 
-    blocTest<ResultsBloc, ResultsState>(
-      'keeps saved data when the latest cannot be loaded',
-      setUp: () {
-        whenRequested().thenAnswer((_) => savedOnly(options, noConnection));
-      },
-      build: build,
-      act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [
-        ResultsLoaded(options, isRefreshing: true),
-        ResultsLoaded(options, error: noConnection),
-      ],
-    );
+    test('shows known data until the latest is there', () async {
+      repository.options = options;
+      final loading = loadSlowly(result: latest);
+      await request();
+      expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
+
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(latest));
+    });
+
+    test('keeps known data when the latest cannot be loaded', () async {
+      repository.options = options;
+      await finish(loadSlowly(error: noConnection));
+      await request();
+
+      expect(bloc.state, ResultsLoaded(options, error: noConnection));
+    });
+
+    test('waits for all prices while it is loading', () async {
+      repository.options = incomplete;
+      final loading = loadSlowly();
+      await request();
+      expect(bloc.state, const ResultsLoading());
+
+      repository.options = options;
+      expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
+      await finish(loading);
+    });
+
+    test('shows what there is when some prices cannot be loaded', () async {
+      repository.options = incomplete;
+      await finish(loadSlowly(error: noConnection));
+      await request();
+
+      expect(bloc.state, ResultsLoaded(incomplete, error: noConnection));
+    });
+
+    test('fails when no price can be loaded', () async {
+      repository.options = onlyNew;
+      await finish(loadSlowly(error: noConnection));
+      await request();
+
+      expect(bloc.state, const ResultsFailed(noConnection));
+    });
+
+    test('knows that nothing is near also without a connection', () async {
+      repository.options = [];
+      await finish(loadSlowly(error: noConnection));
+      await request();
+
+      expect(bloc.state, const ResultsLoaded([], error: noConnection));
+    });
 
     for (final error in const [
       noConnection,
       ServerErrorException(503),
       UnexpectedResponseException(),
     ]) {
-      blocTest<ResultsBloc, ResultsState>(
-        'reports ${error.runtimeType}',
-        setUp: () => whenRequested().thenAnswer((_) => Stream.error(error)),
-        build: build,
-        act: (bloc) => bloc.add(const ResultsRequested()),
-        expect: () => [ResultsFailed(error)],
-      );
+      test('reports ${error.runtimeType}', () async {
+        await finish(loadSlowly(error: error));
+        await request();
+
+        expect(bloc.state, ResultsFailed(error));
+      });
     }
 
-    // Not a blocTest, because that skips "expect" after an uncaught error.
-    test('does not load forever after a mistake in the app', () async {
-      whenRequested().thenAnswer((_) => Stream.error(StateError('Mistake')));
+    test('can try again after an error', () async {
+      await finish(loadSlowly(error: noConnection));
+      await request();
+      states.clear();
+      await finish(loadSlowly(result: options));
+      await request();
 
-      final (states, errors) = await runWithErrors(() async {
-        final bloc = build();
-        final states = <ResultsState>[];
-        bloc.stream.listen(states.add);
-        bloc.add(const ResultsRequested());
-        await pumpEventQueue();
-        return states;
-      });
-
-      expect(states, const [ResultsFailed(UnexpectedResponseException())]);
-      expect(errors, [isA<StateError>()]);
+      expect(states.first, const ResultsLoading());
+      expect(bloc.state, ResultsLoaded(options));
     });
 
-    blocTest<ResultsBloc, ResultsState>(
-      'can try again after an error',
-      setUp: () => whenRequested().thenAnswer((_) => Stream.value(options)),
-      build: build,
-      seed: () => const ResultsFailed(noConnection),
-      act: (bloc) => bloc.add(const ResultsRequested()),
-      expect: () => [
-        const ResultsLoading(),
-        ResultsLoaded(options, isRefreshing: true),
-        ResultsLoaded(options),
-      ],
-    );
+    test('does not load forever after a mistake in the app', () async {
+      final (state, errors) = await runWithErrors(() async {
+        repository.onLoad = ({required refresh}) => throw StateError('Mistake');
+        final bloc = ResultsBloc(repository, testSearch)
+          ..add(const ResultsRequested());
+        await pumpEventQueue();
+        return bloc.state;
+      });
+
+      expect(state, const ResultsFailed(UnexpectedResponseException()));
+      expect(errors, [isA<StateError>()]);
+    });
   });
 
   group('ResultsBloc with loaded results', () {
@@ -126,115 +170,124 @@ void main() {
       expect(ResultsLoaded(all, showUnavailable: true).visibleOptions, all);
     });
 
-    blocTest<ResultsBloc, ResultsState>(
-      'shows and hides full and closed car parks',
-      build: build,
-      seed: () => ResultsLoaded(all, error: noConnection),
-      act: (bloc) => bloc
-        ..add(const ResultsUnavailableToggled(show: true))
-        ..add(const ResultsUnavailableToggled(show: false)),
-      expect: () => [
-        ResultsLoaded(all, showUnavailable: true, error: noConnection),
-        ResultsLoaded(all, error: noConnection),
-      ],
-    );
+    test('shows and hides full and closed car parks', () async {
+      repository.options = all;
+      await request();
 
-    blocTest<ResultsBloc, ResultsState>(
-      'keeps the old results visible while it refreshes',
-      setUp: () {
-        whenRequested(refresh: true).thenAnswer((_) => Stream.value(options));
-      },
-      build: build,
-      seed: () => ResultsLoaded(all, showUnavailable: true),
-      act: (bloc) => bloc.add(const ResultsRequested(refresh: true)),
-      expect: () => [
-        ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true),
-      ],
-    );
-
-    blocTest<ResultsBloc, ResultsState>(
-      'keeps the old results when a refresh fails again',
-      setUp: () {
-        whenRequested(refresh: true)
-            .thenAnswer((_) => Stream.error(noConnection));
-      },
-      build: build,
-      seed: () => ResultsLoaded(all, error: noConnection),
-      act: (bloc) => bloc.add(const ResultsRequested(refresh: true)),
-      expect: () => [
-        ResultsLoaded(all, isRefreshing: true, error: noConnection),
-        ResultsLoaded(all, error: noConnection),
-      ],
-    );
-
-    final answer = StreamController<List<ParkingOption>>();
-    blocTest<ResultsBloc, ResultsState>(
-      'keeps the switch as the user set it during a refresh',
-      setUp: () {
-        whenRequested(refresh: true).thenAnswer((_) => answer.stream);
-      },
-      build: build,
-      seed: () => ResultsLoaded(all),
-      act: (bloc) async {
-        bloc
-          ..add(const ResultsRequested(refresh: true))
-          ..add(const ResultsRequested())
-          ..add(const ResultsUnavailableToggled(show: true));
-        await pumpEventQueue();
-        answer.add(options);
-        await answer.close();
-      },
-      expect: () => [
-        ResultsLoaded(all, isRefreshing: true),
-        ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true, isRefreshing: true),
-        ResultsLoaded(options, showUnavailable: true),
-      ],
-      verify: (_) {
-        verify(() => repository.findParking(testSearch, refresh: true))
-            .called(1);
-        verifyNoMoreInteractions(repository);
-      },
-    );
-
-    final automatic = StreamController<List<ParkingOption>>();
-    final newest = [testOption(id: 1, freeSpaces: 5)];
-    blocTest<ResultsBloc, ResultsState>(
-      'refreshes afterwards when asked to while it is loading',
-      setUp: () {
-        whenRequested().thenAnswer((_) => automatic.stream);
-        whenRequested(refresh: true).thenAnswer((_) => Stream.value(newest));
-      },
-      build: build,
-      seed: () => ResultsLoaded(options),
-      act: (bloc) async {
-        bloc
-          ..add(const ResultsRequested())
-          ..add(const ResultsRequested(refresh: true));
-        await pumpEventQueue();
-        automatic.addError(noConnection);
-      },
-      // It keeps refreshing until the end, like the indicator on the page.
-      expect: () => [
-        ResultsLoaded(options, isRefreshing: true, error: noConnection),
-        ResultsLoaded(newest, isRefreshing: true),
-        ResultsLoaded(newest),
-      ],
-    );
-
-    test('stops when the page is closed before it refreshed', () async {
-      final answer = StreamController<List<ParkingOption>>();
-      whenRequested().thenAnswer((_) => answer.stream);
-      final bloc = build()
-        ..add(const ResultsRequested())
-        ..add(const ResultsRequested(refresh: true));
+      bloc.add(const ResultsUnavailableToggled(show: true));
       await pumpEventQueue();
+      expect(bloc.state, ResultsLoaded(all, showUnavailable: true));
+
+      bloc.add(const ResultsUnavailableToggled(show: false));
+      await pumpEventQueue();
+      expect(bloc.state, ResultsLoaded(all));
+    });
+
+    test('keeps the switch and the old results during a refresh', () async {
+      repository.options = all;
+      await request();
+      final loading = loadSlowly(result: options);
+      await request(refresh: true);
+      bloc.add(const ResultsUnavailableToggled(show: true));
+      await pumpEventQueue();
+      expect(
+        bloc.state,
+        ResultsLoaded(all, showUnavailable: true, isRefreshing: true),
+      );
+
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(options, showUnavailable: true));
+    });
+
+    test('keeps the old results until a new car park has a price', () async {
+      repository.options = options;
+      await request();
+      final loading = loadSlowly();
+      await request(refresh: true);
+
+      repository.options = incomplete;
+      expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
+
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(incomplete));
+    });
+
+    test('keeps the error until loading succeeds', () async {
+      repository.options = all;
+      await finish(loadSlowly(error: noConnection));
+      await request();
+      final loading = loadSlowly();
+      await request(refresh: true);
+      expect(
+        bloc.state,
+        ResultsLoaded(all, isRefreshing: true, error: noConnection),
+      );
+
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(all));
+    });
+
+    test('loads once at a time, but never leaves out a refresh', () async {
+      repository.options = options;
+      final loading = loadSlowly(result: latest);
+      await request();
+      await request();
+      expect(repository.loads, [false]);
+
+      await request(refresh: true);
+      expect(repository.loads, [false, true]);
+
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(latest));
+    });
+
+    test('is refreshing until the last of two loads has ended', () async {
+      repository.options = options;
+      final automatic = loadSlowly();
+      await request();
+      final refresh = loadSlowly();
+      await request(refresh: true);
+
+      await finish(automatic);
+      expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
+      await finish(refresh);
+      expect(bloc.state, ResultsLoaded(options));
+    });
+
+    test('judges again for the current time with every request', () async {
+      repository.options = options;
+      await request();
+      await request();
+      expect(repository.watched, 2);
+      expect(repository.watching, 1);
 
       await bloc.close();
+      expect(repository.watching, 0);
+    });
 
-      verifyNever(() => repository.findParking(testSearch, refresh: true));
+    test('ignores an old error after a refresh has succeeded', () async {
+      repository.options = options;
+      final automatic = loadSlowly(error: noConnection);
+      await request();
+      final refresh = loadSlowly(result: latest);
+      await request(refresh: true);
+
+      await finish(refresh);
+      await finish(automatic);
+
+      expect(bloc.state, ResultsLoaded(latest));
+    });
+
+    test('ends quietly when the page is closed meanwhile', () async {
+      final loading = loadSlowly(result: options);
+      await request();
+
+      final closing = bloc.close();
+      await pumpEventQueue();
+      await finish(loading);
+
+      await expectLater(closing, completes);
+      expect(states, everyElement(const ResultsLoading()));
     });
 
     test('dates the results by their oldest data', () {

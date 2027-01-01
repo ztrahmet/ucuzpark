@@ -3,12 +3,12 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $CarParkRowsTable extends CarParkRows
-    with TableInfo<$CarParkRowsTable, CarParkRow> {
+class $CarParksTable extends CarParks
+    with TableInfo<$CarParksTable, CarParkRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $CarParkRowsTable(this.attachedDatabase, [this._alias]);
+  $CarParksTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -57,24 +57,13 @@ class $CarParkRowsTable extends CarParkRows
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<CarParkType>($CarParkRowsTable.$convertertype);
+      ).withConverter<CarParkType>($CarParksTable.$convertertype);
   static const VerificationMeta _capacityMeta = const VerificationMeta(
     'capacity',
   );
   @override
   late final GeneratedColumn<int> capacity = GeneratedColumn<int>(
     'capacity',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _listedFreeSpacesMeta = const VerificationMeta(
-    'listedFreeSpaces',
-  );
-  @override
-  late final GeneratedColumn<int> listedFreeSpaces = GeneratedColumn<int>(
-    'listed_free_spaces',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -102,17 +91,85 @@ class $CarParkRowsTable extends CarParkRows
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _loadedAtMeta = const VerificationMeta(
-    'loadedAt',
+  static const VerificationMeta _listedAtMeta = const VerificationMeta(
+    'listedAt',
   );
   @override
-  late final GeneratedColumn<DateTime> loadedAt = GeneratedColumn<DateTime>(
-    'loaded_at',
+  late final GeneratedColumn<DateTime> listedAt = GeneratedColumn<DateTime>(
+    'listed_at',
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tariffMeta = const VerificationMeta('tariff');
+  @override
+  late final GeneratedColumn<String> tariff = GeneratedColumn<String>(
+    'tariff',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isMeasuredMeta = const VerificationMeta(
+    'isMeasured',
+  );
+  @override
+  late final GeneratedColumn<bool> isMeasured = GeneratedColumn<bool>(
+    'is_measured',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_measured" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _detailLoadedAtMeta = const VerificationMeta(
+    'detailLoadedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> detailLoadedAt =
+      GeneratedColumn<DateTime>(
+        'detail_loaded_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _freeSpacesMeta = const VerificationMeta(
+    'freeSpaces',
+  );
+  @override
+  late final GeneratedColumn<int> freeSpaces = GeneratedColumn<int>(
+    'free_spaces',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _freeSpacesMeasuredAtMeta =
+      const VerificationMeta('freeSpacesMeasuredAt');
+  @override
+  late final GeneratedColumn<DateTime> freeSpacesMeasuredAt =
+      GeneratedColumn<DateTime>(
+        'free_spaces_measured_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -121,16 +178,21 @@ class $CarParkRowsTable extends CarParkRows
     longitude,
     type,
     capacity,
-    listedFreeSpaces,
     workHours,
     freeMinutes,
-    loadedAt,
+    listedAt,
+    address,
+    tariff,
+    isMeasured,
+    detailLoadedAt,
+    freeSpaces,
+    freeSpacesMeasuredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'car_park_rows';
+  static const String $name = 'car_parks';
   @override
   VerificationContext validateIntegrity(
     Insertable<CarParkRow> instance, {
@@ -173,17 +235,6 @@ class $CarParkRowsTable extends CarParkRows
     } else if (isInserting) {
       context.missing(_capacityMeta);
     }
-    if (data.containsKey('listed_free_spaces')) {
-      context.handle(
-        _listedFreeSpacesMeta,
-        listedFreeSpaces.isAcceptableOrUnknown(
-          data['listed_free_spaces']!,
-          _listedFreeSpacesMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_listedFreeSpacesMeta);
-    }
     if (data.containsKey('work_hours')) {
       context.handle(
         _workHoursMeta,
@@ -203,13 +254,55 @@ class $CarParkRowsTable extends CarParkRows
     } else if (isInserting) {
       context.missing(_freeMinutesMeta);
     }
-    if (data.containsKey('loaded_at')) {
+    if (data.containsKey('listed_at')) {
       context.handle(
-        _loadedAtMeta,
-        loadedAt.isAcceptableOrUnknown(data['loaded_at']!, _loadedAtMeta),
+        _listedAtMeta,
+        listedAt.isAcceptableOrUnknown(data['listed_at']!, _listedAtMeta),
       );
     } else if (isInserting) {
-      context.missing(_loadedAtMeta);
+      context.missing(_listedAtMeta);
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('tariff')) {
+      context.handle(
+        _tariffMeta,
+        tariff.isAcceptableOrUnknown(data['tariff']!, _tariffMeta),
+      );
+    }
+    if (data.containsKey('is_measured')) {
+      context.handle(
+        _isMeasuredMeta,
+        isMeasured.isAcceptableOrUnknown(data['is_measured']!, _isMeasuredMeta),
+      );
+    }
+    if (data.containsKey('detail_loaded_at')) {
+      context.handle(
+        _detailLoadedAtMeta,
+        detailLoadedAt.isAcceptableOrUnknown(
+          data['detail_loaded_at']!,
+          _detailLoadedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('free_spaces')) {
+      context.handle(
+        _freeSpacesMeta,
+        freeSpaces.isAcceptableOrUnknown(data['free_spaces']!, _freeSpacesMeta),
+      );
+    }
+    if (data.containsKey('free_spaces_measured_at')) {
+      context.handle(
+        _freeSpacesMeasuredAtMeta,
+        freeSpacesMeasuredAt.isAcceptableOrUnknown(
+          data['free_spaces_measured_at']!,
+          _freeSpacesMeasuredAtMeta,
+        ),
+      );
     }
     return context;
   }
@@ -236,7 +329,7 @@ class $CarParkRowsTable extends CarParkRows
         DriftSqlType.double,
         data['${effectivePrefix}longitude'],
       )!,
-      type: $CarParkRowsTable.$convertertype.fromSql(
+      type: $CarParksTable.$convertertype.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}type'],
@@ -246,10 +339,6 @@ class $CarParkRowsTable extends CarParkRows
         DriftSqlType.int,
         data['${effectivePrefix}capacity'],
       )!,
-      listedFreeSpaces: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}listed_free_spaces'],
-      )!,
       workHours: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}work_hours'],
@@ -258,16 +347,40 @@ class $CarParkRowsTable extends CarParkRows
         DriftSqlType.int,
         data['${effectivePrefix}free_minutes'],
       )!,
-      loadedAt: attachedDatabase.typeMapping.read(
+      listedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
-        data['${effectivePrefix}loaded_at'],
+        data['${effectivePrefix}listed_at'],
       )!,
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
+      tariff: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tariff'],
+      ),
+      isMeasured: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_measured'],
+      ),
+      detailLoadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}detail_loaded_at'],
+      ),
+      freeSpaces: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}free_spaces'],
+      ),
+      freeSpacesMeasuredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}free_spaces_measured_at'],
+      ),
     );
   }
 
   @override
-  $CarParkRowsTable createAlias(String alias) {
-    return $CarParkRowsTable(attachedDatabase, alias);
+  $CarParksTable createAlias(String alias) {
+    return $CarParksTable(attachedDatabase, alias);
   }
 
   static JsonTypeConverter2<CarParkType, String, String> $convertertype =
@@ -281,10 +394,19 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   final double longitude;
   final CarParkType type;
   final int capacity;
-  final int listedFreeSpaces;
   final String workHours;
   final int freeMinutes;
-  final DateTime loadedAt;
+  final DateTime listedAt;
+
+  /// The columns of the detail are null until it has been loaded.
+  final String? address;
+  final String? tariff;
+  final bool? isMeasured;
+  final DateTime? detailLoadedAt;
+
+  /// Both are null if the free spaces are unknown.
+  final int? freeSpaces;
+  final DateTime? freeSpacesMeasuredAt;
   const CarParkRow({
     required this.id,
     required this.name,
@@ -292,10 +414,15 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     required this.longitude,
     required this.type,
     required this.capacity,
-    required this.listedFreeSpaces,
     required this.workHours,
     required this.freeMinutes,
-    required this.loadedAt,
+    required this.listedAt,
+    this.address,
+    this.tariff,
+    this.isMeasured,
+    this.detailLoadedAt,
+    this.freeSpaces,
+    this.freeSpacesMeasuredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -305,30 +432,62 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     map['latitude'] = Variable<double>(latitude);
     map['longitude'] = Variable<double>(longitude);
     {
-      map['type'] = Variable<String>(
-        $CarParkRowsTable.$convertertype.toSql(type),
-      );
+      map['type'] = Variable<String>($CarParksTable.$convertertype.toSql(type));
     }
     map['capacity'] = Variable<int>(capacity);
-    map['listed_free_spaces'] = Variable<int>(listedFreeSpaces);
     map['work_hours'] = Variable<String>(workHours);
     map['free_minutes'] = Variable<int>(freeMinutes);
-    map['loaded_at'] = Variable<DateTime>(loadedAt);
+    map['listed_at'] = Variable<DateTime>(listedAt);
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || tariff != null) {
+      map['tariff'] = Variable<String>(tariff);
+    }
+    if (!nullToAbsent || isMeasured != null) {
+      map['is_measured'] = Variable<bool>(isMeasured);
+    }
+    if (!nullToAbsent || detailLoadedAt != null) {
+      map['detail_loaded_at'] = Variable<DateTime>(detailLoadedAt);
+    }
+    if (!nullToAbsent || freeSpaces != null) {
+      map['free_spaces'] = Variable<int>(freeSpaces);
+    }
+    if (!nullToAbsent || freeSpacesMeasuredAt != null) {
+      map['free_spaces_measured_at'] = Variable<DateTime>(freeSpacesMeasuredAt);
+    }
     return map;
   }
 
-  CarParkRowsCompanion toCompanion(bool nullToAbsent) {
-    return CarParkRowsCompanion(
+  CarParksCompanion toCompanion(bool nullToAbsent) {
+    return CarParksCompanion(
       id: Value(id),
       name: Value(name),
       latitude: Value(latitude),
       longitude: Value(longitude),
       type: Value(type),
       capacity: Value(capacity),
-      listedFreeSpaces: Value(listedFreeSpaces),
       workHours: Value(workHours),
       freeMinutes: Value(freeMinutes),
-      loadedAt: Value(loadedAt),
+      listedAt: Value(listedAt),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      tariff: tariff == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tariff),
+      isMeasured: isMeasured == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isMeasured),
+      detailLoadedAt: detailLoadedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detailLoadedAt),
+      freeSpaces: freeSpaces == null && nullToAbsent
+          ? const Value.absent()
+          : Value(freeSpaces),
+      freeSpacesMeasuredAt: freeSpacesMeasuredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(freeSpacesMeasuredAt),
     );
   }
 
@@ -342,14 +501,21 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       name: serializer.fromJson<String>(json['name']),
       latitude: serializer.fromJson<double>(json['latitude']),
       longitude: serializer.fromJson<double>(json['longitude']),
-      type: $CarParkRowsTable.$convertertype.fromJson(
+      type: $CarParksTable.$convertertype.fromJson(
         serializer.fromJson<String>(json['type']),
       ),
       capacity: serializer.fromJson<int>(json['capacity']),
-      listedFreeSpaces: serializer.fromJson<int>(json['listedFreeSpaces']),
       workHours: serializer.fromJson<String>(json['workHours']),
       freeMinutes: serializer.fromJson<int>(json['freeMinutes']),
-      loadedAt: serializer.fromJson<DateTime>(json['loadedAt']),
+      listedAt: serializer.fromJson<DateTime>(json['listedAt']),
+      address: serializer.fromJson<String?>(json['address']),
+      tariff: serializer.fromJson<String?>(json['tariff']),
+      isMeasured: serializer.fromJson<bool?>(json['isMeasured']),
+      detailLoadedAt: serializer.fromJson<DateTime?>(json['detailLoadedAt']),
+      freeSpaces: serializer.fromJson<int?>(json['freeSpaces']),
+      freeSpacesMeasuredAt: serializer.fromJson<DateTime?>(
+        json['freeSpacesMeasuredAt'],
+      ),
     );
   }
   @override
@@ -361,13 +527,20 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       'latitude': serializer.toJson<double>(latitude),
       'longitude': serializer.toJson<double>(longitude),
       'type': serializer.toJson<String>(
-        $CarParkRowsTable.$convertertype.toJson(type),
+        $CarParksTable.$convertertype.toJson(type),
       ),
       'capacity': serializer.toJson<int>(capacity),
-      'listedFreeSpaces': serializer.toJson<int>(listedFreeSpaces),
       'workHours': serializer.toJson<String>(workHours),
       'freeMinutes': serializer.toJson<int>(freeMinutes),
-      'loadedAt': serializer.toJson<DateTime>(loadedAt),
+      'listedAt': serializer.toJson<DateTime>(listedAt),
+      'address': serializer.toJson<String?>(address),
+      'tariff': serializer.toJson<String?>(tariff),
+      'isMeasured': serializer.toJson<bool?>(isMeasured),
+      'detailLoadedAt': serializer.toJson<DateTime?>(detailLoadedAt),
+      'freeSpaces': serializer.toJson<int?>(freeSpaces),
+      'freeSpacesMeasuredAt': serializer.toJson<DateTime?>(
+        freeSpacesMeasuredAt,
+      ),
     };
   }
 
@@ -378,10 +551,15 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     double? longitude,
     CarParkType? type,
     int? capacity,
-    int? listedFreeSpaces,
     String? workHours,
     int? freeMinutes,
-    DateTime? loadedAt,
+    DateTime? listedAt,
+    Value<String?> address = const Value.absent(),
+    Value<String?> tariff = const Value.absent(),
+    Value<bool?> isMeasured = const Value.absent(),
+    Value<DateTime?> detailLoadedAt = const Value.absent(),
+    Value<int?> freeSpaces = const Value.absent(),
+    Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
   }) => CarParkRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -389,12 +567,21 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     longitude: longitude ?? this.longitude,
     type: type ?? this.type,
     capacity: capacity ?? this.capacity,
-    listedFreeSpaces: listedFreeSpaces ?? this.listedFreeSpaces,
     workHours: workHours ?? this.workHours,
     freeMinutes: freeMinutes ?? this.freeMinutes,
-    loadedAt: loadedAt ?? this.loadedAt,
+    listedAt: listedAt ?? this.listedAt,
+    address: address.present ? address.value : this.address,
+    tariff: tariff.present ? tariff.value : this.tariff,
+    isMeasured: isMeasured.present ? isMeasured.value : this.isMeasured,
+    detailLoadedAt: detailLoadedAt.present
+        ? detailLoadedAt.value
+        : this.detailLoadedAt,
+    freeSpaces: freeSpaces.present ? freeSpaces.value : this.freeSpaces,
+    freeSpacesMeasuredAt: freeSpacesMeasuredAt.present
+        ? freeSpacesMeasuredAt.value
+        : this.freeSpacesMeasuredAt,
   );
-  CarParkRow copyWithCompanion(CarParkRowsCompanion data) {
+  CarParkRow copyWithCompanion(CarParksCompanion data) {
     return CarParkRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
@@ -402,14 +589,25 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
       type: data.type.present ? data.type.value : this.type,
       capacity: data.capacity.present ? data.capacity.value : this.capacity,
-      listedFreeSpaces: data.listedFreeSpaces.present
-          ? data.listedFreeSpaces.value
-          : this.listedFreeSpaces,
       workHours: data.workHours.present ? data.workHours.value : this.workHours,
       freeMinutes: data.freeMinutes.present
           ? data.freeMinutes.value
           : this.freeMinutes,
-      loadedAt: data.loadedAt.present ? data.loadedAt.value : this.loadedAt,
+      listedAt: data.listedAt.present ? data.listedAt.value : this.listedAt,
+      address: data.address.present ? data.address.value : this.address,
+      tariff: data.tariff.present ? data.tariff.value : this.tariff,
+      isMeasured: data.isMeasured.present
+          ? data.isMeasured.value
+          : this.isMeasured,
+      detailLoadedAt: data.detailLoadedAt.present
+          ? data.detailLoadedAt.value
+          : this.detailLoadedAt,
+      freeSpaces: data.freeSpaces.present
+          ? data.freeSpaces.value
+          : this.freeSpaces,
+      freeSpacesMeasuredAt: data.freeSpacesMeasuredAt.present
+          ? data.freeSpacesMeasuredAt.value
+          : this.freeSpacesMeasuredAt,
     );
   }
 
@@ -422,10 +620,15 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
           ..write('longitude: $longitude, ')
           ..write('type: $type, ')
           ..write('capacity: $capacity, ')
-          ..write('listedFreeSpaces: $listedFreeSpaces, ')
           ..write('workHours: $workHours, ')
           ..write('freeMinutes: $freeMinutes, ')
-          ..write('loadedAt: $loadedAt')
+          ..write('listedAt: $listedAt, ')
+          ..write('address: $address, ')
+          ..write('tariff: $tariff, ')
+          ..write('isMeasured: $isMeasured, ')
+          ..write('detailLoadedAt: $detailLoadedAt, ')
+          ..write('freeSpaces: $freeSpaces, ')
+          ..write('freeSpacesMeasuredAt: $freeSpacesMeasuredAt')
           ..write(')'))
         .toString();
   }
@@ -438,10 +641,15 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     longitude,
     type,
     capacity,
-    listedFreeSpaces,
     workHours,
     freeMinutes,
-    loadedAt,
+    listedAt,
+    address,
+    tariff,
+    isMeasured,
+    detailLoadedAt,
+    freeSpaces,
+    freeSpacesMeasuredAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -453,55 +661,74 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
           other.longitude == this.longitude &&
           other.type == this.type &&
           other.capacity == this.capacity &&
-          other.listedFreeSpaces == this.listedFreeSpaces &&
           other.workHours == this.workHours &&
           other.freeMinutes == this.freeMinutes &&
-          other.loadedAt == this.loadedAt);
+          other.listedAt == this.listedAt &&
+          other.address == this.address &&
+          other.tariff == this.tariff &&
+          other.isMeasured == this.isMeasured &&
+          other.detailLoadedAt == this.detailLoadedAt &&
+          other.freeSpaces == this.freeSpaces &&
+          other.freeSpacesMeasuredAt == this.freeSpacesMeasuredAt);
 }
 
-class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
+class CarParksCompanion extends UpdateCompanion<CarParkRow> {
   final Value<int> id;
   final Value<String> name;
   final Value<double> latitude;
   final Value<double> longitude;
   final Value<CarParkType> type;
   final Value<int> capacity;
-  final Value<int> listedFreeSpaces;
   final Value<String> workHours;
   final Value<int> freeMinutes;
-  final Value<DateTime> loadedAt;
-  const CarParkRowsCompanion({
+  final Value<DateTime> listedAt;
+  final Value<String?> address;
+  final Value<String?> tariff;
+  final Value<bool?> isMeasured;
+  final Value<DateTime?> detailLoadedAt;
+  final Value<int?> freeSpaces;
+  final Value<DateTime?> freeSpacesMeasuredAt;
+  const CarParksCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.type = const Value.absent(),
     this.capacity = const Value.absent(),
-    this.listedFreeSpaces = const Value.absent(),
     this.workHours = const Value.absent(),
     this.freeMinutes = const Value.absent(),
-    this.loadedAt = const Value.absent(),
+    this.listedAt = const Value.absent(),
+    this.address = const Value.absent(),
+    this.tariff = const Value.absent(),
+    this.isMeasured = const Value.absent(),
+    this.detailLoadedAt = const Value.absent(),
+    this.freeSpaces = const Value.absent(),
+    this.freeSpacesMeasuredAt = const Value.absent(),
   });
-  CarParkRowsCompanion.insert({
+  CarParksCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required double latitude,
     required double longitude,
     required CarParkType type,
     required int capacity,
-    required int listedFreeSpaces,
     required String workHours,
     required int freeMinutes,
-    required DateTime loadedAt,
+    required DateTime listedAt,
+    this.address = const Value.absent(),
+    this.tariff = const Value.absent(),
+    this.isMeasured = const Value.absent(),
+    this.detailLoadedAt = const Value.absent(),
+    this.freeSpaces = const Value.absent(),
+    this.freeSpacesMeasuredAt = const Value.absent(),
   }) : name = Value(name),
        latitude = Value(latitude),
        longitude = Value(longitude),
        type = Value(type),
        capacity = Value(capacity),
-       listedFreeSpaces = Value(listedFreeSpaces),
        workHours = Value(workHours),
        freeMinutes = Value(freeMinutes),
-       loadedAt = Value(loadedAt);
+       listedAt = Value(listedAt);
   static Insertable<CarParkRow> custom({
     Expression<int>? id,
     Expression<String>? name,
@@ -509,10 +736,15 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     Expression<double>? longitude,
     Expression<String>? type,
     Expression<int>? capacity,
-    Expression<int>? listedFreeSpaces,
     Expression<String>? workHours,
     Expression<int>? freeMinutes,
-    Expression<DateTime>? loadedAt,
+    Expression<DateTime>? listedAt,
+    Expression<String>? address,
+    Expression<String>? tariff,
+    Expression<bool>? isMeasured,
+    Expression<DateTime>? detailLoadedAt,
+    Expression<int>? freeSpaces,
+    Expression<DateTime>? freeSpacesMeasuredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -521,36 +753,52 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
       if (longitude != null) 'longitude': longitude,
       if (type != null) 'type': type,
       if (capacity != null) 'capacity': capacity,
-      if (listedFreeSpaces != null) 'listed_free_spaces': listedFreeSpaces,
       if (workHours != null) 'work_hours': workHours,
       if (freeMinutes != null) 'free_minutes': freeMinutes,
-      if (loadedAt != null) 'loaded_at': loadedAt,
+      if (listedAt != null) 'listed_at': listedAt,
+      if (address != null) 'address': address,
+      if (tariff != null) 'tariff': tariff,
+      if (isMeasured != null) 'is_measured': isMeasured,
+      if (detailLoadedAt != null) 'detail_loaded_at': detailLoadedAt,
+      if (freeSpaces != null) 'free_spaces': freeSpaces,
+      if (freeSpacesMeasuredAt != null)
+        'free_spaces_measured_at': freeSpacesMeasuredAt,
     });
   }
 
-  CarParkRowsCompanion copyWith({
+  CarParksCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
     Value<double>? latitude,
     Value<double>? longitude,
     Value<CarParkType>? type,
     Value<int>? capacity,
-    Value<int>? listedFreeSpaces,
     Value<String>? workHours,
     Value<int>? freeMinutes,
-    Value<DateTime>? loadedAt,
+    Value<DateTime>? listedAt,
+    Value<String?>? address,
+    Value<String?>? tariff,
+    Value<bool?>? isMeasured,
+    Value<DateTime?>? detailLoadedAt,
+    Value<int?>? freeSpaces,
+    Value<DateTime?>? freeSpacesMeasuredAt,
   }) {
-    return CarParkRowsCompanion(
+    return CarParksCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       type: type ?? this.type,
       capacity: capacity ?? this.capacity,
-      listedFreeSpaces: listedFreeSpaces ?? this.listedFreeSpaces,
       workHours: workHours ?? this.workHours,
       freeMinutes: freeMinutes ?? this.freeMinutes,
-      loadedAt: loadedAt ?? this.loadedAt,
+      listedAt: listedAt ?? this.listedAt,
+      address: address ?? this.address,
+      tariff: tariff ?? this.tariff,
+      isMeasured: isMeasured ?? this.isMeasured,
+      detailLoadedAt: detailLoadedAt ?? this.detailLoadedAt,
+      freeSpaces: freeSpaces ?? this.freeSpaces,
+      freeSpacesMeasuredAt: freeSpacesMeasuredAt ?? this.freeSpacesMeasuredAt,
     );
   }
 
@@ -571,14 +819,11 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     }
     if (type.present) {
       map['type'] = Variable<String>(
-        $CarParkRowsTable.$convertertype.toSql(type.value),
+        $CarParksTable.$convertertype.toSql(type.value),
       );
     }
     if (capacity.present) {
       map['capacity'] = Variable<int>(capacity.value);
-    }
-    if (listedFreeSpaces.present) {
-      map['listed_free_spaces'] = Variable<int>(listedFreeSpaces.value);
     }
     if (workHours.present) {
       map['work_hours'] = Variable<String>(workHours.value);
@@ -586,400 +831,8 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     if (freeMinutes.present) {
       map['free_minutes'] = Variable<int>(freeMinutes.value);
     }
-    if (loadedAt.present) {
-      map['loaded_at'] = Variable<DateTime>(loadedAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CarParkRowsCompanion(')
-          ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude, ')
-          ..write('type: $type, ')
-          ..write('capacity: $capacity, ')
-          ..write('listedFreeSpaces: $listedFreeSpaces, ')
-          ..write('workHours: $workHours, ')
-          ..write('freeMinutes: $freeMinutes, ')
-          ..write('loadedAt: $loadedAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $DetailRowsTable extends DetailRows
-    with TableInfo<$DetailRowsTable, DetailRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $DetailRowsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _carParkIdMeta = const VerificationMeta(
-    'carParkId',
-  );
-  @override
-  late final GeneratedColumn<int> carParkId = GeneratedColumn<int>(
-    'car_park_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _addressMeta = const VerificationMeta(
-    'address',
-  );
-  @override
-  late final GeneratedColumn<String> address = GeneratedColumn<String>(
-    'address',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _tariffMeta = const VerificationMeta('tariff');
-  @override
-  late final GeneratedColumn<String> tariff = GeneratedColumn<String>(
-    'tariff',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _freeSpacesMeta = const VerificationMeta(
-    'freeSpaces',
-  );
-  @override
-  late final GeneratedColumn<int> freeSpaces = GeneratedColumn<int>(
-    'free_spaces',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _loadedAtMeta = const VerificationMeta(
-    'loadedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> loadedAt = GeneratedColumn<DateTime>(
-    'loaded_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    carParkId,
-    address,
-    tariff,
-    freeSpaces,
-    updatedAt,
-    loadedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'detail_rows';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<DetailRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('car_park_id')) {
-      context.handle(
-        _carParkIdMeta,
-        carParkId.isAcceptableOrUnknown(data['car_park_id']!, _carParkIdMeta),
-      );
-    }
-    if (data.containsKey('address')) {
-      context.handle(
-        _addressMeta,
-        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_addressMeta);
-    }
-    if (data.containsKey('tariff')) {
-      context.handle(
-        _tariffMeta,
-        tariff.isAcceptableOrUnknown(data['tariff']!, _tariffMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_tariffMeta);
-    }
-    if (data.containsKey('free_spaces')) {
-      context.handle(
-        _freeSpacesMeta,
-        freeSpaces.isAcceptableOrUnknown(data['free_spaces']!, _freeSpacesMeta),
-      );
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    }
-    if (data.containsKey('loaded_at')) {
-      context.handle(
-        _loadedAtMeta,
-        loadedAt.isAcceptableOrUnknown(data['loaded_at']!, _loadedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_loadedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {carParkId};
-  @override
-  DetailRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return DetailRow(
-      carParkId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}car_park_id'],
-      )!,
-      address: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}address'],
-      )!,
-      tariff: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tariff'],
-      )!,
-      freeSpaces: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}free_spaces'],
-      ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      ),
-      loadedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}loaded_at'],
-      )!,
-    );
-  }
-
-  @override
-  $DetailRowsTable createAlias(String alias) {
-    return $DetailRowsTable(attachedDatabase, alias);
-  }
-}
-
-class DetailRow extends DataClass implements Insertable<DetailRow> {
-  final int carParkId;
-  final String address;
-  final String tariff;
-  final int? freeSpaces;
-  final DateTime? updatedAt;
-  final DateTime loadedAt;
-  const DetailRow({
-    required this.carParkId,
-    required this.address,
-    required this.tariff,
-    this.freeSpaces,
-    this.updatedAt,
-    required this.loadedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['car_park_id'] = Variable<int>(carParkId);
-    map['address'] = Variable<String>(address);
-    map['tariff'] = Variable<String>(tariff);
-    if (!nullToAbsent || freeSpaces != null) {
-      map['free_spaces'] = Variable<int>(freeSpaces);
-    }
-    if (!nullToAbsent || updatedAt != null) {
-      map['updated_at'] = Variable<DateTime>(updatedAt);
-    }
-    map['loaded_at'] = Variable<DateTime>(loadedAt);
-    return map;
-  }
-
-  DetailRowsCompanion toCompanion(bool nullToAbsent) {
-    return DetailRowsCompanion(
-      carParkId: Value(carParkId),
-      address: Value(address),
-      tariff: Value(tariff),
-      freeSpaces: freeSpaces == null && nullToAbsent
-          ? const Value.absent()
-          : Value(freeSpaces),
-      updatedAt: updatedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(updatedAt),
-      loadedAt: Value(loadedAt),
-    );
-  }
-
-  factory DetailRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return DetailRow(
-      carParkId: serializer.fromJson<int>(json['carParkId']),
-      address: serializer.fromJson<String>(json['address']),
-      tariff: serializer.fromJson<String>(json['tariff']),
-      freeSpaces: serializer.fromJson<int?>(json['freeSpaces']),
-      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
-      loadedAt: serializer.fromJson<DateTime>(json['loadedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'carParkId': serializer.toJson<int>(carParkId),
-      'address': serializer.toJson<String>(address),
-      'tariff': serializer.toJson<String>(tariff),
-      'freeSpaces': serializer.toJson<int?>(freeSpaces),
-      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
-      'loadedAt': serializer.toJson<DateTime>(loadedAt),
-    };
-  }
-
-  DetailRow copyWith({
-    int? carParkId,
-    String? address,
-    String? tariff,
-    Value<int?> freeSpaces = const Value.absent(),
-    Value<DateTime?> updatedAt = const Value.absent(),
-    DateTime? loadedAt,
-  }) => DetailRow(
-    carParkId: carParkId ?? this.carParkId,
-    address: address ?? this.address,
-    tariff: tariff ?? this.tariff,
-    freeSpaces: freeSpaces.present ? freeSpaces.value : this.freeSpaces,
-    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
-    loadedAt: loadedAt ?? this.loadedAt,
-  );
-  DetailRow copyWithCompanion(DetailRowsCompanion data) {
-    return DetailRow(
-      carParkId: data.carParkId.present ? data.carParkId.value : this.carParkId,
-      address: data.address.present ? data.address.value : this.address,
-      tariff: data.tariff.present ? data.tariff.value : this.tariff,
-      freeSpaces: data.freeSpaces.present
-          ? data.freeSpaces.value
-          : this.freeSpaces,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      loadedAt: data.loadedAt.present ? data.loadedAt.value : this.loadedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DetailRow(')
-          ..write('carParkId: $carParkId, ')
-          ..write('address: $address, ')
-          ..write('tariff: $tariff, ')
-          ..write('freeSpaces: $freeSpaces, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('loadedAt: $loadedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(carParkId, address, tariff, freeSpaces, updatedAt, loadedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is DetailRow &&
-          other.carParkId == this.carParkId &&
-          other.address == this.address &&
-          other.tariff == this.tariff &&
-          other.freeSpaces == this.freeSpaces &&
-          other.updatedAt == this.updatedAt &&
-          other.loadedAt == this.loadedAt);
-}
-
-class DetailRowsCompanion extends UpdateCompanion<DetailRow> {
-  final Value<int> carParkId;
-  final Value<String> address;
-  final Value<String> tariff;
-  final Value<int?> freeSpaces;
-  final Value<DateTime?> updatedAt;
-  final Value<DateTime> loadedAt;
-  const DetailRowsCompanion({
-    this.carParkId = const Value.absent(),
-    this.address = const Value.absent(),
-    this.tariff = const Value.absent(),
-    this.freeSpaces = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.loadedAt = const Value.absent(),
-  });
-  DetailRowsCompanion.insert({
-    this.carParkId = const Value.absent(),
-    required String address,
-    required String tariff,
-    this.freeSpaces = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    required DateTime loadedAt,
-  }) : address = Value(address),
-       tariff = Value(tariff),
-       loadedAt = Value(loadedAt);
-  static Insertable<DetailRow> custom({
-    Expression<int>? carParkId,
-    Expression<String>? address,
-    Expression<String>? tariff,
-    Expression<int>? freeSpaces,
-    Expression<DateTime>? updatedAt,
-    Expression<DateTime>? loadedAt,
-  }) {
-    return RawValuesInsertable({
-      if (carParkId != null) 'car_park_id': carParkId,
-      if (address != null) 'address': address,
-      if (tariff != null) 'tariff': tariff,
-      if (freeSpaces != null) 'free_spaces': freeSpaces,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (loadedAt != null) 'loaded_at': loadedAt,
-    });
-  }
-
-  DetailRowsCompanion copyWith({
-    Value<int>? carParkId,
-    Value<String>? address,
-    Value<String>? tariff,
-    Value<int?>? freeSpaces,
-    Value<DateTime?>? updatedAt,
-    Value<DateTime>? loadedAt,
-  }) {
-    return DetailRowsCompanion(
-      carParkId: carParkId ?? this.carParkId,
-      address: address ?? this.address,
-      tariff: tariff ?? this.tariff,
-      freeSpaces: freeSpaces ?? this.freeSpaces,
-      updatedAt: updatedAt ?? this.updatedAt,
-      loadedAt: loadedAt ?? this.loadedAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (carParkId.present) {
-      map['car_park_id'] = Variable<int>(carParkId.value);
+    if (listedAt.present) {
+      map['listed_at'] = Variable<DateTime>(listedAt.value);
     }
     if (address.present) {
       map['address'] = Variable<String>(address.value);
@@ -987,27 +840,41 @@ class DetailRowsCompanion extends UpdateCompanion<DetailRow> {
     if (tariff.present) {
       map['tariff'] = Variable<String>(tariff.value);
     }
+    if (isMeasured.present) {
+      map['is_measured'] = Variable<bool>(isMeasured.value);
+    }
+    if (detailLoadedAt.present) {
+      map['detail_loaded_at'] = Variable<DateTime>(detailLoadedAt.value);
+    }
     if (freeSpaces.present) {
       map['free_spaces'] = Variable<int>(freeSpaces.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (loadedAt.present) {
-      map['loaded_at'] = Variable<DateTime>(loadedAt.value);
+    if (freeSpacesMeasuredAt.present) {
+      map['free_spaces_measured_at'] = Variable<DateTime>(
+        freeSpacesMeasuredAt.value,
+      );
     }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('DetailRowsCompanion(')
-          ..write('carParkId: $carParkId, ')
+    return (StringBuffer('CarParksCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('type: $type, ')
+          ..write('capacity: $capacity, ')
+          ..write('workHours: $workHours, ')
+          ..write('freeMinutes: $freeMinutes, ')
+          ..write('listedAt: $listedAt, ')
           ..write('address: $address, ')
           ..write('tariff: $tariff, ')
+          ..write('isMeasured: $isMeasured, ')
+          ..write('detailLoadedAt: $detailLoadedAt, ')
           ..write('freeSpaces: $freeSpaces, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('loadedAt: $loadedAt')
+          ..write('freeSpacesMeasuredAt: $freeSpacesMeasuredAt')
           ..write(')'))
         .toString();
   }
@@ -1288,8 +1155,7 @@ class PlaceSearchRowsCompanion extends UpdateCompanion<PlaceSearchRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $CarParkRowsTable carParkRows = $CarParkRowsTable(this);
-  late final $DetailRowsTable detailRows = $DetailRowsTable(this);
+  late final $CarParksTable carParks = $CarParksTable(this);
   late final $PlaceSearchRowsTable placeSearchRows = $PlaceSearchRowsTable(
     this,
   );
@@ -1298,8 +1164,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    carParkRows,
-    detailRows,
+    carParks,
     placeSearchRows,
   ];
   @override
@@ -1307,36 +1172,44 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
-typedef $$CarParkRowsTableCreateCompanionBuilder =
-    CarParkRowsCompanion Function({
-      Value<int> id,
-      required String name,
-      required double latitude,
-      required double longitude,
-      required CarParkType type,
-      required int capacity,
-      required int listedFreeSpaces,
-      required String workHours,
-      required int freeMinutes,
-      required DateTime loadedAt,
-    });
-typedef $$CarParkRowsTableUpdateCompanionBuilder =
-    CarParkRowsCompanion Function({
-      Value<int> id,
-      Value<String> name,
-      Value<double> latitude,
-      Value<double> longitude,
-      Value<CarParkType> type,
-      Value<int> capacity,
-      Value<int> listedFreeSpaces,
-      Value<String> workHours,
-      Value<int> freeMinutes,
-      Value<DateTime> loadedAt,
-    });
+typedef $$CarParksTableCreateCompanionBuilder = CarParksCompanion Function({
+  Value<int> id,
+  required String name,
+  required double latitude,
+  required double longitude,
+  required CarParkType type,
+  required int capacity,
+  required String workHours,
+  required int freeMinutes,
+  required DateTime listedAt,
+  Value<String?> address,
+  Value<String?> tariff,
+  Value<bool?> isMeasured,
+  Value<DateTime?> detailLoadedAt,
+  Value<int?> freeSpaces,
+  Value<DateTime?> freeSpacesMeasuredAt,
+});
+typedef $$CarParksTableUpdateCompanionBuilder = CarParksCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<double> latitude,
+  Value<double> longitude,
+  Value<CarParkType> type,
+  Value<int> capacity,
+  Value<String> workHours,
+  Value<int> freeMinutes,
+  Value<DateTime> listedAt,
+  Value<String?> address,
+  Value<String?> tariff,
+  Value<bool?> isMeasured,
+  Value<DateTime?> detailLoadedAt,
+  Value<int?> freeSpaces,
+  Value<DateTime?> freeSpacesMeasuredAt,
+});
 
-class $$CarParkRowsTableFilterComposer
-    extends Composer<_$AppDatabase, $CarParkRowsTable> {
-  $$CarParkRowsTableFilterComposer({
+class $$CarParksTableFilterComposer
+    extends Composer<_$AppDatabase, $CarParksTable> {
+  $$CarParksTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1374,11 +1247,6 @@ class $$CarParkRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get listedFreeSpaces => $composableBuilder(
-    column: $table.listedFreeSpaces,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get workHours => $composableBuilder(
     column: $table.workHours,
     builder: (column) => ColumnFilters(column),
@@ -1389,15 +1257,45 @@ class $$CarParkRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get loadedAt => $composableBuilder(
-    column: $table.loadedAt,
+  ColumnFilters<DateTime> get listedAt => $composableBuilder(
+    column: $table.listedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tariff => $composableBuilder(
+    column: $table.tariff,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMeasured => $composableBuilder(
+    column: $table.isMeasured,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get detailLoadedAt => $composableBuilder(
+    column: $table.detailLoadedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get freeSpaces => $composableBuilder(
+    column: $table.freeSpaces,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get freeSpacesMeasuredAt => $composableBuilder(
+    column: $table.freeSpacesMeasuredAt,
     builder: (column) => ColumnFilters(column),
   );
 }
 
-class $$CarParkRowsTableOrderingComposer
-    extends Composer<_$AppDatabase, $CarParkRowsTable> {
-  $$CarParkRowsTableOrderingComposer({
+class $$CarParksTableOrderingComposer
+    extends Composer<_$AppDatabase, $CarParksTable> {
+  $$CarParksTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1434,11 +1332,6 @@ class $$CarParkRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get listedFreeSpaces => $composableBuilder(
-    column: $table.listedFreeSpaces,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get workHours => $composableBuilder(
     column: $table.workHours,
     builder: (column) => ColumnOrderings(column),
@@ -1449,15 +1342,45 @@ class $$CarParkRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get loadedAt => $composableBuilder(
-    column: $table.loadedAt,
+  ColumnOrderings<DateTime> get listedAt => $composableBuilder(
+    column: $table.listedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tariff => $composableBuilder(
+    column: $table.tariff,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMeasured => $composableBuilder(
+    column: $table.isMeasured,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get detailLoadedAt => $composableBuilder(
+    column: $table.detailLoadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get freeSpaces => $composableBuilder(
+    column: $table.freeSpaces,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get freeSpacesMeasuredAt => $composableBuilder(
+    column: $table.freeSpacesMeasuredAt,
     builder: (column) => ColumnOrderings(column),
   );
 }
 
-class $$CarParkRowsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CarParkRowsTable> {
-  $$CarParkRowsTableAnnotationComposer({
+class $$CarParksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CarParksTable> {
+  $$CarParksTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1482,11 +1405,6 @@ class $$CarParkRowsTableAnnotationComposer
   GeneratedColumn<int> get capacity =>
       $composableBuilder(column: $table.capacity, builder: (column) => column);
 
-  GeneratedColumn<int> get listedFreeSpaces => $composableBuilder(
-    column: $table.listedFreeSpaces,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<String> get workHours =>
       $composableBuilder(column: $table.workHours, builder: (column) => column);
 
@@ -1495,39 +1413,65 @@ class $$CarParkRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<DateTime> get loadedAt =>
-      $composableBuilder(column: $table.loadedAt, builder: (column) => column);
+  GeneratedColumn<DateTime> get listedAt =>
+      $composableBuilder(column: $table.listedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get tariff =>
+      $composableBuilder(column: $table.tariff, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMeasured => $composableBuilder(
+    column: $table.isMeasured,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get detailLoadedAt => $composableBuilder(
+    column: $table.detailLoadedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get freeSpaces => $composableBuilder(
+    column: $table.freeSpaces,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get freeSpacesMeasuredAt => $composableBuilder(
+    column: $table.freeSpacesMeasuredAt,
+    builder: (column) => column,
+  );
 }
 
-class $$CarParkRowsTableTableManager
+class $$CarParksTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $CarParkRowsTable,
+          $CarParksTable,
           CarParkRow,
-          $$CarParkRowsTableFilterComposer,
-          $$CarParkRowsTableOrderingComposer,
-          $$CarParkRowsTableAnnotationComposer,
-          $$CarParkRowsTableCreateCompanionBuilder,
-          $$CarParkRowsTableUpdateCompanionBuilder,
+          $$CarParksTableFilterComposer,
+          $$CarParksTableOrderingComposer,
+          $$CarParksTableAnnotationComposer,
+          $$CarParksTableCreateCompanionBuilder,
+          $$CarParksTableUpdateCompanionBuilder,
           (
             CarParkRow,
-            BaseReferences<_$AppDatabase, $CarParkRowsTable, CarParkRow>,
+            BaseReferences<_$AppDatabase, $CarParksTable, CarParkRow>,
           ),
           CarParkRow,
           PrefetchHooks Function()
         > {
-  $$CarParkRowsTableTableManager(_$AppDatabase db, $CarParkRowsTable table)
+  $$CarParksTableTableManager(_$AppDatabase db, $CarParksTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$CarParkRowsTableFilterComposer($db: db, $table: table),
+              $$CarParksTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$CarParkRowsTableOrderingComposer($db: db, $table: table),
+              $$CarParksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$CarParkRowsTableAnnotationComposer($db: db, $table: table),
+              $$CarParksTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -1536,21 +1480,31 @@ class $$CarParkRowsTableTableManager
                 Value<double> longitude = const Value.absent(),
                 Value<CarParkType> type = const Value.absent(),
                 Value<int> capacity = const Value.absent(),
-                Value<int> listedFreeSpaces = const Value.absent(),
                 Value<String> workHours = const Value.absent(),
                 Value<int> freeMinutes = const Value.absent(),
-                Value<DateTime> loadedAt = const Value.absent(),
-              }) => CarParkRowsCompanion(
+                Value<DateTime> listedAt = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<String?> tariff = const Value.absent(),
+                Value<bool?> isMeasured = const Value.absent(),
+                Value<DateTime?> detailLoadedAt = const Value.absent(),
+                Value<int?> freeSpaces = const Value.absent(),
+                Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
+              }) => CarParksCompanion(
                 id: id,
                 name: name,
                 latitude: latitude,
                 longitude: longitude,
                 type: type,
                 capacity: capacity,
-                listedFreeSpaces: listedFreeSpaces,
                 workHours: workHours,
                 freeMinutes: freeMinutes,
-                loadedAt: loadedAt,
+                listedAt: listedAt,
+                address: address,
+                tariff: tariff,
+                isMeasured: isMeasured,
+                detailLoadedAt: detailLoadedAt,
+                freeSpaces: freeSpaces,
+                freeSpacesMeasuredAt: freeSpacesMeasuredAt,
               ),
           createCompanionCallback:
               ({
@@ -1560,27 +1514,37 @@ class $$CarParkRowsTableTableManager
                 required double longitude,
                 required CarParkType type,
                 required int capacity,
-                required int listedFreeSpaces,
                 required String workHours,
                 required int freeMinutes,
-                required DateTime loadedAt,
-              }) => CarParkRowsCompanion.insert(
+                required DateTime listedAt,
+                Value<String?> address = const Value.absent(),
+                Value<String?> tariff = const Value.absent(),
+                Value<bool?> isMeasured = const Value.absent(),
+                Value<DateTime?> detailLoadedAt = const Value.absent(),
+                Value<int?> freeSpaces = const Value.absent(),
+                Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
+              }) => CarParksCompanion.insert(
                 id: id,
                 name: name,
                 latitude: latitude,
                 longitude: longitude,
                 type: type,
                 capacity: capacity,
-                listedFreeSpaces: listedFreeSpaces,
                 workHours: workHours,
                 freeMinutes: freeMinutes,
-                loadedAt: loadedAt,
+                listedAt: listedAt,
+                address: address,
+                tariff: tariff,
+                isMeasured: isMeasured,
+                detailLoadedAt: detailLoadedAt,
+                freeSpaces: freeSpaces,
+                freeSpacesMeasuredAt: freeSpacesMeasuredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$CarParkRowsTable, CarParkRow>(table),
-                  BaseReferences<_$AppDatabase, $CarParkRowsTable, CarParkRow>(
+                  e.readTable<$CarParksTable, CarParkRow>(table),
+                  BaseReferences<_$AppDatabase, $CarParksTable, CarParkRow>(
                     db,
                     table,
                     e,
@@ -1593,240 +1557,18 @@ class $$CarParkRowsTableTableManager
       );
 }
 
-typedef $$CarParkRowsTableProcessedTableManager =
+typedef $$CarParksTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $CarParkRowsTable,
+      $CarParksTable,
       CarParkRow,
-      $$CarParkRowsTableFilterComposer,
-      $$CarParkRowsTableOrderingComposer,
-      $$CarParkRowsTableAnnotationComposer,
-      $$CarParkRowsTableCreateCompanionBuilder,
-      $$CarParkRowsTableUpdateCompanionBuilder,
-      (
-        CarParkRow,
-        BaseReferences<_$AppDatabase, $CarParkRowsTable, CarParkRow>,
-      ),
+      $$CarParksTableFilterComposer,
+      $$CarParksTableOrderingComposer,
+      $$CarParksTableAnnotationComposer,
+      $$CarParksTableCreateCompanionBuilder,
+      $$CarParksTableUpdateCompanionBuilder,
+      (CarParkRow, BaseReferences<_$AppDatabase, $CarParksTable, CarParkRow>),
       CarParkRow,
-      PrefetchHooks Function()
-    >;
-typedef $$DetailRowsTableCreateCompanionBuilder = DetailRowsCompanion Function({
-  Value<int> carParkId,
-  required String address,
-  required String tariff,
-  Value<int?> freeSpaces,
-  Value<DateTime?> updatedAt,
-  required DateTime loadedAt,
-});
-typedef $$DetailRowsTableUpdateCompanionBuilder = DetailRowsCompanion Function({
-  Value<int> carParkId,
-  Value<String> address,
-  Value<String> tariff,
-  Value<int?> freeSpaces,
-  Value<DateTime?> updatedAt,
-  Value<DateTime> loadedAt,
-});
-
-class $$DetailRowsTableFilterComposer
-    extends Composer<_$AppDatabase, $DetailRowsTable> {
-  $$DetailRowsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get carParkId => $composableBuilder(
-    column: $table.carParkId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get tariff => $composableBuilder(
-    column: $table.tariff,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get freeSpaces => $composableBuilder(
-    column: $table.freeSpaces,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get loadedAt => $composableBuilder(
-    column: $table.loadedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$DetailRowsTableOrderingComposer
-    extends Composer<_$AppDatabase, $DetailRowsTable> {
-  $$DetailRowsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get carParkId => $composableBuilder(
-    column: $table.carParkId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get tariff => $composableBuilder(
-    column: $table.tariff,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get freeSpaces => $composableBuilder(
-    column: $table.freeSpaces,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get loadedAt => $composableBuilder(
-    column: $table.loadedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$DetailRowsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $DetailRowsTable> {
-  $$DetailRowsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get carParkId =>
-      $composableBuilder(column: $table.carParkId, builder: (column) => column);
-
-  GeneratedColumn<String> get address =>
-      $composableBuilder(column: $table.address, builder: (column) => column);
-
-  GeneratedColumn<String> get tariff =>
-      $composableBuilder(column: $table.tariff, builder: (column) => column);
-
-  GeneratedColumn<int> get freeSpaces => $composableBuilder(
-    column: $table.freeSpaces,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get loadedAt =>
-      $composableBuilder(column: $table.loadedAt, builder: (column) => column);
-}
-
-class $$DetailRowsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $DetailRowsTable,
-          DetailRow,
-          $$DetailRowsTableFilterComposer,
-          $$DetailRowsTableOrderingComposer,
-          $$DetailRowsTableAnnotationComposer,
-          $$DetailRowsTableCreateCompanionBuilder,
-          $$DetailRowsTableUpdateCompanionBuilder,
-          (
-            DetailRow,
-            BaseReferences<_$AppDatabase, $DetailRowsTable, DetailRow>,
-          ),
-          DetailRow,
-          PrefetchHooks Function()
-        > {
-  $$DetailRowsTableTableManager(_$AppDatabase db, $DetailRowsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$DetailRowsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$DetailRowsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$DetailRowsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> carParkId = const Value.absent(),
-                Value<String> address = const Value.absent(),
-                Value<String> tariff = const Value.absent(),
-                Value<int?> freeSpaces = const Value.absent(),
-                Value<DateTime?> updatedAt = const Value.absent(),
-                Value<DateTime> loadedAt = const Value.absent(),
-              }) => DetailRowsCompanion(
-                carParkId: carParkId,
-                address: address,
-                tariff: tariff,
-                freeSpaces: freeSpaces,
-                updatedAt: updatedAt,
-                loadedAt: loadedAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> carParkId = const Value.absent(),
-                required String address,
-                required String tariff,
-                Value<int?> freeSpaces = const Value.absent(),
-                Value<DateTime?> updatedAt = const Value.absent(),
-                required DateTime loadedAt,
-              }) => DetailRowsCompanion.insert(
-                carParkId: carParkId,
-                address: address,
-                tariff: tariff,
-                freeSpaces: freeSpaces,
-                updatedAt: updatedAt,
-                loadedAt: loadedAt,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$DetailRowsTable, DetailRow>(table),
-                  BaseReferences<_$AppDatabase, $DetailRowsTable, DetailRow>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$DetailRowsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $DetailRowsTable,
-      DetailRow,
-      $$DetailRowsTableFilterComposer,
-      $$DetailRowsTableOrderingComposer,
-      $$DetailRowsTableAnnotationComposer,
-      $$DetailRowsTableCreateCompanionBuilder,
-      $$DetailRowsTableUpdateCompanionBuilder,
-      (DetailRow, BaseReferences<_$AppDatabase, $DetailRowsTable, DetailRow>),
-      DetailRow,
       PrefetchHooks Function()
     >;
 typedef $$PlaceSearchRowsTableCreateCompanionBuilder =
@@ -2013,10 +1755,8 @@ typedef $$PlaceSearchRowsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$CarParkRowsTableTableManager get carParkRows =>
-      $$CarParkRowsTableTableManager(_db, _db.carParkRows);
-  $$DetailRowsTableTableManager get detailRows =>
-      $$DetailRowsTableTableManager(_db, _db.detailRows);
+  $$CarParksTableTableManager get carParks =>
+      $$CarParksTableTableManager(_db, _db.carParks);
   $$PlaceSearchRowsTableTableManager get placeSearchRows =>
       $$PlaceSearchRowsTableTableManager(_db, _db.placeSearchRows);
 }

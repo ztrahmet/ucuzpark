@@ -4,6 +4,7 @@ import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
@@ -23,11 +24,13 @@ void main() {
     DateTime? arrival,
   }) {
     return ParkingOption.evaluate(
-      carPark: carPark ?? testCarPark(),
-      detail: detail,
-      freeSpaces: freeSpaces,
-      dataFrom: testTime,
-      search: ParkingSearch(
+      KnownCarPark(
+        carPark: carPark ?? testCarPark(),
+        listedAt: testTime,
+        detail: detail == null ? null : (data: detail, loadedAt: testTime),
+        freeSpaces: freeSpaces,
+      ),
+      ParkingSearch(
         destination: const MapPoint(GeoPoint(41.01, 29)),
         visit: Visit(stay: const Duration(hours: 1), arrival: arrival),
         radius: SearchRadius.km2,
@@ -39,7 +42,7 @@ void main() {
   group('ParkingOption.evaluate', () {
     test('combines price, distance, free spaces and opening hours', () {
       final carPark = testCarPark(workHours: '08:00-12:30');
-      final detail = testCarParkDetail();
+      final detail = testDetail().detail;
 
       final option = evaluate(
         carPark: carPark,
@@ -59,7 +62,7 @@ void main() {
     test('is free within the free minutes', () {
       final option = evaluate(
         carPark: testCarPark(freeMinutes: 60),
-        detail: testCarParkDetail(),
+        detail: testDetail().detail,
       );
 
       expect(option.kurus, 0);
@@ -68,7 +71,7 @@ void main() {
     test('has an unknown price without a car tariff', () {
       final option = evaluate(
         carPark: testCarPark(freeMinutes: 60),
-        detail: testCarParkDetail(tariff: 'Tam Gün Otobüs : 100,00'),
+        detail: testDetail(tariff: 'Tam Gün Otobüs : 100,00').detail,
       );
 
       expect(option.kurus, isNull);
@@ -102,7 +105,7 @@ void main() {
     test('is not available when closed on arrival', () {
       final option = evaluate(
         carPark: testCarPark(workHours: '13:00-07:00'),
-        detail: testCarParkDetail(),
+        detail: testDetail().detail,
       );
 
       expect(option.isClosed, isTrue);
@@ -130,7 +133,7 @@ void main() {
     test('is available when the opening hours cannot be read', () {
       final option = evaluate(
         carPark: testCarPark(workHours: 'Hafta içi'),
-        detail: testCarParkDetail(),
+        detail: testDetail().detail,
       );
 
       expect(option.openingStatus, isNull);

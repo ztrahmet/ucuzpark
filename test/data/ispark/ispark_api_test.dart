@@ -36,7 +36,7 @@ void main() {
 
       final detail = await api.fetchCarParkDetail(3068);
 
-      expect(detail?.carParkId, 3068);
+      expect(detail?.detail.tariff, startsWith('0-1 Saat'));
       expect(server.requests, [
         Uri.parse('https://api.ibb.gov.tr/ispark/ParkDetay?id=3068'),
       ]);

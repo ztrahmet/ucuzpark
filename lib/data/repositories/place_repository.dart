@@ -1,6 +1,7 @@
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/photon/photon_api.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/loaded.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 
 /// Finds places. Answers are saved, so earlier searches work offline.
@@ -20,7 +21,7 @@ class PlaceRepository {
     final key = text.toLowerCase();
 
     final saved = await _database.loadPlaces(key);
-    if (saved != null && saved.isRecent(_lifetime, now: _now())) {
+    if (saved != null && saved.loadedAt.isRecent(_lifetime, now: _now())) {
       return saved.data;
     }
 

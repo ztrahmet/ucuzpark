@@ -27,7 +27,7 @@ void main() {
   group('OpeningHours.tryParse', () {
     test('reads all opening hours in the real list', () {
       final unreadable = parseCarParks(readFixture('ispark/list'))
-          .map((carPark) => carPark.workHours)
+          .map((listed) => listed.carPark.workHours)
           .where((workHours) => OpeningHours.tryParse(workHours) == null);
 
       expect(unreadable, isEmpty);

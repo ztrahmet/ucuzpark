@@ -2,13 +2,14 @@ import 'package:ucuzpark/data/json_reader.dart';
 import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 
 /// Parses the detail of one car park.
 ///
 /// Returns null if the car park does not exist: the API answers unknown ids
 /// with an empty record whose id is 0. Throws a [FormatException] if the
 /// response cannot be read.
-CarParkDetail? parseCarParkDetail(Object? json) {
+DetailAnswer? parseCarParkDetail(Object? json) {
   if (json is! List) throw const FormatException('Expected a list');
   if (json.isEmpty) return null;
 
@@ -17,16 +18,17 @@ CarParkDetail? parseCarParkDetail(Object? json) {
     throw const FormatException('Expected an object');
   }
 
-  final id = record.readInt('parkID');
-  if (id == 0) return null;
+  if (record.readInt('parkID') == 0) return null;
 
   final measuredAt = _parseIstanbulTime(
     record.readOptionalString('updateDate'),
   );
-  return CarParkDetail(
-    carParkId: id,
-    address: record.readOptionalString('address'),
-    tariff: record.readOptionalString('tariff'),
+  return (
+    detail: CarParkDetail(
+      address: record.readOptionalString('address'),
+      tariff: record.readOptionalString('tariff'),
+      isMeasured: measuredAt != null,
+    ),
     // Without a time the API sends 0, although nothing was measured.
     freeSpaces: measuredAt == null
         ? null

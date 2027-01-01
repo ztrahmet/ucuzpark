@@ -13,6 +13,10 @@ final class ResultsRequested extends ResultsEvent {
   final bool refresh;
 }
 
+final class _ResultsWatched extends ResultsEvent {
+  const _ResultsWatched();
+}
+
 final class ResultsUnavailableToggled extends ResultsEvent {
   const ResultsUnavailableToggled({required this.show});
 

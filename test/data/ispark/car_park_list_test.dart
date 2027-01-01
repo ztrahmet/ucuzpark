@@ -27,24 +27,23 @@ void main() {
       final carParks = parseCarParks(readFixture('ispark/list'));
 
       expect(carParks, hasLength(229));
-      expect(
-        carParks.first,
-        const CarPark(
+      expect(carParks.first, (
+        carPark: const CarPark(
           id: 3068,
           name: '15 Temmuz Şehitler Meydanı Zeminaltı Otoparkı',
           location: GeoPoint(41.0246, 29.0915),
           type: CarParkType.covered,
           capacity: 1029,
-          listedFreeSpaces: 577,
           workHours: '24 Saat',
           freeMinutes: 15,
         ),
-      );
+        freeSpaces: 577,
+      ));
     });
 
     test('knows every car park type in the real list', () {
       final types = parseCarParks(readFixture('ispark/list'))
-          .map((carPark) => carPark.type)
+          .map((listed) => listed.carPark.type)
           .toSet();
 
       expect(types, {
@@ -59,7 +58,7 @@ void main() {
         record({'parkType': 'KATLI OTOPARK'}),
       ]);
 
-      expect(carParks.single.type, CarParkType.other);
+      expect(carParks.single.carPark.type, CarParkType.other);
     });
 
     final brokenRecords = <String, Object?>{
@@ -78,7 +77,7 @@ void main() {
       test('leaves out a record that $problem', () {
         final carParks = parseCarParks([broken, record()]);
 
-        expect(carParks.map((carPark) => carPark.id), [7]);
+        expect(carParks.map((listed) => listed.carPark.id), [7]);
       });
     }
 
@@ -89,7 +88,7 @@ void main() {
         record(),
       ]);
 
-      expect(carParks.map((carPark) => carPark.id), [7, 8]);
+      expect(carParks.map((listed) => listed.carPark.id), [7, 8]);
     });
 
     test('accepts an empty list', () {

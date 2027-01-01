@@ -1,41 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ucuzpark/data/ispark/car_park_parser.dart';
+import 'package:ucuzpark/domain/models/city_parking.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
 import '../helpers/car_parks.dart';
-import '../helpers/fixtures.dart';
 
 void main() {
-  group('carParksNear', () {
-    const center = GeoPoint(41, 29);
-    // About 111 m, 556 m and 1112 m away.
-    final near = testCarPark(id: 1, location: const GeoPoint(41.001, 29));
-    final middle = testCarPark(id: 2, location: const GeoPoint(41.005, 29));
-    final far = testCarPark(id: 3, location: const GeoPoint(41.01, 29));
-
-    test('keeps car parks within the radius, nearest first', () {
-      expect(carParksNear(center, [far, middle, near], radiusInMeters: 1000), [
-        near,
-        middle,
-      ]);
-    });
-
-    test('is empty when nothing is near', () {
-      expect(carParksNear(center, [far], radiusInMeters: 500), isEmpty);
-    });
-
-    test('does not limit how many car parks it returns', () {
-      final carParks = parseCarParks(readFixture('ispark/list'));
-      final around = carParksNear(
-        const GeoPoint(41.0082, 28.9784),
-        carParks,
-        radiusInMeters: 2000,
+  test('findParkingOptions judges and ranks the car parks nearby', () {
+    KnownCarPark known(int id, GeoPoint location, String tariff) {
+      return KnownCarPark(
+        carPark: testCarPark(id: id, location: location),
+        listedAt: testTime,
+        detail: (data: testDetail(tariff: tariff).detail, loadedAt: testTime),
       );
+    }
 
-      expect(around.length, greaterThan(15));
-    });
+    final city = CityParking({
+      1: known(1, const GeoPoint(41, 29), 'Tam Gün : 150,00'),
+      2: known(2, const GeoPoint(41.005, 29), 'Tam Gün : 90,00'),
+      3: known(3, const GeoPoint(41.01, 29), 'Tam Gün : 10,00'),
+    }, listedAt: testTime);
+
+    final options = findParkingOptions(city, testSearch, now: testTime);
+
+    expect(options.map((option) => option.carPark.id), [2, 1]);
   });
 
   group('rankParkingOptions', () {

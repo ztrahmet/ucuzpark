@@ -11,6 +11,7 @@ import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
 import 'fake_map_tiles.dart';
+import 'fake_parking_repository.dart';
 import 'mocks.dart';
 
 /// Starts the whole app with fake data sources.
@@ -18,7 +19,7 @@ extension AppRobot on WidgetTester {
   Future<void> startApp({
     String language = 'en',
     Brightness brightness = Brightness.light,
-    MockParkingRepository? parkingRepository,
+    FakeParkingRepository? parkingRepository,
     MockPlaceRepository? placeRepository,
     MockLocationService? locationService,
     MockLinkOpener? linkOpener,
@@ -30,7 +31,7 @@ extension AppRobot on WidgetTester {
 
     await pumpWidget(
       UcuzParkApp(
-        parkingRepository: parkingRepository ?? MockParkingRepository(),
+        parkingRepository: parkingRepository ?? FakeParkingRepository(),
         placeRepository: placeRepository ?? MockPlaceRepository(),
         locationService: locationService ?? MockLocationService(),
         mapTiles: const FakeMapTiles(),
@@ -45,7 +46,7 @@ extension AppRobot on WidgetTester {
     Widget page, {
     String language = 'en',
     Brightness brightness = Brightness.light,
-    MockParkingRepository? parkingRepository,
+    FakeParkingRepository? parkingRepository,
     MockPlaceRepository? placeRepository,
     MockLinkOpener? linkOpener,
   }) {
@@ -53,7 +54,7 @@ extension AppRobot on WidgetTester {
       MultiRepositoryProvider(
         providers: [
           RepositoryProvider<ParkingRepository>.value(
-            value: parkingRepository ?? MockParkingRepository(),
+            value: parkingRepository ?? FakeParkingRepository(),
           ),
           RepositoryProvider<PlaceRepository>.value(
             value: placeRepository ?? MockPlaceRepository(),
@@ -81,8 +82,9 @@ extension AppRobot on WidgetTester {
     );
   }
 
-  /// Switches to another app and comes back.
-  Future<void> leaveAndReturn() async {
+  /// Switches to another app and comes back. With [settle], this waits until
+  /// the page has finished loading.
+  Future<void> leaveAndReturn({bool settle = true}) async {
     const [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
@@ -91,7 +93,7 @@ extension AppRobot on WidgetTester {
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
     ].forEach(binding.handleAppLifecycleStateChanged);
-    await pumpAndSettle();
+    await (settle ? pumpAndSettle() : pump());
   }
 
   /// Uses a small phone with the largest common text size. Texts that do not

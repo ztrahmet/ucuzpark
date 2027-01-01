@@ -7,8 +7,8 @@ import '../../helpers/fixtures.dart';
 
 void main() {
   Tariff realTariff(int id) {
-    final detail = parseCarParkDetail(readFixture('ispark/detail_$id'));
-    return parseTariff(detail!.tariff);
+    final answer = parseCarParkDetail(readFixture('ispark/detail_$id'));
+    return parseTariff(answer!.detail.tariff);
   }
 
   /// Builds a tariff from hours and lira, which are easier to read.

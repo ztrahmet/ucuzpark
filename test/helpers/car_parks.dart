@@ -1,9 +1,9 @@
-import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
@@ -23,7 +23,6 @@ const testSearch = ParkingSearch(
 CarPark testCarPark({
   int id = 7,
   GeoPoint location = const GeoPoint(41, 29),
-  int listedFreeSpaces = 40,
   String workHours = '24 Saat',
   int freeMinutes = 0,
 }) {
@@ -33,21 +32,23 @@ CarPark testCarPark({
     location: location,
     type: CarParkType.openAir,
     capacity: 100,
-    listedFreeSpaces: listedFreeSpaces,
     workHours: workHours,
     freeMinutes: freeMinutes,
   );
 }
 
-CarParkDetail testCarParkDetail({
-  int carParkId = 7,
+/// The answer of the source for one car park. The free spaces are null if they
+/// were never measured.
+DetailAnswer testDetail({
   String tariff = '0-1 Saat : 110,00;Tam Gün : 370,00',
   int? freeSpaces = 40,
 }) {
-  return CarParkDetail(
-    carParkId: carParkId,
-    address: 'Test Sokak 1',
-    tariff: tariff,
+  return (
+    detail: CarParkDetail(
+      address: 'Test Sokak 1',
+      tariff: tariff,
+      isMeasured: freeSpaces != null,
+    ),
     freeSpaces: _measured(freeSpaces),
   );
 }
@@ -65,15 +66,20 @@ ParkingOption testOption({
   DateTime? dataFrom,
 }) {
   return ParkingOption(
-    carPark: testCarPark(
-      id: id,
-      workHours: workHours,
-      freeMinutes: freeMinutes,
+    known: KnownCarPark(
+      carPark: testCarPark(
+        id: id,
+        workHours: workHours,
+        freeMinutes: freeMinutes,
+      ),
+      listedAt: testTime,
+      detail: hasDetail
+          ? (data: testDetail().detail, loadedAt: testTime)
+          : null,
+      freeSpaces: _measured(freeSpaces),
     ),
-    detail: hasDetail ? testCarParkDetail(carParkId: id) : null,
     price: kurus == null ? null : PriceStep(maxMinutes: 240, kurus: kurus),
     meters: meters,
-    freeSpaces: _measured(freeSpaces),
     areFreeSpacesOutdated: areFreeSpacesOutdated,
     openingStatus: openingStatus,
     dataFrom: dataFrom ?? testTime,
@@ -82,10 +88,4 @@ ParkingOption testOption({
 
 FreeSpaces? _measured(int? count) {
   return count == null ? null : FreeSpaces(count, measuredAt: testTime);
-}
-
-/// Emits saved data and ends with the [error] that kept the latest data away.
-Stream<T> savedOnly<T>(T data, ApiException error) async* {
-  yield data;
-  throw error;
 }

@@ -10,19 +10,27 @@ import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/car_parks.dart';
+import '../../helpers/fake_parking_repository.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
-  late MockParkingRepository parking;
+  late FakeParkingRepository parking;
   late MockLinkOpener links;
 
   setUp(() {
-    parking = MockParkingRepository();
+    parking = FakeParkingRepository();
     links = MockLinkOpener();
   });
 
-  When<Stream<ParkingOption>> whenLoaded() {
-    return when(() => parking.findCarPark(7, testSearch));
+  /// Loading fails, but [known] is there, if not null.
+  void goOffline(ApiException error, {ParkingOption? known}) {
+    parking
+      ..options = known == null ? null : [known]
+      ..onLoad = ({required refresh}) async => throw error;
+  }
+
+  void goOnline(ParkingOption latest) {
+    parking.onLoad = ({required refresh}) async => parking.options = [latest];
   }
 
   Future<void> openPage(WidgetTester tester, {String language = 'en'}) async {
@@ -43,7 +51,7 @@ void main() {
   group('CarParkPage', () {
     testWidgets('shows everything about the car park', (tester) async {
       final option = testOption(freeSpaces: 12);
-      whenLoaded().thenAnswer((_) => Stream.value(option));
+      goOnline(option);
       await openPage(tester);
       await tester.pumpAndSettle();
 
@@ -66,18 +74,19 @@ void main() {
     });
 
     testWidgets('shows saved data while the latest is loading', (tester) async {
-      final answer = StreamController<ParkingOption>();
-      whenLoaded().thenAnswer((_) => answer.stream);
+      final loading = Completer<void>();
+      parking
+        ..options = [testOption(freeSpaces: 12)]
+        ..onLoad = ({required refresh}) => loading.future;
 
       await openPage(tester);
-      answer.add(testOption(freeSpaces: 12));
       await tester.pump();
       await tester.pump();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('12 of 100 spaces free'), findsOneWidget);
 
-      answer.add(testOption(freeSpaces: 3));
-      unawaited(answer.close());
+      parking.options = [testOption(freeSpaces: 3)];
+      loading.complete();
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.text('3 of 100 spaces free'), findsOneWidget);
@@ -89,7 +98,7 @@ void main() {
         workHours: '08:00-18:00',
         openingStatus: OpeningStatus.closesDuringStay,
       );
-      whenLoaded().thenAnswer((_) => Stream.value(option));
+      goOnline(option);
       await openPage(tester);
       await tester.pumpAndSettle();
 
@@ -101,7 +110,7 @@ void main() {
     });
 
     testWidgets('says how long parking is free', (tester) async {
-      whenLoaded().thenAnswer((_) => Stream.value(testOption(freeMinutes: 15)));
+      goOnline(testOption(freeMinutes: 15));
       await openPage(tester);
       await tester.pumpAndSettle();
 
@@ -109,9 +118,7 @@ void main() {
     });
 
     testWidgets('does not date unknown free spaces', (tester) async {
-      whenLoaded().thenAnswer(
-        (_) => Stream.value(testOption(freeSpaces: null)),
-      );
+      goOnline(testOption(freeSpaces: null));
       await openPage(tester);
       await tester.pumpAndSettle();
 
@@ -121,7 +128,7 @@ void main() {
 
     testWidgets('explains an unknown price', (tester) async {
       final option = testOption(kurus: null);
-      whenLoaded().thenAnswer((_) => Stream.value(option));
+      goOnline(option);
       await openPage(tester);
       await tester.pumpAndSettle();
 
@@ -132,9 +139,7 @@ void main() {
       tester,
     ) async {
       final option = testOption(hasDetail: false, kurus: null);
-      whenLoaded().thenAnswer(
-        (_) => savedOnly(option, const NoConnectionException()),
-      );
+      goOffline(const NoConnectionException(), known: option);
       await openPage(tester);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
@@ -144,7 +149,7 @@ void main() {
       );
       expect(find.text('Price not loaded'), findsOneWidget);
 
-      whenLoaded().thenAnswer((_) => Stream.value(testOption()));
+      goOnline(testOption());
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 
@@ -154,10 +159,10 @@ void main() {
 
     testWidgets('is up to date after coming back to the app', (tester) async {
       final option = testOption(freeSpaces: 12);
-      whenLoaded().thenAnswer((_) => Stream.value(option));
+      goOnline(option);
       await openPage(tester);
       await tester.pumpAndSettle();
-      whenLoaded().thenAnswer((_) => Stream.value(testOption(freeSpaces: 3)));
+      goOnline(testOption(freeSpaces: 3));
 
       await tester.leaveAndReturn();
 
@@ -165,15 +170,13 @@ void main() {
     });
 
     testWidgets('explains an error when nothing is saved', (tester) async {
-      whenLoaded().thenAnswer(
-        (_) => Stream.error(const NoConnectionException()),
-      );
+      goOffline(const NoConnectionException());
       await openPage(tester);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
       expect(find.text('Directions'), findsNothing);
 
-      whenLoaded().thenAnswer((_) => Stream.value(testOption()));
+      goOnline(testOption());
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 
@@ -182,7 +185,7 @@ void main() {
 
     testWidgets('opens directions in a maps app', (tester) async {
       final option = testOption();
-      whenLoaded().thenAnswer((_) => Stream.value(option));
+      goOnline(option);
       Future<bool> openDirections() => links.openDirections(
         option.carPark.location,
         name: 'Test Otoparkı 7',
@@ -212,9 +215,7 @@ void main() {
           workHours: '08:00-18:00',
           openingStatus: OpeningStatus.closed,
         );
-        whenLoaded().thenAnswer(
-          (_) => savedOnly(option, const ServerErrorException(500)),
-        );
+        goOffline(const ServerErrorException(500), known: option);
         await openPage(tester, language: language);
         await tester.pumpAndSettle();
 

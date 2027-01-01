@@ -1,19 +1,20 @@
-import 'package:ucuzpark/domain/models/car_park.dart';
-import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/city_parking.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
 
-/// The car parks at most [radiusInMeters] away from [center], nearest first.
-List<CarPark> carParksNear(
-  GeoPoint center,
-  Iterable<CarPark> carParks, {
-  required int radiusInMeters,
+/// The car parks of [city] that match [search] if it is [now], best first.
+List<ParkingOption> findParkingOptions(
+  CityParking city,
+  ParkingSearch search, {
+  required DateTime now,
 }) {
-  final distances = {
-    for (final carPark in carParks) carPark: carPark.location.metersTo(center),
-  }..removeWhere((_, meters) => meters > radiusInMeters);
-
-  return distances.keys.toList()
-    ..sort((a, b) => distances[a]!.compareTo(distances[b]!));
+  final near = city.near(
+    search.destination.location,
+    radiusInMeters: search.radius.meters,
+  );
+  return rankParkingOptions([
+    for (final known in near) ParkingOption.evaluate(known, search, now: now),
+  ]);
 }
 
 /// Sorts by price, then by distance. Unknown prices come last.

@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
@@ -8,100 +9,97 @@ import 'package:ucuzpark/domain/models/parking_search.dart';
 part 'results_event.dart';
 part 'results_state.dart';
 
-/// Loads the car parks for one [ParkingSearch].
+/// Shows the car parks for one [ParkingSearch] and keeps them up to date.
 class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
   ResultsBloc(this._repository, this._search) : super(const ResultsLoading()) {
     on<ResultsRequested>(_onRequested);
+    // Watching again judges the same data for the current time.
+    on<_ResultsWatched>(_onWatched, transformer: restartable());
     on<ResultsUnavailableToggled>(_onUnavailableToggled);
   }
 
   final ParkingRepository _repository;
   final ParkingSearch _search;
 
-  bool _isLoading = false;
-
-  /// Whether the user asked for a refresh while the page was loading.
-  bool _mustRefresh = false;
+  // The state follows from these, see _update.
+  List<ParkingOption>? _latest;
+  List<ParkingOption>? _shown;
+  int _startedLoads = 0;
+  int _runningLoads = 0;
+  ApiException? _error;
+  bool _showUnavailable = false;
 
   Future<void> _onRequested(
     ResultsRequested event,
     Emitter<ResultsState> emit,
   ) async {
-    if (_isLoading) {
-      // Asking again changes nothing, but a refresh must not get lost.
-      _mustRefresh |= event.refresh;
-      return;
-    }
-    _isLoading = true;
+    add(const _ResultsWatched());
+    // Asking again while the page is loading changes nothing. A refresh does
+    // more than other requests, so it is never left out.
+    if (_runningLoads > 0 && !event.refresh) return;
 
-    switch (state) {
-      case ResultsLoaded(:final options, :final error) when event.refresh:
-        emit(_loaded(options, isRefreshing: true, error: error));
-      case ResultsFailed():
-        emit(const ResultsLoading());
-      case ResultsLoading() || ResultsLoaded():
-        break;
-    }
-
+    final load = ++_startedLoads;
+    _runningLoads++;
+    _update(emit);
     // Stays if anything but an ApiException is thrown. That is a mistake in the
     // app, but the page must not load forever.
     ApiException? error = const UnexpectedResponseException();
     try {
-      await emit.onEach(
-        _repository.findParking(_search, refresh: event.refresh),
-        onData: (options) => emit(_loaded(options, isRefreshing: true)),
-      );
+      await _repository.loadParking(_search, refresh: event.refresh);
       error = null;
     } on ApiException catch (exception) {
       error = exception;
     } finally {
-      _isLoading = false;
-      if (state case ResultsLoaded(:final options)) {
-        emit(_loaded(options, isRefreshing: _mustRefresh, error: error));
-      } else if (error != null) {
-        emit(ResultsFailed(error));
-      }
-      if (_mustRefresh && !emit.isDone) {
-        _mustRefresh = false;
-        add(const ResultsRequested(refresh: true));
-      }
+      _runningLoads--;
+      // An older load may end after a newer one, but knows less.
+      if (load == _startedLoads) _error = error;
+      _update(emit);
     }
+  }
+
+  Future<void> _onWatched(_ResultsWatched event, Emitter<ResultsState> emit) {
+    return emit.onEach(
+      _repository.watchParking(_search),
+      onData: (options) {
+        _latest = options;
+        _update(emit);
+      },
+    );
   }
 
   void _onUnavailableToggled(
     ResultsUnavailableToggled event,
     Emitter<ResultsState> emit,
   ) {
-    if (state case ResultsLoaded(
-      :final options,
-      :final isRefreshing,
-      :final error,
-    )) {
+    _showUnavailable = event.show;
+    _update(emit);
+  }
+
+  void _update(Emitter<ResultsState> emit) {
+    final isLoading = _runningLoads > 0;
+    if (_latest case final latest? when _canShow(latest)) _shown = latest;
+
+    if (_shown case final options?) {
       emit(
         ResultsLoaded(
           options,
-          showUnavailable: event.show,
-          isRefreshing: isRefreshing,
-          error: error,
+          showUnavailable: _showUnavailable,
+          isRefreshing: isLoading,
+          error: _error,
         ),
       );
+    } else if (isLoading) {
+      emit(const ResultsLoading());
+    } else {
+      emit(ResultsFailed(_error ?? const UnexpectedResponseException()));
     }
   }
 
-  /// Keeps the switch for full and closed car parks as the user set it.
-  ResultsLoaded _loaded(
-    List<ParkingOption> options, {
-    bool isRefreshing = false,
-    ApiException? error,
-  }) {
-    return ResultsLoaded(
-      options,
-      showUnavailable: switch (state) {
-        ResultsLoaded(:final showUnavailable) => showUnavailable,
-        ResultsLoading() || ResultsFailed() => false,
-      },
-      isRefreshing: isRefreshing,
-      error: error,
-    );
+  /// Without all prices, the best car park could be the wrong one. So the page
+  /// waits for them, unless loading has ended and at least one is there.
+  bool _canShow(List<ParkingOption> options) {
+    if (options.every((option) => option.detail != null)) return true;
+    if (_runningLoads > 0) return false;
+    return _error == null || options.any((option) => option.detail != null);
   }
 }

@@ -13,6 +13,7 @@ import 'package:ucuzpark/presentation/search/search_page.dart';
 
 import '../helpers/app_robot.dart';
 import '../helpers/car_parks.dart';
+import '../helpers/fake_parking_repository.dart';
 import '../helpers/mocks.dart';
 
 /// Android closes apps in the background when it needs memory, for example
@@ -26,16 +27,12 @@ void main() {
   );
 
   late MockPlaceRepository places;
-  late MockParkingRepository parking;
+  late FakeParkingRepository parking;
 
   setUp(() {
     places = MockPlaceRepository();
-    parking = MockParkingRepository();
+    parking = FakeParkingRepository(options: [testOption()]);
     when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
-    when(() => parking.findParking(search))
-        .thenAnswer((_) => Stream.value([testOption()]));
-    when(() => parking.findCarPark(7, search))
-        .thenAnswer((_) => Stream.value(testOption()));
   });
 
   Future<void> start(WidgetTester tester) {
@@ -92,6 +89,7 @@ void main() {
     await tester.restartAndRestore();
     await tester.pumpAndSettle();
     expect(find.byType(CarParkPage), findsOneWidget);
+    expect(parking.searches, {search});
     expect(find.text('Test Otoparkı 7'), findsOneWidget);
 
     await tester.pageBack();

@@ -3,8 +3,7 @@ import 'package:ucuzpark/data/http/api_call.dart';
 import 'package:ucuzpark/data/ispark/car_park_detail_parser.dart';
 import 'package:ucuzpark/data/ispark/car_park_parser.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
-import 'package:ucuzpark/domain/models/car_park.dart';
-import 'package:ucuzpark/domain/models/car_park_detail.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 
 /// The İSPARK part of the İBB open data API. All methods throw an
 /// [ApiException] when loading fails.
@@ -15,7 +14,7 @@ class IsparkApi {
 
   final Dio _dio;
 
-  Future<List<CarPark>> fetchCarParks() {
+  Future<List<ListedCarPark>> fetchCarParks() {
     return runApiCall(() async {
       final response = await _dio.get<Object?>('$_baseUrl/Park');
       return parseCarParks(response.data);
@@ -23,7 +22,7 @@ class IsparkApi {
   }
 
   /// Returns null if there is no car park with this [id].
-  Future<CarParkDetail?> fetchCarParkDetail(int id) {
+  Future<DetailAnswer?> fetchCarParkDetail(int id) {
     return runApiCall(() async {
       final response = await _dio.get<Object?>(
         '$_baseUrl/ParkDetay',

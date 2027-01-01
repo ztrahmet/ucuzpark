@@ -11,7 +11,7 @@ void main() {
       final carParks = parseCarParks(readFixture('ispark/list'));
 
       expect(
-        carParks.where((carPark) => !Istanbul.contains(carPark.location)),
+        carParks.where((listed) => !Istanbul.contains(listed.carPark.location)),
         isEmpty,
       );
       expect(Istanbul.contains(Istanbul.center), isTrue);

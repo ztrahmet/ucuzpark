@@ -6,7 +6,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
-import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/about/about_page.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
@@ -17,6 +16,7 @@ import 'package:ucuzpark/presentation/search/search_page.dart';
 
 import '../helpers/app_robot.dart';
 import '../helpers/car_parks.dart';
+import '../helpers/fake_parking_repository.dart';
 import '../helpers/mocks.dart';
 
 /// Checks every screen against the accessibility guidelines of Android: large
@@ -29,18 +29,16 @@ void main() {
     openingStatus: OpeningStatus.closesDuringStay,
   );
   final full = testOption(id: 2, freeSpaces: 0, kurus: null);
-  const noConnection = NoConnectionException();
 
-  late MockParkingRepository parking;
+  late FakeParkingRepository parking;
   late MockPlaceRepository places;
 
   setUp(() {
-    parking = MockParkingRepository();
+    parking = FakeParkingRepository(options: [soonClosed, full])
+      ..onLoad = ({required refresh}) async {
+        throw const NoConnectionException();
+      };
     places = MockPlaceRepository();
-    when(() => parking.findParking(testSearch))
-        .thenAnswer((_) => savedOnly([soonClosed, full], noConnection));
-    when(() => parking.findCarPark(1, testSearch))
-        .thenAnswer((_) => savedOnly(soonClosed, noConnection));
     when(() => places.search(any())).thenAnswer(
       (_) async => const [
         Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),
@@ -139,8 +137,9 @@ void main() {
   });
 
   testWidgets('loading is read aloud', (tester) async {
-    when(() => parking.findParking(testSearch))
-        .thenAnswer((_) => StreamController<List<ParkingOption>>().stream);
+    parking
+      ..options = null
+      ..onLoad = ({required refresh}) => Completer<void>().future;
     await tester.pumpPage(
       const ResultsPage(search: testSearch),
       parkingRepository: parking,

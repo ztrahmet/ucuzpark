@@ -18,10 +18,11 @@ import 'package:ucuzpark/presentation/search/search_page.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/car_parks.dart';
+import '../../helpers/fake_parking_repository.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
-  late MockParkingRepository parking;
+  late FakeParkingRepository parking;
 
   // The defaults of the search page.
   const search = ParkingSearch(
@@ -34,7 +35,7 @@ void main() {
     radius: SearchRadius.km1,
   );
 
-  setUp(() => parking = MockParkingRepository());
+  setUp(() => parking = FakeParkingRepository());
 
   /// Goes through the app until the results page has started loading.
   Future<void> openResults(
@@ -66,8 +67,7 @@ void main() {
     List<ParkingOption> options, {
     String language = 'en',
   }) async {
-    when(() => parking.findParking(search))
-        .thenAnswer((_) => Stream.value(options));
+    parking.options = options;
     await openResults(tester, language: language);
     await tester.pumpAndSettle();
   }
@@ -83,23 +83,24 @@ void main() {
     testWidgets('shows that it is loading, first without and then with data', (
       tester,
     ) async {
-      final answer = StreamController<List<ParkingOption>>();
-      when(() => parking.findParking(search)).thenAnswer((_) => answer.stream);
+      final loading = Completer<void>();
+      parking.onLoad = ({required refresh}) => loading.future;
 
       await openResults(tester);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      answer.add([testOption()]);
+      parking.options = [testOption()];
       await tester.pump();
       await tester.pump();
       expect(find.byType(ParkingOptionCard), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-      unawaited(answer.close());
+      loading.complete();
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(parking.searches, {search});
     });
 
     testWidgets('lists car parks in the given order', (tester) async {
@@ -210,8 +211,9 @@ void main() {
 
     testWidgets('loads new free spaces when pulled down', (tester) async {
       await openLoadedResults(tester, [testOption()]);
-      when(() => parking.findParking(search, refresh: true))
-          .thenAnswer((_) => Stream.value([testOption(freeSpaces: 5)]));
+      parking.onLoad = ({required refresh}) async {
+        if (refresh) parking.options = [testOption(freeSpaces: 5)];
+      };
 
       await tester.fling(
         find.byType(ParkingOptionCard),
@@ -225,12 +227,12 @@ void main() {
 
     testWidgets('can be pulled down while it loads by itself', (tester) async {
       await openLoadedResults(tester, [testOption()]);
-      final automatic = StreamController<List<ParkingOption>>();
-      when(() => parking.findParking(search))
-          .thenAnswer((_) => automatic.stream);
-      when(() => parking.findParking(search, refresh: true))
-          .thenAnswer((_) => Stream.value([testOption(freeSpaces: 5)]));
-      await tester.leaveAndReturn();
+      final automatic = Completer<void>();
+      parking.onLoad = ({required refresh}) async {
+        if (!refresh) return await automatic.future;
+        parking.options = [testOption(freeSpaces: 5)];
+      };
+      await tester.leaveAndReturn(settle: false);
 
       await tester.fling(
         find.byType(ParkingOptionCard),
@@ -239,24 +241,25 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      automatic.addError(const NoConnectionException());
+      automatic.completeError(const NoConnectionException());
       await tester.pumpAndSettle();
 
       expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(find.text('No connection'), findsNothing);
       expect(find.text('5 of 100 spaces free'), findsOneWidget);
     });
 
     testWidgets('is up to date after coming back to the app', (tester) async {
       await openLoadedResults(tester, [testOption()]);
-      when(() => parking.findParking(search)).thenAnswer(
-        (_) => Stream.value([
+      parking.onLoad = ({required refresh}) async {
+        parking.options = [
           testOption(
             freeSpaces: 5,
             workHours: '08:00-18:00',
             openingStatus: OpeningStatus.closesDuringStay,
           ),
-        ]),
-      );
+        ];
+      };
 
       await tester.leaveAndReturn();
 
@@ -265,14 +268,12 @@ void main() {
     });
 
     group('with saved data', () {
-      Stream<List<ParkingOption>> offline() {
-        return savedOnly([
-          testOption(id: 1, areFreeSpacesOutdated: true),
-        ], const NoConnectionException());
-      }
-
       Future<void> openOffline(WidgetTester tester) async {
-        when(() => parking.findParking(search)).thenAnswer((_) => offline());
+        parking
+          ..options = [testOption(id: 1, areFreeSpacesOutdated: true)]
+          ..onLoad = ({required refresh}) async {
+            throw const NoConnectionException();
+          };
         await openResults(tester);
         await tester.pumpAndSettle();
       }
@@ -295,25 +296,22 @@ void main() {
 
       testWidgets('disappears once the latest data is there', (tester) async {
         await openOffline(tester);
-        final answer = StreamController<List<ParkingOption>>();
-        when(() => parking.findParking(search, refresh: true))
-            .thenAnswer((_) => answer.stream);
+        final loading = Completer<void>();
+        parking.onLoad = ({required refresh}) => loading.future;
 
         await tester.tap(find.text('Try again'));
         await tester.pump();
         final button = tester.widget<TextButton>(find.byType(TextButton));
         expect(button.onPressed, isNull);
 
-        answer.add([testOption()]);
-        unawaited(answer.close());
+        expect(parking.loads.last, isTrue);
+        loading.complete();
         await tester.pumpAndSettle();
         expect(find.text('No connection'), findsNothing);
       });
 
       testWidgets('stays when pulling down fails too', (tester) async {
         await openOffline(tester);
-        when(() => parking.findParking(search, refresh: true))
-            .thenAnswer((_) => offline());
 
         await tester.fling(
           find.byType(ParkingOptionCard),
@@ -339,11 +337,9 @@ void main() {
     testWidgets('opens the car park that was tapped, and shows its newer data '
         'afterwards', (tester) async {
       await openLoadedResults(tester, [testOption()]);
-      final newer = testOption(freeSpaces: 5);
-      when(() => parking.findCarPark(7, search))
-          .thenAnswer((_) => Stream.value(newer));
-      when(() => parking.findParking(search))
-          .thenAnswer((_) => Stream.value([newer]));
+      parking.onLoad = ({required refresh}) async {
+        parking.options = [testOption(freeSpaces: 5)];
+      };
 
       await tester.tap(find.byType(ParkingOptionCard));
       await tester.pumpAndSettle();
@@ -429,14 +425,16 @@ void main() {
     });
 
     testWidgets('explains an error and can try again', (tester) async {
-      when(() => parking.findParking(search))
-          .thenAnswer((_) => Stream.error(const NoConnectionException()));
+      parking.onLoad = ({required refresh}) async {
+        throw const NoConnectionException();
+      };
       await openResults(tester);
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsOneWidget);
 
-      when(() => parking.findParking(search))
-          .thenAnswer((_) => Stream.value([testOption()]));
+      parking.onLoad = ({required refresh}) async {
+        parking.options = [testOption()];
+      };
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 

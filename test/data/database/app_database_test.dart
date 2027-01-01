@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/ispark/car_park_parser.dart';
 import 'package:ucuzpark/data/photon/place_parser.dart';
+import 'package:ucuzpark/domain/models/city_parking.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 
 import '../../helpers/car_parks.dart';
 import '../../helpers/fixtures.dart';
@@ -22,60 +24,62 @@ void main() {
     addTearDown(database.close);
   });
 
+  CityParking cityWith(List<KnownCarPark> carParks, {DateTime? listedAt}) {
+    return CityParking({
+      for (final known in carParks) known.carPark.id: known,
+    }, listedAt: listedAt ?? loadedAt);
+  }
+
   group('AppDatabase car parks', () {
-    test('starts without a list', () async {
-      expect(await database.loadCarParks(), isNull);
+    final listed = KnownCarPark(
+      carPark: testCarPark(id: 1),
+      listedAt: loadedAt,
+    );
+    final complete = listed.withDetail((data: testDetail(), loadedAt: later));
+
+    test('starts without any', () async {
+      expect(await database.loadCity(), isNull);
     });
 
     test('returns the real list exactly as it was saved', () async {
-      final carParks = parseCarParks(readFixture('ispark/list'));
-      await database.saveCarParks((data: carParks, loadedAt: loadedAt));
+      final city = const CityParking.unknown().withList((
+        data: parseCarParks(readFixture('ispark/list')),
+        loadedAt: loadedAt,
+      ));
+      await database.saveCity(city);
 
-      final saved = await database.loadCarParks();
+      expect(await database.loadCity(), city);
+    });
 
-      expect(saved?.data, unorderedEquals(carParks));
-      expect(saved?.loadedAt, loadedAt);
+    test('returns all details, also when nothing is measured', () async {
+      final notMeasured = KnownCarPark(
+        carPark: testCarPark(id: 2),
+        listedAt: loadedAt,
+      ).withDetail((data: testDetail(freeSpaces: null), loadedAt: later));
+      final city = cityWith([complete, notMeasured]);
+      await database.saveCity(city);
+
+      expect(await database.loadCity(), city);
     });
 
     test('replaces the earlier list', () async {
-      await database.saveCarParks((
-        data: [testCarPark(id: 1), testCarPark(id: 2)],
-        loadedAt: loadedAt,
-      ));
-      final newer = testCarPark(id: 2, listedFreeSpaces: 3);
-      await database.saveCarParks((data: [newer], loadedAt: later));
+      final other = KnownCarPark(
+        carPark: testCarPark(id: 2),
+        listedAt: loadedAt,
+      );
+      await database.saveCity(cityWith([listed, other]));
+      final newer = KnownCarPark(carPark: testCarPark(id: 2), listedAt: later);
+      final city = cityWith([newer], listedAt: later);
+      await database.saveCity(city);
 
-      final saved = await database.loadCarParks();
-
-      expect(saved?.data, [newer]);
-      expect(saved?.loadedAt, later);
-    });
-  });
-
-  group('AppDatabase details', () {
-    test('returns the details that were saved', () async {
-      final measured = testCarParkDetail(carParkId: 1);
-      final unknown = testCarParkDetail(carParkId: 2, freeSpaces: null);
-      await database.saveDetail((data: measured, loadedAt: loadedAt));
-      await database.saveDetail((data: unknown, loadedAt: later));
-
-      expect(await database.loadDetails([1, 2, 3]), {
-        1: (data: measured, loadedAt: loadedAt),
-        2: (data: unknown, loadedAt: later),
-      });
+      expect(await database.loadCity(), city);
     });
 
-    test('replaces an earlier detail', () async {
-      final newer = testCarParkDetail(tariff: 'Tam Gün : 99,00', freeSpaces: 0);
-      await database.saveDetail((
-        data: testCarParkDetail(),
-        loadedAt: loadedAt,
-      ));
-      await database.saveDetail((data: newer, loadedAt: later));
+    test('updates a single car park', () async {
+      await database.saveCity(cityWith([listed]));
+      await database.saveCarPark(complete);
 
-      expect(await database.loadDetails([7]), {
-        7: (data: newer, loadedAt: later),
-      });
+      expect(await database.loadCity(), cityWith([complete]));
     });
   });
 
@@ -106,28 +110,36 @@ void main() {
   });
 
   test('ignores saved values that cannot be read', () async {
-    await database.saveCarParks((data: [testCarPark()], loadedAt: loadedAt));
+    await database.saveCity(
+      cityWith([KnownCarPark(carPark: testCarPark(), listedAt: loadedAt)]),
+    );
     await database.savePlaces('moda', (data: const [], loadedAt: loadedAt));
-    await database.customStatement("UPDATE car_park_rows SET type = 'boat'");
+    await database.customStatement("UPDATE car_parks SET type = 'boat'");
     await database.customStatement(
       "UPDATE place_search_rows SET places = '{}'",
     );
 
-    expect(await database.loadCarParks(), isNull);
+    expect(await database.loadCity(), isNull);
     expect(await database.loadPlaces('moda'), isNull);
   });
 
   test('never shows a list that is only half saved', () async {
-    final carParks = [for (var id = 1; id <= 300; id++) testCarPark(id: id)];
-    await database.saveCarParks((data: carParks, loadedAt: loadedAt));
+    final city = cityWith([
+      for (var id = 1; id <= 300; id++)
+        KnownCarPark(
+          carPark: testCarPark(id: id),
+          listedAt: loadedAt,
+        ),
+    ]);
+    await database.saveCity(city);
 
-    final saving = database.saveCarParks((data: carParks, loadedAt: later));
-    final lists = await Future.wait([
-      for (var i = 0; i < 10; i++) database.loadCarParks(),
+    final saving = database.saveCity(city);
+    final cities = await Future.wait([
+      for (var i = 0; i < 10; i++) database.loadCity(),
     ]);
     await saving;
 
-    expect(lists.map((list) => list?.data.length), everyElement(300));
+    expect(cities.map((city) => city?.carParks.length), everyElement(300));
   });
 
   test('an update replaces tables from earlier versions', () async {
@@ -145,12 +157,19 @@ void main() {
 
     final updated = AppDatabase(NativeDatabase(file));
     addTearDown(updated.close);
-    expect(await updated.loadCarParks(), isNull);
+    expect(await updated.loadCity(), isNull);
+    final tables = await updated
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .map((row) => row.read<String>('name'))
+        .get();
+    expect(tables, unorderedEquals(['car_parks', 'place_search_rows']));
 
-    final carParks = [testCarPark()];
-    await updated.saveCarParks((data: carParks, loadedAt: loadedAt));
+    final city = cityWith([
+      KnownCarPark(carPark: testCarPark(), listedAt: loadedAt),
+    ]);
+    await updated.saveCity(city);
     await updated.savePlaces('taksim', (data: const [], loadedAt: loadedAt));
-    expect((await updated.loadCarParks())?.data, carParks);
+    expect(await updated.loadCity(), city);
     expect(await updated.loadPlaces('taksim'), isNotNull);
   });
 }
