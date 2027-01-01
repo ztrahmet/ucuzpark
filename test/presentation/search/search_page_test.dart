@@ -153,6 +153,48 @@ void main() {
     });
   });
 
+  group('recent destinations', () {
+    testWidgets('are offered again, also without a connection', (tester) async {
+      when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
+      await tester.startApp(placeRepository: places);
+      await searchFor(tester, 'Moda');
+      await tester.tap(find.text('Caferağa, Kadıköy'));
+      await tester.pumpAndSettle();
+      expect(places.recent, [moda]);
+
+      await tester.tap(find.text('Moda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent destinations'), findsOneWidget);
+      await tester.tap(find.text('Caferağa, Kadıköy'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DestinationPage), findsNothing);
+      expect(find.text('Moda'), findsOneWidget);
+      verify(() => places.search(any())).called(1);
+    });
+
+    testWidgets('can be forgotten', (tester) async {
+      const taksim = Place(
+        name: 'Taksim',
+        area: '',
+        location: GeoPoint(41.03, 28.98),
+      );
+      places.recent = [moda, taksim];
+      await tester.pumpPage(const DestinationPage(), placeRepository: places);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Forget Moda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Moda'), findsNothing);
+      expect(find.text('Taksim'), findsOneWidget);
+
+      await tester.tap(find.text('Forget all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent destinations'), findsNothing);
+      expect(places.recent, isEmpty);
+    });
+  });
+
   group('using the current location', () {
     late MockLocationService location;
 

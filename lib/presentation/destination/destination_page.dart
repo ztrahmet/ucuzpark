@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/app_routes.dart';
 import 'package:ucuzpark/presentation/destination/current_location_cubit.dart';
 import 'package:ucuzpark/presentation/destination/current_location_tile.dart';
 import 'package:ucuzpark/presentation/destination/place_search_bloc.dart';
+import 'package:ucuzpark/presentation/destination/recent_places.dart';
 import 'package:ucuzpark/presentation/widgets/error_view.dart';
 import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
@@ -63,6 +67,11 @@ class _DestinationViewState extends State<_DestinationView> {
     context.goTo(AppRoutes.destinationMap, widget.choices);
   }
 
+  void _choosePlace(Place place) {
+    unawaited(context.read<PlaceRepository>().remember(place));
+    _choose(place);
+  }
+
   void _choose(Destination destination) {
     context.goTo(
       AppRoutes.search,
@@ -114,7 +123,12 @@ class _DestinationViewState extends State<_DestinationView> {
             top: false,
             sliver: BlocBuilder<PlaceSearchBloc, PlaceSearchState>(
               builder: (context, state) => switch (state) {
-                PlaceSearchIdle() => _Hint(l10n.destinationTypeMore),
+                PlaceSearchIdle() => SliverMainAxisGroup(
+                  slivers: [
+                    _Hint(l10n.destinationTypeMore),
+                    RecentPlaces(onChosen: _choosePlace),
+                  ],
+                ),
                 PlaceSearchLoading() => const _RestOfPage(LoadingView()),
                 PlaceSearchLoaded(places: []) => _RestOfPage(
                   MessageView(
@@ -125,7 +139,7 @@ class _DestinationViewState extends State<_DestinationView> {
                 ),
                 PlaceSearchLoaded(:final places) => _PlaceList(
                   places,
-                  onChosen: _choose,
+                  onChosen: _choosePlace,
                 ),
                 PlaceSearchFailed(:final error) => _RestOfPage(
                   ErrorView(error: error, onRetry: _search),

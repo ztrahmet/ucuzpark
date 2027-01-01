@@ -38,7 +38,10 @@ void main() {
       ..onLoad = ({required refresh}) async {
         throw const NoConnectionException();
       };
-    places = MockPlaceRepository();
+    places = MockPlaceRepository()
+      ..recent = const [
+        Place(name: 'Taksim', area: '', location: GeoPoint(41, 29)),
+      ];
     when(() => places.search(any())).thenAnswer(
       (_) async => const [
         Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),

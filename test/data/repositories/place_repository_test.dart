@@ -5,6 +5,8 @@ import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/photon/photon_api.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
 
 import '../../helpers/broken_database.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -36,7 +38,7 @@ void main() {
     test('asks Photon for places in Istanbul', () async {
       final repository = repositoryWith([taksim]);
 
-      expect(await repository.search(' Taksim '), hasLength(5));
+      expect(await repository.search('Taksim'), hasLength(5));
 
       final request = server.requests.single;
       expect(request.host, 'photon.komoot.io');
@@ -47,59 +49,49 @@ void main() {
       });
     });
 
-    test('asks only once for the same text', () async {
-      final repository = repositoryWith([taksim]);
-
-      final first = await repository.search('Taksim');
-      final second = await repository.search('taksim ');
-
-      expect(second, first);
-      expect(server.requests, hasLength(1));
-    });
-
-    test('remembers answers after the app was closed', () async {
-      final places = await repositoryWith([taksim]).search('Taksim');
-
-      expect(await repositoryWith([]).search('Taksim'), places);
-    });
-
-    test('asks again after 30 days', () async {
-      await repositoryWith([taksim]).search('Taksim');
-      now = now.add(const Duration(days: 30));
-
-      final repository = repositoryWith([
-        answer(readFixtureText('photon/no_results')),
-      ]);
-      expect(await repository.search('Taksim'), isEmpty);
-    });
-
-    test('uses an old answer without a connection', () async {
-      final places = await repositoryWith([taksim]).search('Taksim');
-      now = now.add(const Duration(days: 90));
-
+    test('says when there is no connection', () async {
       final offline = repositoryWith([
         failWith(DioExceptionType.connectionError),
       ]);
-      expect(await offline.search('Taksim'), places);
-    });
-
-    test('works without its database', () async {
-      await database.breakDown();
-
-      expect(await repositoryWith([taksim]).search('Taksim'), hasLength(5));
-    });
-
-    test('asks again after an error', () async {
-      final repository = repositoryWith([
-        failWith(DioExceptionType.connectionError),
-        taksim,
-      ]);
 
       await expectLater(
-        repository.search('Taksim'),
+        offline.search('Taksim'),
         throwsA(isA<NoConnectionException>()),
       );
-      expect(await repository.search('Taksim'), isNotEmpty);
+    });
+
+    test('remembers chosen places until they are forgotten', () async {
+      const moda = Place(name: 'Moda', area: '', location: GeoPoint(41, 29));
+      const taksim = Place(
+        name: 'Taksim',
+        area: '',
+        location: GeoPoint(41, 28),
+      );
+      final repository = repositoryWith([]);
+
+      await repository.remember(moda);
+      now = now.add(const Duration(minutes: 1));
+      await repository.remember(taksim);
+      expect(await repository.watchRecent().first, [taksim, moda]);
+
+      await repository.forget(taksim);
+      expect(await repository.watchRecent().first, [moda]);
+
+      await repository.forgetAll();
+      expect(await repository.watchRecent().first, isEmpty);
+    });
+
+    test('shows no error when the database is broken', () async {
+      await database.breakDown();
+      final repository = repositoryWith([]);
+      const moda = Place(name: 'Moda', area: '', location: GeoPoint(41, 29));
+
+      await repository.remember(moda);
+      final watching = repository.watchRecent().listen(
+        (_) => fail('Nothing is known'),
+      );
+      addTearDown(watching.cancel);
+      await pumpEventQueue();
     });
   });
 }

@@ -93,6 +93,21 @@
   "@destinationTypeMore": {
     "description": "Shown while the text is too short to search."
   },
+  "destinationRecent": "Recent destinations",
+  "@destinationRecent": {
+    "description": "Title above places the user has chosen before."
+  },
+  "destinationForget": "Forget {name}",
+  "@destinationForget": {
+    "description": "Button that removes one recent destination.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Taksim" }
+    }
+  },
+  "destinationForgetAll": "Forget all",
+  "@destinationForgetAll": {
+    "description": "Button that removes all recent destinations."
+  },
   "destinationNotFoundTitle": "No place found",
   "@destinationNotFoundTitle": {
     "description": "Title when a destination search has no result."
@@ -453,7 +468,7 @@
   "@aboutPrivacyTitle": {
     "description": "Heading on the About screen."
   },
-  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. The services that deliver car parks and map images can tell which area you are looking at.",
+  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. Your last 10 destinations are kept on this phone only, and you can delete them. The services that deliver car parks and map images can tell which area you are looking at.",
   "@aboutPrivacyBody": {
     "description": "Explains what happens with data."
   },

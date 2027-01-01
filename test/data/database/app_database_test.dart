@@ -6,8 +6,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/ispark/car_park_parser.dart';
-import 'package:ucuzpark/data/photon/place_parser.dart';
 import 'package:ucuzpark/domain/models/city_parking.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/known_car_park.dart';
 
 import '../../helpers/car_parks.dart';
@@ -83,29 +84,61 @@ void main() {
     });
   });
 
-  group('AppDatabase places', () {
-    test('returns the places that were saved for a text', () async {
-      final places = parsePlaces(readFixture('photon/taksim'));
-      await database.savePlaces('taksim', (data: places, loadedAt: loadedAt));
+  group('AppDatabase recent destinations', () {
+    Place place(int number) => Place(
+      name: 'Place $number',
+      area: 'Kadıköy',
+      location: const GeoPoint(41, 29),
+    );
 
-      final saved = await database.loadPlaces('taksim');
+    DateTime at(int minute) => loadedAt.add(Duration(minutes: minute));
 
-      expect(saved?.data, places);
-      expect(saved?.loadedAt, loadedAt);
-      expect(await database.loadPlaces('moda'), isNull);
+    Future<List<Place>> recent() => database.watchRecentDestinations().first;
+
+    test('are returned with the latest first', () async {
+      expect(await recent(), isEmpty);
+      await database.saveRecentDestination(place(1), usedAt: at(1));
+      await database.saveRecentDestination(place(2), usedAt: at(2));
+      expect(await recent(), [place(2), place(1)]);
+
+      await database.saveRecentDestination(place(1), usedAt: at(3));
+      expect(await recent(), [place(1), place(2)]);
     });
 
-    test('keeps the 100 latest searches', () async {
-      for (var i = 0; i < 101; i++) {
-        await database.savePlaces('search $i', (
-          data: const [],
-          loadedAt: loadedAt.add(Duration(minutes: i)),
-        ));
+    test('are the 10 latest', () async {
+      for (var i = 1; i <= 12; i++) {
+        await database.saveRecentDestination(place(i), usedAt: at(i));
       }
 
-      expect(await database.loadPlaces('search 0'), isNull);
-      expect(await database.loadPlaces('search 1'), isNotNull);
-      expect(await database.loadPlaces('search 100'), isNotNull);
+      expect(await recent(), [for (var i = 12; i > 2; i--) place(i)]);
+    });
+
+    test('can be deleted, one or all', () async {
+      for (var i = 1; i <= 3; i++) {
+        await database.saveRecentDestination(place(i), usedAt: at(i));
+      }
+
+      await database.deleteRecentDestination(place(2));
+      expect(await recent(), [place(3), place(1)]);
+
+      await database.deleteRecentDestinations();
+      expect(await recent(), isEmpty);
+    });
+
+    test('are shown again after every change', () async {
+      final shown = <int>[];
+      final watching = database.watchRecentDestinations().listen(
+        (places) => shown.add(places.length),
+      );
+      addTearDown(watching.cancel);
+      await pumpEventQueue();
+
+      await database.saveRecentDestination(place(1), usedAt: at(1));
+      await pumpEventQueue();
+      await database.deleteRecentDestinations();
+      await pumpEventQueue();
+
+      expect(shown, [0, 1, 0]);
     });
   });
 
@@ -113,14 +146,9 @@ void main() {
     await database.saveCity(
       cityWith([KnownCarPark(carPark: testCarPark(), listedAt: loadedAt)]),
     );
-    await database.savePlaces('moda', (data: const [], loadedAt: loadedAt));
     await database.customStatement("UPDATE car_parks SET type = 'boat'");
-    await database.customStatement(
-      "UPDATE place_search_rows SET places = '{}'",
-    );
 
     expect(await database.loadCity(), isNull);
-    expect(await database.loadPlaces('moda'), isNull);
   });
 
   test('never shows a list that is only half saved', () async {
@@ -153,6 +181,7 @@ void main() {
     await old.runCustom(
       'CREATE TABLE detail_rows (car_park_id INTEGER PRIMARY KEY)',
     );
+    await old.runCustom('CREATE TABLE place_search_rows (places TEXT)');
     await old.close();
 
     final updated = AppDatabase(NativeDatabase(file));
@@ -162,15 +191,13 @@ void main() {
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .map((row) => row.read<String>('name'))
         .get();
-    expect(tables, unorderedEquals(['car_parks', 'place_search_rows']));
+    expect(tables, unorderedEquals(['car_parks', 'recent_destinations']));
 
     final city = cityWith([
       KnownCarPark(carPark: testCarPark(), listedAt: loadedAt),
     ]);
     await updated.saveCity(city);
-    await updated.savePlaces('taksim', (data: const [], loadedAt: loadedAt));
     expect(await updated.loadCity(), city);
-    expect(await updated.loadPlaces('taksim'), isNotNull);
   });
 }
 
