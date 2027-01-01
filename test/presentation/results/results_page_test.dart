@@ -499,6 +499,21 @@ void main() {
       expect(find.byType(ParkingOptionCard), findsOneWidget);
     });
 
+    testWidgets('says when only a car park farther away was found', (
+      tester,
+    ) async {
+      await openLoadedResults(tester, [testOption(meters: 2400)]);
+      const notice = 'No car park within 1 km. This is the nearest one.';
+      expect(find.text(notice), findsOneWidget);
+      expect(find.byType(ParkingOptionCard), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Show map'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+      final map = tester.widget<AppMap>(find.byType(AppMap));
+      expect(map.radiusInMeters, 2400);
+    });
+
     testWidgets('follows changes of the search', (tester) async {
       await openLoadedResults(tester, [testOption()]);
       final loads = parking.loads.length;

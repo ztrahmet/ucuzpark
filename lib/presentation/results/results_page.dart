@@ -15,6 +15,7 @@ import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
 import 'package:ucuzpark/presentation/widgets/progress_line.dart';
 import 'package:ucuzpark/presentation/widgets/return_listener.dart';
+import 'package:ucuzpark/presentation/widgets/warning_text.dart';
 
 /// The car parks near a destination, cheapest first, as a list or on a map.
 class ResultsPage extends StatefulWidget {
@@ -143,6 +144,35 @@ class _NothingNearby extends StatelessWidget {
   }
 }
 
+/// What the user should know about the results. Empty if they are as expected.
+class _Notices extends StatelessWidget {
+  const _Notices(this.search, this.state);
+
+  final ParkingSearch search;
+  final ResultsLoaded state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final radius = search.radiusInMeters;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SavedDataNotice(state),
+        if (state.options.every((option) => option.meters > radius))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: WarningText(
+              l10n.resultsNearestOnly(l10n.distance(radius)),
+              icon: Icons.info_outline,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Says why the results are not the latest ones. Empty if they are.
 class _SavedDataNotice extends StatelessWidget {
   const _SavedDataNotice(this.state);
@@ -188,7 +218,7 @@ class _OptionMap extends StatelessWidget {
             constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
             child: SafeArea(
               bottom: false,
-              child: SingleChildScrollView(child: _SavedDataNotice(state)),
+              child: SingleChildScrollView(child: _Notices(search, state)),
             ),
           ),
           Expanded(
@@ -232,7 +262,7 @@ class _OptionList extends StatelessWidget {
           padding: const EdgeInsets.all(16)
               .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
           children: [
-            _SavedDataNotice(state),
+            _Notices(search, state),
             Text(
               search.visit.isLater(now)
                   ? l10n.resultsHeaderLater(

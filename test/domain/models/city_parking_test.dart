@@ -61,8 +61,12 @@ void main() {
       expect(idsNear(1000), [1, 2]);
     });
 
-    test('is empty when nothing is near', () {
-      expect(idsNear(100), isEmpty);
+    test('finds only the nearest when none is within the radius', () {
+      expect(idsNear(100), [1]);
+    });
+
+    test('finds nothing in an empty city', () {
+      expect(idsNear(1000, among: cityWith([])), isEmpty);
     });
 
     test('does not limit how many car parks it finds', () {

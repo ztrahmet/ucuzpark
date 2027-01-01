@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
@@ -29,6 +31,14 @@ class _ResultsMapState extends State<ResultsMap> {
     final colors = Theme.of(context).colorScheme;
     final destination = widget.search.destination.location;
     final radius = widget.search.radiusInMeters;
+    // The only result may be farther away than the user wanted.
+    final nearest = widget.options.fold(
+      double.infinity,
+      (meters, option) => min(meters, option.meters),
+    );
+    final visibleRadius = nearest.isFinite
+        ? max(radius, nearest.ceil())
+        : radius;
     final selected = widget.options
         .where((option) => option.carPark.id == _selectedId)
         .firstOrNull;
@@ -42,10 +52,10 @@ class _ResultsMapState extends State<ResultsMap> {
               context: context,
               removeBottom: selected != null,
               child: AppMap(
-                // Shows the whole area again when the radius changes.
-                key: ValueKey(radius),
+                // Shows the whole area again when it changes.
+                key: ValueKey(visibleRadius),
                 center: destination,
-                radiusInMeters: radius,
+                radiusInMeters: visibleRadius,
                 onTap: (_) => setState(() => _selectedId = null),
                 layers: [
                   CircleLayer(

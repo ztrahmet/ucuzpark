@@ -226,6 +226,13 @@
   "@resultsEmptyTitle": {
     "description": "Title when there is no car park within the radius."
   },
+  "resultsNearestOnly": "No car park within {radius}. This is the nearest one.",
+  "@resultsNearestOnly": {
+    "description": "Shown above a single result that is farther away than the user wanted.",
+    "placeholders": {
+      "radius": { "type": "String", "example": "500 m" }
+    }
+  },
   "resultsEmptyBody": "There is no İSPARK car park within {radius} of your destination. Try a larger distance.",
   "@resultsEmptyBody": {
     "description": "Text when there is no car park within the radius.",

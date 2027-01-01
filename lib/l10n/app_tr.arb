@@ -47,6 +47,7 @@
   "resultsOnStreetOutsideHours": "Çalışma saatleri dışında ({hours}). Tabelaya bakın.",
   "resultsOnStreetEndsEarly": "Çalışma saatleri kalış sürenizden önce bitiyor ({hours})",
   "resultsEmptyTitle": "Yakınlarda otopark yok",
+  "resultsNearestOnly": "{radius} içinde otopark yok. En yakını bu.",
   "resultsEmptyBody": "Gideceğiniz yerin {radius} çevresinde İSPARK otoparkı yok. Daha uzak bir mesafe deneyin.",
   "resultsChangeSearch": "Aramayı değiştir",
   "resultsShowUnavailable": "Dolu ve kapalı otoparkları göster ({count})",

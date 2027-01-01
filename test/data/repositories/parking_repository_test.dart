@@ -99,10 +99,11 @@ void main() {
       verifyNever(() => api.fetchCarParkDetail(3));
     });
 
-    test('finds nothing when no car park is near', () async {
+    test('finds the nearest with its price when none is near', () async {
       whenListHas([far]);
+      whenDetailIs(3, 'Tam Gün : 70,00');
 
-      expect(await load(), isEmpty);
+      expect(pricesOf(await load()), [(3, 7000)]);
     });
 
     test('loads the list again after 5 minutes', () async {
@@ -239,7 +240,7 @@ void main() {
       await pumpEventQueue();
       expect(shown, isEmpty);
 
-      whenListHas([far]);
+      whenListHas([]);
       await repository.loadParking(search);
       expect(shown.last, isEmpty);
       expect(shown, isNotEmpty);

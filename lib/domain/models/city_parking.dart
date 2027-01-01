@@ -41,16 +41,17 @@ class CityParking extends Equatable {
   }
 
   /// The car parks at most [radiusInMeters] away from [center], nearest first.
+  /// If there are none, only the nearest one.
   List<KnownCarPark> near(GeoPoint center, {required int radiusInMeters}) {
-    final near =
-        [
-            for (final known in carParks)
-              (known: known, meters: known.carPark.location.metersTo(center)),
-          ]
-          ..removeWhere((item) => item.meters > radiusInMeters)
-          ..sort((a, b) => a.meters.compareTo(b.meters));
+    final byDistance = [
+      for (final known in carParks)
+        (known: known, meters: known.carPark.location.metersTo(center)),
+    ]..sort((a, b) => a.meters.compareTo(b.meters));
 
-    return [for (final item in near) item.known];
+    return [
+      for (final (index, item) in byDistance.indexed)
+        if (index == 0 || item.meters <= radiusInMeters) item.known,
+    ];
   }
 
   @override
