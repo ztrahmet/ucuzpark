@@ -9,7 +9,6 @@ class CarPark extends Equatable {
   const CarPark({
     required this.id,
     required this.name,
-    required this.district,
     required this.location,
     required this.type,
     required this.capacity,
@@ -20,7 +19,6 @@ class CarPark extends Equatable {
 
   final int id;
   final String name;
-  final String district;
   final GeoPoint location;
   final CarParkType type;
   final int capacity;
@@ -48,7 +46,6 @@ class CarPark extends Equatable {
   List<Object> get props => [
     id,
     name,
-    district,
     location,
     type,
     capacity,

@@ -17,7 +17,6 @@ void main() {
       'workHours': '24 Saat',
       'parkType': 'AÇIK OTOPARK',
       'freeTime': 15,
-      'district': 'ÜMRANİYE',
       'isOpen': 0,
       ...changes,
     };
@@ -33,7 +32,6 @@ void main() {
         const CarPark(
           id: 3068,
           name: '15 Temmuz Şehitler Meydanı Zeminaltı Otoparkı',
-          district: 'ÜMRANİYE',
           location: GeoPoint(41.0246, 29.0915),
           type: CarParkType.covered,
           capacity: 1029,

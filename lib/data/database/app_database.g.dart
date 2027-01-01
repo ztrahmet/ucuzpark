@@ -27,17 +27,6 @@ class $CarParkRowsTable extends CarParkRows
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _districtMeta = const VerificationMeta(
-    'district',
-  );
-  @override
-  late final GeneratedColumn<String> district = GeneratedColumn<String>(
-    'district',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _latitudeMeta = const VerificationMeta(
     'latitude',
   );
@@ -128,7 +117,6 @@ class $CarParkRowsTable extends CarParkRows
   List<GeneratedColumn> get $columns => [
     id,
     name,
-    district,
     latitude,
     longitude,
     type,
@@ -160,14 +148,6 @@ class $CarParkRowsTable extends CarParkRows
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
-    }
-    if (data.containsKey('district')) {
-      context.handle(
-        _districtMeta,
-        district.isAcceptableOrUnknown(data['district']!, _districtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_districtMeta);
     }
     if (data.containsKey('latitude')) {
       context.handle(
@@ -248,10 +228,6 @@ class $CarParkRowsTable extends CarParkRows
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      district: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}district'],
-      )!,
       latitude: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}latitude'],
@@ -301,7 +277,6 @@ class $CarParkRowsTable extends CarParkRows
 class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   final int id;
   final String name;
-  final String district;
   final double latitude;
   final double longitude;
   final CarParkType type;
@@ -313,7 +288,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   const CarParkRow({
     required this.id,
     required this.name,
-    required this.district,
     required this.latitude,
     required this.longitude,
     required this.type,
@@ -328,7 +302,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
-    map['district'] = Variable<String>(district);
     map['latitude'] = Variable<double>(latitude);
     map['longitude'] = Variable<double>(longitude);
     {
@@ -348,7 +321,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     return CarParkRowsCompanion(
       id: Value(id),
       name: Value(name),
-      district: Value(district),
       latitude: Value(latitude),
       longitude: Value(longitude),
       type: Value(type),
@@ -368,7 +340,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     return CarParkRow(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      district: serializer.fromJson<String>(json['district']),
       latitude: serializer.fromJson<double>(json['latitude']),
       longitude: serializer.fromJson<double>(json['longitude']),
       type: $CarParkRowsTable.$convertertype.fromJson(
@@ -387,7 +358,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
-      'district': serializer.toJson<String>(district),
       'latitude': serializer.toJson<double>(latitude),
       'longitude': serializer.toJson<double>(longitude),
       'type': serializer.toJson<String>(
@@ -404,7 +374,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   CarParkRow copyWith({
     int? id,
     String? name,
-    String? district,
     double? latitude,
     double? longitude,
     CarParkType? type,
@@ -416,7 +385,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   }) => CarParkRow(
     id: id ?? this.id,
     name: name ?? this.name,
-    district: district ?? this.district,
     latitude: latitude ?? this.latitude,
     longitude: longitude ?? this.longitude,
     type: type ?? this.type,
@@ -430,7 +398,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     return CarParkRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      district: data.district.present ? data.district.value : this.district,
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
       type: data.type.present ? data.type.value : this.type,
@@ -451,7 +418,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     return (StringBuffer('CarParkRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('district: $district, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('type: $type, ')
@@ -468,7 +434,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   int get hashCode => Object.hash(
     id,
     name,
-    district,
     latitude,
     longitude,
     type,
@@ -484,7 +449,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       (other is CarParkRow &&
           other.id == this.id &&
           other.name == this.name &&
-          other.district == this.district &&
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
           other.type == this.type &&
@@ -498,7 +462,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
 class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
   final Value<int> id;
   final Value<String> name;
-  final Value<String> district;
   final Value<double> latitude;
   final Value<double> longitude;
   final Value<CarParkType> type;
@@ -510,7 +473,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
   const CarParkRowsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
-    this.district = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.type = const Value.absent(),
@@ -523,7 +485,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
   CarParkRowsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
-    required String district,
     required double latitude,
     required double longitude,
     required CarParkType type,
@@ -533,7 +494,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     required int freeMinutes,
     required DateTime loadedAt,
   }) : name = Value(name),
-       district = Value(district),
        latitude = Value(latitude),
        longitude = Value(longitude),
        type = Value(type),
@@ -545,7 +505,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
   static Insertable<CarParkRow> custom({
     Expression<int>? id,
     Expression<String>? name,
-    Expression<String>? district,
     Expression<double>? latitude,
     Expression<double>? longitude,
     Expression<String>? type,
@@ -558,7 +517,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
-      if (district != null) 'district': district,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       if (type != null) 'type': type,
@@ -573,7 +531,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
   CarParkRowsCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
-    Value<String>? district,
     Value<double>? latitude,
     Value<double>? longitude,
     Value<CarParkType>? type,
@@ -586,7 +543,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     return CarParkRowsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
-      district: district ?? this.district,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       type: type ?? this.type,
@@ -606,9 +562,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
-    }
-    if (district.present) {
-      map['district'] = Variable<String>(district.value);
     }
     if (latitude.present) {
       map['latitude'] = Variable<double>(latitude.value);
@@ -644,7 +597,6 @@ class CarParkRowsCompanion extends UpdateCompanion<CarParkRow> {
     return (StringBuffer('CarParkRowsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('district: $district, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('type: $type, ')
@@ -1359,7 +1311,6 @@ typedef $$CarParkRowsTableCreateCompanionBuilder =
     CarParkRowsCompanion Function({
       Value<int> id,
       required String name,
-      required String district,
       required double latitude,
       required double longitude,
       required CarParkType type,
@@ -1373,7 +1324,6 @@ typedef $$CarParkRowsTableUpdateCompanionBuilder =
     CarParkRowsCompanion Function({
       Value<int> id,
       Value<String> name,
-      Value<String> district,
       Value<double> latitude,
       Value<double> longitude,
       Value<CarParkType> type,
@@ -1400,11 +1350,6 @@ class $$CarParkRowsTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get district => $composableBuilder(
-    column: $table.district,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1469,11 +1414,6 @@ class $$CarParkRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get district => $composableBuilder(
-    column: $table.district,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<double> get latitude => $composableBuilder(
     column: $table.latitude,
     builder: (column) => ColumnOrderings(column),
@@ -1529,9 +1469,6 @@ class $$CarParkRowsTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get district =>
-      $composableBuilder(column: $table.district, builder: (column) => column);
 
   GeneratedColumn<double> get latitude =>
       $composableBuilder(column: $table.latitude, builder: (column) => column);
@@ -1595,7 +1532,6 @@ class $$CarParkRowsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String> district = const Value.absent(),
                 Value<double> latitude = const Value.absent(),
                 Value<double> longitude = const Value.absent(),
                 Value<CarParkType> type = const Value.absent(),
@@ -1607,7 +1543,6 @@ class $$CarParkRowsTableTableManager
               }) => CarParkRowsCompanion(
                 id: id,
                 name: name,
-                district: district,
                 latitude: latitude,
                 longitude: longitude,
                 type: type,
@@ -1621,7 +1556,6 @@ class $$CarParkRowsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
-                required String district,
                 required double latitude,
                 required double longitude,
                 required CarParkType type,
@@ -1633,7 +1567,6 @@ class $$CarParkRowsTableTableManager
               }) => CarParkRowsCompanion.insert(
                 id: id,
                 name: name,
-                district: district,
                 latitude: latitude,
                 longitude: longitude,
                 type: type,

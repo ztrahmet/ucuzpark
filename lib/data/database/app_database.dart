@@ -28,7 +28,6 @@ extension SavedAge<T> on Saved<T> {
 class CarParkRows extends Table {
   IntColumn get id => integer()();
   TextColumn get name => text()();
-  TextColumn get district => text()();
   RealColumn get latitude => real()();
   RealColumn get longitude => real()();
   TextColumn get type => textEnum<CarParkType>()();
@@ -114,12 +113,17 @@ class AppDatabase extends _$AppDatabase {
   static const _maxPlaceSearches = 100;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
       if (from < 2) await migrator.createTable(placeSearchRows);
+      if (from < 3) {
+        // Only a copy, so it is loaded again instead of converted.
+        await migrator.deleteTable(carParkRows.actualTableName);
+        await migrator.createTable(carParkRows);
+      }
     },
   );
 
@@ -134,7 +138,6 @@ class AppDatabase extends _$AppDatabase {
               CarParkRowsCompanion.insert(
                 id: Value(carPark.id),
                 name: carPark.name,
-                district: carPark.district,
                 latitude: carPark.location.latitude,
                 longitude: carPark.location.longitude,
                 type: carPark.type,
@@ -162,7 +165,6 @@ class AppDatabase extends _$AppDatabase {
           CarPark(
             id: row.id,
             name: row.name,
-            district: row.district,
             location: GeoPoint(row.latitude, row.longitude),
             type: row.type,
             capacity: row.capacity,

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart'
+    show OpeningDetails, QueryExecutor, QueryExecutorUser;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
@@ -128,23 +130,40 @@ void main() {
     expect(lists.map((list) => list?.data.length), everyElement(300));
   });
 
-  test('an update from version 1 keeps the saved car parks', () async {
-    final carPark = testCarPark();
-    // Builds a version 1 database, which has no table for places.
+  test('an update replaces tables from earlier versions', () async {
     final file = await _emptyFile();
-    final old = AppDatabase(NativeDatabase(file));
-    await old.saveCarParks((data: [carPark], loadedAt: loadedAt));
-    await old.customStatement('DROP TABLE place_search_rows');
-    await old.customStatement('PRAGMA user_version = 1');
+    final old = NativeDatabase(file);
+    await old.ensureOpen(_Version1());
+    await old.runCustom(
+      'CREATE TABLE car_park_rows (id INTEGER PRIMARY KEY, district TEXT)',
+    );
+    await old.runCustom("INSERT INTO car_park_rows VALUES (7, 'KADIKÖY')");
+    await old.runCustom(
+      'CREATE TABLE detail_rows (car_park_id INTEGER PRIMARY KEY)',
+    );
     await old.close();
 
     final updated = AppDatabase(NativeDatabase(file));
     addTearDown(updated.close);
+    expect(await updated.loadCarParks(), isNull);
 
-    expect((await updated.loadCarParks())?.data, [carPark]);
+    final carParks = [testCarPark()];
+    await updated.saveCarParks((data: carParks, loadedAt: loadedAt));
     await updated.savePlaces('taksim', (data: const [], loadedAt: loadedAt));
+    expect((await updated.loadCarParks())?.data, carParks);
     expect(await updated.loadPlaces('taksim'), isNotNull);
   });
+}
+
+class _Version1 extends QueryExecutorUser {
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 Future<File> _emptyFile() async {

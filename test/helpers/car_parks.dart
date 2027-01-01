@@ -28,7 +28,6 @@ CarPark testCarPark({
   return CarPark(
     id: id,
     name: 'Test Otoparkı $id',
-    district: 'KADIKÖY',
     location: location,
     type: CarParkType.openAir,
     capacity: 100,

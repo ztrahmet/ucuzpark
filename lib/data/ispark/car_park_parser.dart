@@ -36,7 +36,6 @@ CarPark _parseCarPark(Map<String, dynamic> json) {
   return CarPark(
     id: id,
     name: json.readString('parkName'),
-    district: json.readString('district'),
     location: GeoPoint(
       json.readDecimalText('lat'),
       json.readDecimalText('lng'),
