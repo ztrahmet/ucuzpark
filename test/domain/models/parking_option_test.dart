@@ -59,6 +59,23 @@ void main() {
       expect(option.isAvailable, isTrue);
     });
 
+    test('knows up to which stay the price is the same', () {
+      Duration? longestStay(String tariff, {String workHours = '24 Saat'}) {
+        return evaluate(
+          carPark: testCarPark(workHours: workHours),
+          detail: testDetail(tariff: tariff).detail,
+        ).longestStay;
+      }
+
+      const upTo4Hours = '0-4 Saat : 90,00;Tam Gün : 200,00';
+      expect(longestStay(upTo4Hours), const Duration(hours: 4));
+      expect(longestStay('0-1 Saat : 90,00;Tam Gün : 200,00'), isNull);
+      expect(longestStay(''), isNull);
+      // It is 12:00, so nobody can stay for 4 hours here.
+      expect(longestStay(upTo4Hours, workHours: '08:00-15:00'), isNull);
+      expect(longestStay(upTo4Hours, workHours: '?'), isNotNull);
+    });
+
     test('is free within the free minutes', () {
       final option = evaluate(
         carPark: testCarPark(freeMinutes: 60),

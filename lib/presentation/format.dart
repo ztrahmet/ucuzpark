@@ -42,13 +42,12 @@ extension Format on AppLocalizations {
     _ => resultsPriceUnknown,
   };
 
-  /// The longest stay that costs the same as [stay]. Null if there is no longer
-  /// one.
-  String? samePrice(ParkingOption option, Duration stay) {
-    final longest = option.price?.maxMinutes ?? 0;
-    if (longest <= stay.inMinutes) return null;
-    return resultsSamePrice(duration(Duration(minutes: longest)));
-  }
+  /// Up to which stay the price of [option] is the same. Null if it is not
+  /// worth telling.
+  String? samePrice(ParkingOption option) => switch (option.longestStay) {
+    final longest? => resultsSamePrice(duration(longest)),
+    null => null,
+  };
 
   /// Shows a moment as date and time in Istanbul.
   String istanbulTime(DateTime moment) {

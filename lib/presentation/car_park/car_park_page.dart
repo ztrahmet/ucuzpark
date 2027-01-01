@@ -137,7 +137,7 @@ class _CarParkBody extends StatelessWidget {
                   )
                 : l10n.carParkEstimate(l10n.duration(visit.stay)),
           ),
-          if (l10n.samePrice(option, visit.stay) case final text?) Text(text),
+          if (l10n.samePrice(option) case final text?) Text(text),
           if (carPark.freeMinutes > 0 && option.kurus != null)
             Text(l10n.carParkFreeMinutes(carPark.freeMinutes)),
           if (state.error case final error?)

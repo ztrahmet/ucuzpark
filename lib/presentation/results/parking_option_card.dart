@@ -43,7 +43,7 @@ class ParkingOptionCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (l10n.samePrice(option, search.visit.stay) case final text?)
+              if (l10n.samePrice(option) case final text?)
                 Text(text, style: theme.textTheme.bodySmall),
               Text(option.carPark.name, style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
