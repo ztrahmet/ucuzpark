@@ -9,6 +9,7 @@ import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 import 'package:ucuzpark/presentation/map/app_map.dart';
@@ -29,7 +30,7 @@ void main() {
       area: 'Kadıköy',
       location: GeoPoint(41, 29),
     ),
-    stay: Duration(hours: 2),
+    visit: Visit(stay: Duration(hours: 2)),
     radius: SearchRadius.km1,
   );
 

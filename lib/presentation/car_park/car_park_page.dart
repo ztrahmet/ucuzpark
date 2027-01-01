@@ -48,7 +48,10 @@ class CarParkPage extends StatelessWidget {
             ),
             body: switch (state) {
               CarParkLoading() => const LoadingView(),
-              CarParkLoaded() => _CarParkBody(state: state, stay: search.stay),
+              CarParkLoaded() => _CarParkBody(
+                state: state,
+                stay: search.visit.stay,
+              ),
               CarParkFailed(:final error) => ErrorView(
                 error: error,
                 onRetry: context.read<CarParkCubit>().load,

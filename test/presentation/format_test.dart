@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 
@@ -50,8 +50,8 @@ void main() {
   });
 
   test('every stay has its own text', () {
-    final texts = ParkingSearch.stays.map(english.duration).toSet();
+    final texts = Visit.stays.map(english.duration).toSet();
 
-    expect(texts, hasLength(ParkingSearch.stays.length));
+    expect(texts, hasLength(Visit.stays.length));
   });
 }

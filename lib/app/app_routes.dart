@@ -2,6 +2,7 @@ import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 
 /// The addresses of all pages.
 ///
@@ -54,13 +55,17 @@ abstract final class AppRoutes {
   static ParkingSearch? readSearch(Uri address) {
     final query = address.queryParameters;
     final destination = readDestination(address);
-    final stay = ParkingSearch.stays
+    final stay = Visit.stays
         .where((stay) => '${stay.inMinutes}' == query['stay'])
         .firstOrNull;
     final radius = SearchRadius.values.asNameMap()[query['radius']];
     if (destination == null || stay == null || radius == null) return null;
 
-    return ParkingSearch(destination: destination, stay: stay, radius: radius);
+    return ParkingSearch(
+      destination: destination,
+      visit: Visit(stay: stay),
+      radius: radius,
+    );
   }
 
   static String _address(String path, Map<String, String> query) {
@@ -69,7 +74,7 @@ abstract final class AppRoutes {
 
   static Map<String, String> _writeSearch(ParkingSearch search) => {
     ..._writeDestination(search.destination),
-    'stay': '${search.stay.inMinutes}',
+    'stay': '${search.visit.stay.inMinutes}',
     'radius': search.radius.name,
   };
 

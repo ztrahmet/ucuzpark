@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 import 'package:ucuzpark/presentation/destination/destination_page.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
@@ -20,7 +21,7 @@ void main() {
   const moda = Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29));
   const search = ParkingSearch(
     destination: moda,
-    stay: Duration(hours: 24),
+    visit: Visit(stay: Duration(hours: 24)),
     radius: SearchRadius.km2,
   );
 

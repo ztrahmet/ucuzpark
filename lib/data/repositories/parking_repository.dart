@@ -164,7 +164,7 @@ class ParkingRepository {
           ? detail.loadedAt
           : list.loadedAt,
       search: search,
-      arrival: _now(),
+      now: _now(),
     );
   }
 

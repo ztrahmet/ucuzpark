@@ -6,6 +6,7 @@ import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 
 /// 12:00 in Istanbul.
@@ -13,7 +14,7 @@ final testTime = DateTime.utc(2026, 6, 15, 9);
 
 const testSearch = ParkingSearch(
   destination: Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29)),
-  stay: Duration(hours: 3),
+  visit: Visit(stay: Duration(hours: 3)),
   radius: SearchRadius.km1,
 );
 

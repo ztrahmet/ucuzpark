@@ -6,7 +6,7 @@ import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
 
-/// A car park, judged for one search and one arrival time.
+/// A car park, judged for one search.
 class ParkingOption extends Equatable {
   const ParkingOption({
     required this.carPark,
@@ -25,8 +25,11 @@ class ParkingOption extends Equatable {
     required FreeSpaces? freeSpaces,
     required DateTime dataFrom,
     required ParkingSearch search,
-    required DateTime arrival,
+    required DateTime now,
   }) {
+    final arrival = search.visit.arrivalAt(now);
+    final stay = search.visit.stay;
+
     return ParkingOption(
       carPark: carPark,
       detail: detail,
@@ -35,10 +38,10 @@ class ParkingOption extends Equatable {
       kurus: detail == null
           ? null
           : parseTariff(detail.tariff)
-                .kurusFor(search.stay, freeMinutes: carPark.freeMinutes),
+                .kurusFor(stay, freeMinutes: carPark.freeMinutes),
       meters: carPark.location.metersTo(search.destination.location),
       openingStatus: OpeningHours.tryParse(carPark.workHours)
-          ?.statusFor(arrival: arrival, stay: search.stay),
+          ?.statusFor(arrival: arrival, stay: stay),
       dataFrom: dataFrom,
     );
   }

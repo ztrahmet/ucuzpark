@@ -6,6 +6,7 @@ import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 
 import '../../helpers/car_parks.dart';
@@ -19,18 +20,19 @@ void main() {
     CarPark? carPark,
     CarParkDetail? detail,
     FreeSpaces? freeSpaces,
+    DateTime? arrival,
   }) {
     return ParkingOption.evaluate(
       carPark: carPark ?? testCarPark(),
       detail: detail,
       freeSpaces: freeSpaces,
       dataFrom: testTime,
-      search: const ParkingSearch(
-        destination: MapPoint(GeoPoint(41.01, 29)),
-        stay: Duration(hours: 1),
+      search: ParkingSearch(
+        destination: const MapPoint(GeoPoint(41.01, 29)),
+        visit: Visit(stay: const Duration(hours: 1), arrival: arrival),
         radius: SearchRadius.km2,
       ),
-      arrival: testTime,
+      now: testTime,
     );
   }
 
@@ -105,6 +107,20 @@ void main() {
 
       expect(option.isClosed, isTrue);
       expect(option.isAvailable, isFalse);
+    });
+
+    test('is judged for the planned arrival', () {
+      final option = evaluate(
+        // It is 12:00 now.
+        carPark: testCarPark(workHours: '14:00-18:00'),
+        freeSpaces: free(0),
+        arrival: testTime.add(const Duration(hours: 3)),
+      );
+
+      expect(option.openingStatus, OpeningStatus.open);
+      // Nobody knows how many spaces will be free then.
+      expect(option.areFreeSpacesOutdated, isTrue);
+      expect(option.isAvailable, isTrue);
     });
 
     test('has an unknown price without a detail', () {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/widgets/return_listener.dart';
@@ -62,7 +63,7 @@ class _SearchPageState extends State<SearchPage> with RestorationMixin {
 
     final search = ParkingSearch(
       destination: destination,
-      stay: _stay,
+      visit: Visit(stay: _stay),
       radius: _radius.value,
     );
     unawaited(context.push(AppRoutes.resultsFor(search)));
@@ -191,7 +192,7 @@ class _StaySlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const stays = ParkingSearch.stays;
+    const stays = Visit.stays;
     String text(double index) => context.l10n.duration(stays[index.round()]);
 
     return Column(

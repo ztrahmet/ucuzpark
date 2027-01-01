@@ -11,6 +11,7 @@ import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 
 import '../../helpers/broken_database.dart';
@@ -25,7 +26,7 @@ void main() {
 
   const search = ParkingSearch(
     destination: Place(name: 'Moda', area: '', location: GeoPoint(41, 29)),
-    stay: Duration(hours: 1),
+    visit: Visit(stay: Duration(hours: 1)),
     radius: SearchRadius.km1,
   );
   const closesAt6 = '08:00-18:00';
@@ -343,7 +344,7 @@ void main() {
         repository.findParking(
           ParkingSearch(
             destination: MapPoint(far.location),
-            stay: search.stay,
+            visit: search.visit,
             radius: search.radius,
           ),
         ),

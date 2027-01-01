@@ -184,7 +184,7 @@ class _OptionList extends StatelessWidget {
           children: [
             _SavedDataNotice(state),
             Text(
-              l10n.resultsHeader(l10n.duration(search.stay)),
+              l10n.resultsHeader(l10n.duration(search.visit.stay)),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (state.unavailableCount > 0)

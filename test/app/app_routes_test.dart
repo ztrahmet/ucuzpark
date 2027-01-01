@@ -3,6 +3,7 @@ import 'package:ucuzpark/app/app_routes.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 
 void main() {
   const location = GeoPoint(41.0368123, 28.9850456);
@@ -17,7 +18,7 @@ void main() {
       test('keeps a ${destination.runtimeType} in the address', () {
         final search = ParkingSearch(
           destination: destination,
-          stay: const Duration(minutes: 90),
+          visit: const Visit(stay: Duration(minutes: 90)),
           radius: SearchRadius.m500,
         );
         final searchPage = Uri.parse(AppRoutes.searchFor(destination));
