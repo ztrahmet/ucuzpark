@@ -54,13 +54,16 @@ void main() {
   Future<void> fillInSearch(WidgetTester tester) async {
     await openDestinations(tester);
     await chooseModa(tester);
+    await tester.scrollTo(find.text('2 km'));
+    // Without a frame in between, to see that none of them gets lost.
     await tester.drag(find.byType(Slider), const Offset(800, 0));
     await tester.tap(find.text('2 km'));
     await tester.pumpAndSettle();
   }
 
-  void expectFilledInSearch(WidgetTester tester) {
+  Future<void> expectFilledInSearch(WidgetTester tester) async {
     expect(find.text('Moda'), findsOneWidget);
+    await tester.scrollTo(find.text('2 km'));
     expect(find.text('24 hours'), findsOneWidget);
     final radius = tester.widget<SegmentedButton<int>>(
       find.byType(SegmentedButton<int>),
@@ -75,7 +78,7 @@ void main() {
     await tester.restartAndRestore();
     await tester.pumpAndSettle();
 
-    expectFilledInSearch(tester);
+    await expectFilledInSearch(tester);
   });
 
   testWidgets('restores the car park with all pages below it', (tester) async {
@@ -99,7 +102,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expectFilledInSearch(tester);
+    await expectFilledInSearch(tester);
   });
 
   testWidgets('a restored destination page still works', (tester) async {

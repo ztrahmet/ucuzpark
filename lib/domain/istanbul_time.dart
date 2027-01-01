@@ -26,6 +26,15 @@ DateTime istanbulTimeToUtc(
 /// What a clock in Istanbul shows at [moment]. Only for showing it to people.
 DateTime toIstanbulClock(DateTime moment) => moment.toUtc().add(_utcOffset);
 
+/// The next moment when a clock in Istanbul shows this [timeOfDay]. The current
+/// minute counts too.
+DateTime nextTimeInIstanbul(Duration timeOfDay, {required DateTime now}) {
+  final sinceMidnight = timeOfDayInIstanbul(now);
+  final midnight = now.toUtc().subtract(sinceMidnight);
+  final isOver = timeOfDay.inMinutes < sinceMidnight.inMinutes;
+  return midnight.add(timeOfDay + Duration(days: isOver ? 1 : 0));
+}
+
 /// How long after midnight [moment] is in Istanbul.
 Duration timeOfDayInIstanbul(DateTime moment) {
   final time = toIstanbulClock(moment);

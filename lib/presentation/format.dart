@@ -3,6 +3,7 @@ import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
@@ -44,6 +45,23 @@ extension Format on AppLocalizations {
   /// Shows a moment as date and time in Istanbul.
   String istanbulTime(DateTime moment) {
     return DateFormat.MMMd(localeName).add_Hm().format(toIstanbulClock(moment));
+  }
+
+  /// Like [istanbulTime], but with "Today" or "Tomorrow" where possible.
+  String dayAndTime(DateTime moment, {required DateTime now}) {
+    final time = DateFormat.Hm(localeName).format(toIstanbulClock(moment));
+    final sinceMidnight = timeOfDayInIstanbul(now);
+    return switch ((moment.difference(now) + sinceMidnight).inDays) {
+      0 => timeToday(time),
+      1 => timeTomorrow(time),
+      _ => istanbulTime(moment),
+    };
+  }
+
+  /// When [visit] starts, for example "Now".
+  String arrival(Visit visit, {required DateTime now}) {
+    if (!visit.isLater(now)) return searchArriveNow;
+    return dayAndTime(visit.arrivalAt(now), now: now);
   }
 
   /// Null for a type this app does not know.

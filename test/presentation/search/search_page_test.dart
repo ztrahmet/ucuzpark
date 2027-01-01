@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
 import 'package:ucuzpark/domain/istanbul.dart';
+import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/presentation/destination/destination_map_page.dart';
@@ -101,8 +102,10 @@ void main() {
     testWidgets('keeps the stay and the radius', (tester) async {
       when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
       await tester.startApp(placeRepository: places);
+      await tester.scrollTo(find.byType(Slider));
       await tester.drag(find.byType(Slider), const Offset(800, 0));
       await tester.pumpAndSettle();
+      await tester.scrollTo(find.text('500 m'));
       await tester.tap(find.text('500 m'));
       await tester.pumpAndSettle();
 
@@ -111,6 +114,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('24 hours'), findsOneWidget);
+      await tester.scrollTo(find.text('500 m'));
       final radius = tester.widget<SegmentedButton<int>>(
         find.byType(SegmentedButton<int>),
       );
@@ -350,6 +354,51 @@ void main() {
     expect(find.byType(DestinationPage), findsNothing);
     expect(find.text('Place chosen on the map'), findsOneWidget);
     expect(find.text('24 hours'), findsOneWidget);
+  });
+
+  group('the arrival time', () {
+    testWidgets('can be chosen, and set back to now', (tester) async {
+      await tester.startApp();
+      expect(find.text('Now'), findsOneWidget);
+      expect(find.textContaining('Until: '), findsOneWidget);
+
+      await tester.tap(find.text('Now'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Switch to text input mode'));
+      await tester.pumpAndSettle();
+      final later = toIstanbulClock(
+        DateTime.now().add(const Duration(hours: 3)),
+      );
+      final hour = '${later.hour}'.padLeft(2, '0');
+      await tester.enterText(find.byType(TextField).first, hour);
+      await tester.enterText(find.byType(TextField).last, '00');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Now'), findsNothing);
+      expect(
+        find.textContaining(RegExp('^(Today|Tomorrow) $hour:00\$')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Now'), findsOneWidget);
+    });
+
+    testWidgets('does not change with the stay', (tester) async {
+      final arrival = DateTime.now().toUtc().add(const Duration(hours: 5));
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/?arrival=${arrival.toIso8601String()}&stay=60';
+      await tester.startApp();
+      expect(find.text('Now'), findsNothing);
+
+      await tester.scrollTo(find.byType(Slider));
+      await tester.drag(find.byType(Slider), const Offset(800, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('24 hours'), findsOneWidget);
+      expect(find.text('Now'), findsNothing);
+    });
   });
 
   testWidgets('the slider goes from 30 minutes to 24 hours', (tester) async {

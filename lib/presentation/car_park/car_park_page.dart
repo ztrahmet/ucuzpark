@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/data/links/link_opener.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/domain/tariff/tariff_parser.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
@@ -48,10 +49,7 @@ class CarParkPage extends StatelessWidget {
             ),
             body: switch (state) {
               CarParkLoading() => const LoadingView(),
-              CarParkLoaded() => _CarParkBody(
-                state: state,
-                stay: search.visit.stay,
-              ),
+              CarParkLoaded() => _CarParkBody(state, search.visit),
               CarParkFailed(:final error) => ErrorView(
                 error: error,
                 onRetry: context.read<CarParkCubit>().load,
@@ -100,10 +98,10 @@ class _DirectionsButton extends StatelessWidget {
 }
 
 class _CarParkBody extends StatelessWidget {
-  const _CarParkBody({required this.state, required this.stay});
+  const _CarParkBody(this.state, this.visit);
 
   final CarParkLoaded state;
-  final Duration stay;
+  final Visit visit;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +110,7 @@ class _CarParkBody extends StatelessWidget {
     final option = state.option;
     final carPark = option.carPark;
     final detail = option.detail;
+    final now = DateTime.now();
     final type = l10n.carParkType(carPark.type);
     final hours = OpeningHours.tryParse(carPark.workHours);
 
@@ -130,7 +129,14 @@ class _CarParkBody extends StatelessWidget {
                   : Theme.of(context).colorScheme.primary,
             ),
           ),
-          Text(l10n.carParkEstimate(l10n.duration(stay))),
+          Text(
+            visit.isLater(now)
+                ? l10n.carParkEstimateLater(
+                    l10n.arrival(visit, now: now),
+                    l10n.duration(visit.stay),
+                  )
+                : l10n.carParkEstimate(l10n.duration(visit.stay)),
+          ),
           if (carPark.freeMinutes > 0 && option.kurus != null)
             Text(l10n.carParkFreeMinutes(carPark.freeMinutes)),
           if (state.error case final error?)
@@ -155,7 +161,9 @@ class _CarParkBody extends StatelessWidget {
                   ),
                   style: texts.bodySmall,
                 ),
-              if (option.areFreeSpacesOutdated)
+              if (visit.isLater(now) && option.freeSpaces != null)
+                WarningText(l10n.carParkFreeSpacesLater)
+              else if (option.areFreeSpacesOutdated)
                 WarningText(l10n.carParkOutdated),
             ],
           ),

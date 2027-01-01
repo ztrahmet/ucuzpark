@@ -33,16 +33,12 @@ class Visit extends Equatable {
 
   final Duration stay;
 
-  /// When the user arrives if it is [now]. A planned time that has passed
-  /// counts as now.
-  DateTime arrivalAt(DateTime now) {
-    final arrival = this.arrival;
-    return arrival == null || arrival.isBefore(now) ? now : arrival;
-  }
+  /// Whether the arrival is still to come. A planned time that has passed
+  /// counts as arriving now.
+  bool isLater(DateTime now) => arrival?.isAfter(now) ?? false;
 
-  Visit copyWith({Duration? stay}) {
-    return Visit(stay: stay ?? this.stay, arrival: arrival);
-  }
+  /// When the user arrives if it is [now].
+  DateTime arrivalAt(DateTime now) => isLater(now) ? arrival! : now;
 
   @override
   List<Object?> get props => [arrival, stay];

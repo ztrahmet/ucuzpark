@@ -44,9 +44,38 @@
   "@searchDestinationHint": {
     "description": "Shown in the destination field while it is empty."
   },
+  "searchArrivalLabel": "When will you arrive?",
+  "@searchArrivalLabel": {
+    "description": "Label above the arrival time."
+  },
+  "searchArriveNow": "Now",
+  "@searchArriveNow": {
+    "description": "The user arrives right away. Also the button that goes back to this."
+  },
+  "timeToday": "Today {time}",
+  "@timeToday": {
+    "description": "A time of today.",
+    "placeholders": {
+      "time": { "type": "String", "example": "18:30" }
+    }
+  },
+  "timeTomorrow": "Tomorrow {time}",
+  "@timeTomorrow": {
+    "description": "A time of tomorrow.",
+    "placeholders": {
+      "time": { "type": "String", "example": "08:00" }
+    }
+  },
   "searchStayLabel": "How long will you stay?",
   "@searchStayLabel": {
     "description": "Label of the slider for the length of the stay."
+  },
+  "searchUntil": "Until: {time}",
+  "@searchUntil": {
+    "description": "When the stay ends.",
+    "placeholders": {
+      "time": { "type": "String", "example": "Today 20:30" }
+    }
   },
   "searchRadiusLabel": "How far away can it be?",
   "@searchRadiusLabel": {
@@ -113,6 +142,14 @@
     "description": "Explains the numbers in the list of car parks.",
     "placeholders": {
       "stay": { "type": "String", "example": "3 hours" }
+    }
+  },
+  "resultsHeaderLater": "Arrival: {arrival}. Estimated total price for {stay}. Free spaces are those of now. Distances are in a straight line.",
+  "@resultsHeaderLater": {
+    "description": "Text above the results if the user does not arrive now.",
+    "placeholders": {
+      "arrival": { "type": "String", "example": "Today 18:30" },
+      "stay": { "type": "String", "example": "2 hours" }
     }
   },
   "resultsFree": "Free",
@@ -238,6 +275,14 @@
       "stay": { "type": "String", "example": "3 hours" }
     }
   },
+  "carParkEstimateLater": "Estimated total for {stay}. Arrival: {arrival}",
+  "@carParkEstimateLater": {
+    "description": "Text below the price if the user does not arrive now.",
+    "placeholders": {
+      "arrival": { "type": "String", "example": "Today 18:30" },
+      "stay": { "type": "String", "example": "2 hours" }
+    }
+  },
   "carParkFreeMinutes": "The first {minutes} minutes are free.",
   "@carParkFreeMinutes": {
     "description": "Shown when a car park has free minutes.",
@@ -259,6 +304,10 @@
   "carParkOutdated": "Free spaces may be out of date.",
   "@carParkOutdated": {
     "description": "Warning when the update time is missing or older than 30 minutes."
+  },
+  "carParkFreeSpacesLater": "This may have changed when you arrive.",
+  "@carParkFreeSpacesLater": {
+    "description": "Warning below the free spaces if the user does not arrive now."
   },
   "carParkHours": "Opening hours",
   "@carParkHours": {

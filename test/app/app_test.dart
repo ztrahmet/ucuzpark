@@ -64,6 +64,18 @@ void main() {
       expect(find.text('1 hour'), findsOneWidget);
     });
 
+    testWidgets('shows results for a later arrival', (tester) async {
+      final arrival = DateTime.now().toUtc().add(const Duration(hours: 5));
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/results?lat=41&lng=29&arrival=${arrival.toIso8601String()}';
+      final parking = FakeParkingRepository(options: [testOption()]);
+      await tester.startApp(parkingRepository: parking);
+
+      expect(parking.searches.single.visit.arrival, arrival);
+      expect(find.textContaining('Arrival: To'), findsOneWidget);
+      expect(find.textContaining('those of now'), findsOneWidget);
+    });
+
     testWidgets('keeps the other choices when the destination is not valid', (
       tester,
     ) async {

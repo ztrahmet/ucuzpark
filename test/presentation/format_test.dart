@@ -1,10 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 import 'package:ucuzpark/presentation/format.dart';
 
 void main() {
+  // The app gets this from its MaterialApp.
+  setUpAll(initializeDateFormatting);
+
   final english = lookupAppLocalizations(const Locale('en'));
   final turkish = lookupAppLocalizations(const Locale('tr'));
 
@@ -46,6 +50,21 @@ void main() {
     for (final MapEntry(key: kurus, value: (en, tr)) in examples.entries) {
       expect(english.price(kurus), en);
       expect(turkish.price(kurus), tr);
+    }
+  });
+
+  test('formats days and times', () {
+    // 23:30 on June 15 in Istanbul.
+    final now = DateTime.utc(2026, 6, 15, 20, 30);
+    final examples = {
+      DateTime.utc(2026, 6, 15, 20, 59): ('Today 23:59', 'Bugün 23:59'),
+      DateTime.utc(2026, 6, 15, 21): ('Tomorrow 00:00', 'Yarın 00:00'),
+      DateTime.utc(2026, 6, 16, 20, 59): ('Tomorrow 23:59', 'Yarın 23:59'),
+      DateTime.utc(2026, 6, 16, 21): ('Jun 17 00:00', '17 Haz 00:00'),
+    };
+    for (final MapEntry(key: time, value: (en, tr)) in examples.entries) {
+      expect(english.dayAndTime(time, now: now), en);
+      expect(turkish.dayAndTime(time, now: now), tr);
     }
   });
 

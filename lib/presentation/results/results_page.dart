@@ -173,6 +173,7 @@ class _OptionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final options = state.visibleOptions;
+    final now = DateTime.now();
 
     return SafeArea(
       bottom: false,
@@ -186,7 +187,12 @@ class _OptionList extends StatelessWidget {
           children: [
             _SavedDataNotice(state),
             Text(
-              l10n.resultsHeader(l10n.duration(search.visit.stay)),
+              search.visit.isLater(now)
+                  ? l10n.resultsHeaderLater(
+                      l10n.arrival(search.visit, now: now),
+                      l10n.duration(search.visit.stay),
+                    )
+                  : l10n.resultsHeader(l10n.duration(search.visit.stay)),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (state.unavailableCount > 0)

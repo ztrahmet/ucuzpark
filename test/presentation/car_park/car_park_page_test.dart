@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
 
@@ -33,9 +35,13 @@ void main() {
     parking.onLoad = ({required refresh}) async => parking.options = [latest];
   }
 
-  Future<void> openPage(WidgetTester tester, {String language = 'en'}) async {
+  Future<void> openPage(
+    WidgetTester tester, {
+    String language = 'en',
+    ParkingSearch search = testSearch,
+  }) async {
     await tester.pumpPage(
-      const CarParkPage(carParkId: 7, search: testSearch),
+      CarParkPage(carParkId: 7, search: search),
       language: language,
       parkingRepository: parking,
       linkOpener: links,
@@ -107,6 +113,23 @@ void main() {
         tester,
         find.text('Closes before your stay ends (08:00-18:00)'),
       );
+    });
+
+    testWidgets('says that the user arrives later', (tester) async {
+      goOnline(testOption(freeSpaces: 12));
+      final later = DateTime.now().add(const Duration(hours: 5));
+      await openPage(
+        tester,
+        search: ParkingSearch(
+          destination: testSearch.destination,
+          visit: Visit(stay: const Duration(hours: 3), arrival: later),
+          radiusInMeters: 1000,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Arrival: To'), findsOneWidget);
+      expect(find.textContaining('may have changed when'), findsOneWidget);
     });
 
     testWidgets('says how long parking is free', (tester) async {

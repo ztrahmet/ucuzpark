@@ -82,6 +82,17 @@ extension AppRobot on WidgetTester {
     );
   }
 
+  /// Scrolls the page until [finder] can be tapped.
+  Future<void> scrollTo(Finder finder) async {
+    await scrollUntilVisible(
+      finder,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await ensureVisible(finder);
+    await pumpAndSettle();
+  }
+
   /// Switches to another app and comes back. With [settle], this waits until
   /// the page has finished loading.
   Future<void> leaveAndReturn({bool settle = true}) async {
