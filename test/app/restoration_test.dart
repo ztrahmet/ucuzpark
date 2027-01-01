@@ -23,7 +23,7 @@ void main() {
   const search = ParkingSearch(
     destination: moda,
     visit: Visit(stay: Duration(hours: 24)),
-    radiusInMeters: 2000,
+    radiusInMeters: 3000,
   );
 
   late MockPlaceRepository places;
@@ -54,21 +54,18 @@ void main() {
   Future<void> fillInSearch(WidgetTester tester) async {
     await openDestinations(tester);
     await chooseModa(tester);
-    await tester.scrollTo(find.text('2 km'));
+    await tester.scrollTo(find.byType(Slider).last);
     // Without a frame in between, to see that none of them gets lost.
-    await tester.drag(find.byType(Slider), const Offset(800, 0));
-    await tester.tap(find.text('2 km'));
+    await tester.dragSlider(ofStay: true, by: 800);
+    await tester.dragSlider(ofStay: false, by: 800);
     await tester.pumpAndSettle();
   }
 
   Future<void> expectFilledInSearch(WidgetTester tester) async {
     expect(find.text('Moda'), findsOneWidget);
-    await tester.scrollTo(find.text('2 km'));
+    await tester.scrollTo(find.byType(Slider).last);
     expect(find.text('24 hours'), findsOneWidget);
-    final radius = tester.widget<SegmentedButton<int>>(
-      find.byType(SegmentedButton<int>),
-    );
-    expect(radius.selected, {2000});
+    expect(find.text('3 km'), findsOneWidget);
   }
 
   testWidgets('restores what was chosen on the search page', (tester) async {

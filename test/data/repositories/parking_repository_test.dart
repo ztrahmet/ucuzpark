@@ -158,8 +158,20 @@ void main() {
         return testDetail();
       });
 
-      expect(await load(), hasLength(10));
+      // Two searches together, like after two quick changes of the radius.
+      await Future.wait([
+        repository.loadParking(search),
+        repository.loadParking(
+          const ParkingSearch(
+            destination: MapPoint(GeoPoint(41, 29)),
+            visit: Visit(stay: Duration(hours: 1)),
+            radiusInMeters: 2000,
+          ),
+        ),
+      ]);
+      expect(await known(), hasLength(10));
       expect(mostRunning, 4);
+      verify(() => api.fetchCarParkDetail(any())).called(10);
     });
 
     test('shares the requests of pages that load at the same time', () async {

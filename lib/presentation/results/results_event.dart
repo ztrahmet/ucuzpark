@@ -13,6 +13,13 @@ final class ResultsRequested extends ResultsEvent {
   final bool refresh;
 }
 
+/// The user changed the search on the page.
+final class ResultsSearchChanged extends ResultsEvent {
+  const ResultsSearchChanged(this.search);
+
+  final ParkingSearch search;
+}
+
 final class _ResultsWatched extends ResultsEvent {
   const _ResultsWatched();
 }

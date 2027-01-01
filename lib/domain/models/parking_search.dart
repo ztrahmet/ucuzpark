@@ -10,8 +10,9 @@ class ParkingSearch extends Equatable {
     required this.radiusInMeters,
   });
 
-  /// The distances to choose from.
-  static const radii = [500, 1000, 2000];
+  /// The distances to choose from. Within 500 m of many places there is no car
+  /// park, but within 3 km there nearly always is one.
+  static const radii = [500, 750, 1000, 1500, 2000, 3000];
 
   final Destination destination;
   final Visit visit;

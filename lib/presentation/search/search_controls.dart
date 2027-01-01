@@ -96,9 +96,11 @@ class _SearchControlsState extends State<SearchControls> {
         ),
         const SizedBox(height: 24),
         SearchLabel(l10n.searchStayLabel),
-        _StaySlider(
-          stay: _visit.stay,
-          until: l10n.searchUntil(
+        _ChoiceSlider(
+          values: Visit.stays,
+          value: _visit.stay,
+          text: l10n.duration,
+          details: l10n.searchUntil(
             l10n.dayAndTime(arrival.add(_visit.stay), now: now),
           ),
           onChanged: (stay) => _change(
@@ -107,15 +109,11 @@ class _SearchControlsState extends State<SearchControls> {
         ),
         const SizedBox(height: 24),
         SearchLabel(l10n.searchRadiusLabel),
-        SegmentedButton(
-          segments: [
-            for (final radius in ParkingSearch.radii)
-              ButtonSegment(value: radius, label: Text(l10n.distance(radius))),
-          ],
-          selected: {_choices.radiusInMeters},
-          onSelectionChanged: (selection) {
-            _change(radiusInMeters: selection.single);
-          },
+        _ChoiceSlider(
+          values: ParkingSearch.radii,
+          value: _choices.radiusInMeters,
+          text: l10n.distance,
+          onChanged: (radius) => _change(radiusInMeters: radius),
         ),
       ],
     );
@@ -137,34 +135,37 @@ class SearchLabel extends StatelessWidget {
   }
 }
 
-class _StaySlider extends StatelessWidget {
-  const _StaySlider({
-    required this.stay,
-    required this.until,
+/// A slider with one step for each of the [values].
+class _ChoiceSlider<T> extends StatelessWidget {
+  const _ChoiceSlider({
+    required this.values,
+    required this.value,
+    required this.text,
     required this.onChanged,
+    this.details,
   });
 
-  final Duration stay;
-  final String until;
-  final ValueChanged<Duration> onChanged;
+  final List<T> values;
+  final T value;
+  final String Function(T value) text;
+  final ValueChanged<T> onChanged;
+
+  /// Shown below the text of the value.
+  final String? details;
 
   @override
   Widget build(BuildContext context) {
-    const stays = Visit.stays;
-    final texts = Theme.of(context).textTheme;
-    String text(double index) => context.l10n.duration(stays[index.round()]);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(context.l10n.duration(stay), style: texts.headlineSmall),
-        Text(until),
+        Text(text(value), style: Theme.of(context).textTheme.headlineSmall),
+        if (details case final details?) Text(details),
         Slider(
-          value: stays.indexOf(stay).toDouble(),
-          max: stays.length - 1,
-          divisions: stays.length - 1,
-          semanticFormatterCallback: text,
-          onChanged: (index) => onChanged(stays[index.round()]),
+          value: values.indexOf(value).toDouble(),
+          max: values.length - 1,
+          divisions: values.length - 1,
+          semanticFormatterCallback: (index) => text(values[index.round()]),
+          onChanged: (index) => onChanged(values[index.round()]),
         ),
       ],
     );

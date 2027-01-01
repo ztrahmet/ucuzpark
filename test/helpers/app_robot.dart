@@ -82,6 +82,12 @@ extension AppRobot on WidgetTester {
     );
   }
 
+  /// Moves the slider for the stay or, as the last one, for the radius.
+  Future<void> dragSlider({required bool ofStay, required double by}) async {
+    final sliders = find.byType(Slider);
+    await drag(ofStay ? sliders.first : sliders.last, Offset(by, 0));
+  }
+
   /// Scrolls the page until [finder] can be tapped.
   Future<void> scrollTo(Finder finder) async {
     await scrollUntilVisible(

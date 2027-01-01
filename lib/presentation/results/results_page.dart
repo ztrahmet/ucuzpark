@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
+import 'package:ucuzpark/presentation/app_routes.dart';
 import 'package:ucuzpark/presentation/format.dart';
 import 'package:ucuzpark/presentation/results/parking_option_card.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 import 'package:ucuzpark/presentation/results/results_map.dart';
+import 'package:ucuzpark/presentation/search/search_controls.dart';
 import 'package:ucuzpark/presentation/widgets/error_view.dart';
 import 'package:ucuzpark/presentation/widgets/loading_view.dart';
 import 'package:ucuzpark/presentation/widgets/message_view.dart';
@@ -24,29 +27,73 @@ class ResultsPage extends StatefulWidget {
 }
 
 class _ResultsPageState extends State<ResultsPage> {
+  late final ResultsBloc _bloc = ResultsBloc(context.read(), widget.search);
+
   bool _showMap = false;
 
   @override
+  void initState() {
+    super.initState();
+    _bloc.add(const ResultsRequested());
+  }
+
+  @override
+  void didUpdateWidget(ResultsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.search != widget.search) {
+      _bloc.add(ResultsSearchChanged(widget.search));
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_bloc.close());
+    super.dispose();
+  }
+
+  /// The results behind the controls follow every change.
+  Future<void> _changeSearch() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      barrierColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SearchControls(
+            choices: SearchChoices.of(widget.search),
+            onChanged: (choices) => context.goTo(AppRoutes.results, choices),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final search = widget.search;
 
-    return BlocProvider(
-      create: (context) =>
-          ResultsBloc(context.read(), search)..add(const ResultsRequested()),
+    return BlocProvider.value(
+      value: _bloc,
       child: BlocBuilder<ResultsBloc, ResultsState>(
         builder: (context, state) => ReturnListener(
-          onReturn: () {
-            context.read<ResultsBloc>().add(const ResultsRequested());
-          },
+          onReturn: () => _bloc.add(const ResultsRequested()),
           child: Scaffold(
             appBar: AppBar(
-              title: Text(context.l10n.destinationName(search.destination)),
+              title: Text(l10n.destinationName(search.destination)),
               actions: [
+                IconButton(
+                  onPressed: _changeSearch,
+                  tooltip: l10n.resultsChangeSearch,
+                  icon: const Icon(Icons.tune),
+                ),
                 IconButton(
                   onPressed: () => setState(() => _showMap = !_showMap),
                   tooltip: _showMap
-                      ? context.l10n.resultsShowList
-                      : context.l10n.resultsShowMap,
+                      ? l10n.resultsShowList
+                      : l10n.resultsShowMap,
                   icon: Icon(_showMap ? Icons.list : Icons.map_outlined),
                 ),
               ],
@@ -58,14 +105,13 @@ class _ResultsPageState extends State<ResultsPage> {
               ResultsLoading() => const LoadingView(),
               ResultsLoaded(options: []) => _NothingNearby(
                 search.radiusInMeters,
+                onChangeSearch: _changeSearch,
               ),
               ResultsLoaded() when _showMap => _OptionMap(search, state),
               ResultsLoaded() => _OptionList(search, state),
               ResultsFailed(:final error) => ErrorView(
                 error: error,
-                onRetry: () {
-                  context.read<ResultsBloc>().add(const ResultsRequested());
-                },
+                onRetry: () => _bloc.add(const ResultsRequested()),
               ),
             },
           ),
@@ -76,9 +122,10 @@ class _ResultsPageState extends State<ResultsPage> {
 }
 
 class _NothingNearby extends StatelessWidget {
-  const _NothingNearby(this.radiusInMeters);
+  const _NothingNearby(this.radiusInMeters, {required this.onChangeSearch});
 
   final int radiusInMeters;
+  final VoidCallback onChangeSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +136,7 @@ class _NothingNearby extends StatelessWidget {
       title: l10n.resultsEmptyTitle,
       body: l10n.resultsEmptyBody(l10n.distance(radiusInMeters)),
       action: FilledButton(
-        onPressed: context.pop,
+        onPressed: onChangeSearch,
         child: Text(l10n.resultsChangeSearch),
       ),
     );

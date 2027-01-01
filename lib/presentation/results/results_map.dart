@@ -42,6 +42,8 @@ class _ResultsMapState extends State<ResultsMap> {
               context: context,
               removeBottom: selected != null,
               child: AppMap(
+                // Shows the whole area again when the radius changes.
+                key: ValueKey(radius),
                 center: destination,
                 radiusInMeters: radius,
                 onTap: (_) => setState(() => _selectedId = null),

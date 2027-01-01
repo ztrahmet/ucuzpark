@@ -487,9 +487,47 @@ void main() {
       expect(find.text('No car park nearby'), findsOneWidget);
       expect(find.textContaining('within 1 km'), findsOneWidget);
 
+      parking.onLoad = ({required refresh}) async {
+        parking.options = [testOption()];
+      };
       await tester.tap(find.text('Change search'));
       await tester.pumpAndSettle();
+      await tester.dragSlider(ofStay: false, by: 800);
+      await tester.pumpAndSettle();
+
+      expect(parking.searches.last.radiusInMeters, 3000);
+      expect(find.byType(ParkingOptionCard), findsOneWidget);
+    });
+
+    testWidgets('follows changes of the search', (tester) async {
+      await openLoadedResults(tester, [testOption()]);
+      final loads = parking.loads.length;
+
+      await tester.tap(find.byTooltip('Change search'));
+      await tester.pumpAndSettle();
+      await tester.dragSlider(ofStay: true, by: 800);
+      await tester.dragSlider(ofStay: false, by: -800);
+      await tester.pumpAndSettle();
+
+      // The controls are still open above the results.
+      expect(find.text('500 m'), findsOneWidget);
+      expect(
+        find.textContaining('Estimated total price for 24 hours'),
+        findsOneWidget,
+      );
+      final latest = parking.searches.last;
+      expect(latest.visit.stay, const Duration(hours: 24));
+      expect(latest.radiusInMeters, 500);
+      expect(latest.destination, search.destination);
+      expect(parking.loads.length, greaterThan(loads));
+      expect(parking.watching, 1);
+
+      await tester.tapAt(const Offset(400, 20));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.text('24 hours'), findsOneWidget);
     });
 
     testWidgets('explains an error and can try again', (tester) async {

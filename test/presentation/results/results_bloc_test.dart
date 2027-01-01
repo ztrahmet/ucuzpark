@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/destination.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
+import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/presentation/results/results_bloc.dart';
 
@@ -251,6 +255,37 @@ void main() {
       await finish(automatic);
       expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
       await finish(refresh);
+      expect(bloc.state, ResultsLoaded(options));
+    });
+
+    test('keeps the old results until a new search has all prices', () async {
+      repository.options = options;
+      await request();
+      final loading = loadSlowly();
+      const wider = ParkingSearch(
+        destination: MapPoint(GeoPoint(41, 29)),
+        visit: Visit(stay: Duration(hours: 1)),
+        radiusInMeters: 3000,
+      );
+      bloc.add(const ResultsSearchChanged(wider));
+      await pumpEventQueue();
+      repository.options = incomplete;
+      expect(repository.searches, {testSearch, wider});
+      expect(bloc.state, ResultsLoaded(options, isRefreshing: true));
+
+      repository.options = latest;
+      await finish(loading);
+      expect(bloc.state, ResultsLoaded(latest));
+    });
+
+    test('loads for a new search even if it is still loading', () async {
+      final loading = loadSlowly(result: options);
+      await request();
+      bloc.add(const ResultsSearchChanged(testSearch));
+      await pumpEventQueue();
+
+      expect(repository.loads, hasLength(2));
+      await finish(loading);
       expect(bloc.state, ResultsLoaded(options));
     });
 

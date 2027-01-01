@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/ispark/ispark_api.dart';
-import 'package:ucuzpark/data/limited_concurrency.dart';
+import 'package:ucuzpark/data/limiter.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/loaded.dart';
 import 'package:ucuzpark/domain/models/city_parking.dart';
@@ -18,8 +18,6 @@ import 'package:ucuzpark/domain/parking_ranking.dart';
 class ParkingRepository {
   ParkingRepository(this._api, this._database, {this._now = DateTime.now});
 
-  static const _maxParallelRequests = 4;
-
   /// The source updates free spaces about this often.
   static const _listLifetime = Duration(minutes: 5);
 
@@ -33,6 +31,9 @@ class ParkingRepository {
 
   // Sync, so that everyone knows the new data before the loading ends.
   final _changes = StreamController<void>.broadcast(sync: true);
+
+  /// Shared by all pages and searches, to be polite to the service.
+  final _limiter = Limiter(4);
 
   /// The requests that are running, so that nobody sends the same one again.
   final _requests = <String, Future<void>>{};
@@ -77,17 +78,21 @@ class ParkingRepository {
 
     // If one fails, the others are still loaded.
     ApiException? error;
-    await forEachLimited(outdated.toList(), limit: _maxParallelRequests, (
-      id,
-    ) async {
+    Future<void> load(int id) async {
       // Without a connection, the other requests would only fail as well.
       if (error is NoConnectionException) return;
+      // Another search may have loaded it while this one waited for its turn.
+      if (!(_city[id]?.needsDetail(now: _now()) ?? false)) return;
       try {
         await _loadDetail(id);
       } on ApiException catch (exception) {
         error = exception;
       }
-    });
+    }
+
+    await Future.wait([
+      for (final id in outdated.toList()) _limiter.run(() => load(id)),
+    ]);
     if (error case final error?) throw error;
   }
 

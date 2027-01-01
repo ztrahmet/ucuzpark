@@ -56,6 +56,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> changeSearch(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Change search'));
+    await tester.pumpAndSettle();
+  }
+
   final screens =
       <String, (Widget, Future<void> Function(WidgetTester tester)?)>{
         'search': (const SearchPage(), null),
@@ -63,6 +68,10 @@ void main() {
         'found places': (const DestinationPage(), typePlace),
         'destination map': (const DestinationMapPage(), null),
         'results': (const ResultsPage(search: testSearch), null),
+        'changing the search': (
+          const ResultsPage(search: testSearch),
+          changeSearch,
+        ),
         'results map': (const ResultsPage(search: testSearch), showMap),
         'car park': (const CarParkPage(carParkId: 1, search: testSearch), null),
         'about': (const AboutPage(), null),

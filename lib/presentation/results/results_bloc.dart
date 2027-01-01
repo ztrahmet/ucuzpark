@@ -9,17 +9,18 @@ import 'package:ucuzpark/domain/models/parking_search.dart';
 part 'results_event.dart';
 part 'results_state.dart';
 
-/// Shows the car parks for one [ParkingSearch] and keeps them up to date.
+/// Shows the car parks for a [ParkingSearch] and keeps them up to date.
 class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
   ResultsBloc(this._repository, this._search) : super(const ResultsLoading()) {
     on<ResultsRequested>(_onRequested);
     // Watching again judges the same data for the current time.
     on<_ResultsWatched>(_onWatched, transformer: restartable());
+    on<ResultsSearchChanged>(_onSearchChanged);
     on<ResultsUnavailableToggled>(_onUnavailableToggled);
   }
 
   final ParkingRepository _repository;
-  final ParkingSearch _search;
+  ParkingSearch _search;
 
   // The state follows from these, see _update.
   List<ParkingOption>? _latest;
@@ -37,7 +38,20 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     // Asking again while the page is loading changes nothing. A refresh does
     // more than other requests, so it is never left out.
     if (_runningLoads > 0 && !event.refresh) return;
+    await _load(emit, refresh: event.refresh);
+  }
 
+  Future<void> _onSearchChanged(
+    ResultsSearchChanged event,
+    Emitter<ResultsState> emit,
+  ) async {
+    _search = event.search;
+    add(const _ResultsWatched());
+    // This needs other car parks than a load that may be running.
+    await _load(emit);
+  }
+
+  Future<void> _load(Emitter<ResultsState> emit, {bool refresh = false}) async {
     final load = ++_startedLoads;
     _runningLoads++;
     _update(emit);
@@ -45,7 +59,7 @@ class ResultsBloc extends Bloc<ResultsEvent, ResultsState> {
     // app, but the page must not load forever.
     ApiException? error = const UnexpectedResponseException();
     try {
-      await _repository.loadParking(_search, refresh: event.refresh);
+      await _repository.loadParking(_search, refresh: refresh);
       error = null;
     } on ApiException catch (exception) {
       error = exception;

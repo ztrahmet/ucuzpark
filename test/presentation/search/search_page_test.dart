@@ -102,11 +102,11 @@ void main() {
     testWidgets('keeps the stay and the radius', (tester) async {
       when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
       await tester.startApp(placeRepository: places);
-      await tester.scrollTo(find.byType(Slider));
-      await tester.drag(find.byType(Slider), const Offset(800, 0));
+      await tester.scrollTo(find.byType(Slider).first);
+      await tester.dragSlider(ofStay: true, by: 800);
       await tester.pumpAndSettle();
-      await tester.scrollTo(find.text('500 m'));
-      await tester.tap(find.text('500 m'));
+      await tester.scrollTo(find.byType(Slider).last);
+      await tester.dragSlider(ofStay: false, by: -800);
       await tester.pumpAndSettle();
 
       await searchFor(tester, 'Moda');
@@ -114,11 +114,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('24 hours'), findsOneWidget);
-      await tester.scrollTo(find.text('500 m'));
-      final radius = tester.widget<SegmentedButton<int>>(
-        find.byType(SegmentedButton<int>),
-      );
-      expect(radius.selected, {500});
+      expect(find.text('500 m'), findsOneWidget);
     });
 
     testWidgets('says when nothing was found', (tester) async {
@@ -336,7 +332,10 @@ void main() {
 
   testWidgets('a destination can be tapped on the map', (tester) async {
     await tester.startApp();
-    await tester.drag(find.byType(Slider), const Offset(800, 0));
+    await tester.scrollTo(find.byType(Slider).first);
+    await tester.dragSlider(ofStay: true, by: 800);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose a destination'));
     await tester.pumpAndSettle();
@@ -392,8 +391,8 @@ void main() {
       await tester.startApp();
       expect(find.text('Now'), findsNothing);
 
-      await tester.scrollTo(find.byType(Slider));
-      await tester.drag(find.byType(Slider), const Offset(800, 0));
+      await tester.scrollTo(find.byType(Slider).first);
+      await tester.dragSlider(ofStay: true, by: 800);
       await tester.pumpAndSettle();
 
       expect(find.text('24 hours'), findsOneWidget);
@@ -403,13 +402,14 @@ void main() {
 
   testWidgets('the slider goes from 15 minutes to 24 hours', (tester) async {
     await tester.startApp();
+    await tester.scrollTo(find.byType(Slider).first);
     expect(find.text('2 hours'), findsOneWidget);
 
-    await tester.drag(find.byType(Slider), const Offset(-800, 0));
+    await tester.dragSlider(ofStay: true, by: -800);
     await tester.pumpAndSettle();
     expect(find.text('15 min'), findsOneWidget);
 
-    await tester.drag(find.byType(Slider), const Offset(1600, 0));
+    await tester.dragSlider(ofStay: true, by: 1600);
     await tester.pumpAndSettle();
     expect(find.text('24 hours'), findsOneWidget);
   });
@@ -419,7 +419,7 @@ void main() {
       tester.useSmallPhoneWithLargeText();
       await tester.startApp(language: language);
 
-      await tester.scrollUntilVisible(find.text('2 km'), 200);
+      await tester.scrollUntilVisible(find.text('1 km'), 200);
       expect(tester.takeException(), isNull);
     });
   }
