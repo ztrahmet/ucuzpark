@@ -204,7 +204,7 @@ void main() {
       ]);
 
       expect(
-        find.text('Outside operating hours (08:00-18:00). Check the sign.'),
+        find.text('Outside operating hours (08:00-18:00)'),
         findsOneWidget,
       );
       expect(find.text('Price unknown'), findsOneWidget);

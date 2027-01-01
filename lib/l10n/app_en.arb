@@ -223,7 +223,7 @@
       "hours": { "type": "String", "example": "08:00-18:00" }
     }
   },
-  "resultsOnStreetOutsideHours": "Outside operating hours ({hours}). Check the sign.",
+  "resultsOnStreetOutsideHours": "Outside operating hours ({hours})",
   "@resultsOnStreetOutsideHours": {
     "description": "On-street parking has no gate, so it is not closed. Nobody knows the price then.",
     "placeholders": {
