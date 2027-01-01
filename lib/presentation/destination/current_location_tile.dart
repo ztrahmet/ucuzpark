@@ -56,6 +56,7 @@ class CurrentLocationTile extends StatelessWidget {
         service.openAppSettings,
       ),
       LocationProblem.notFound => (l10n.locationNotFound, null),
+      LocationProblem.outsideIstanbul => (l10n.locationOutsideIstanbul, null),
     };
 
     ScaffoldMessenger.of(context)

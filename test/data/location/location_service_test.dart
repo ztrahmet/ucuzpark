@@ -16,9 +16,9 @@ void main() {
   late DateTime now;
   late LocationService service;
 
-  final position = Position(
-    latitude: 41.03,
-    longitude: 28.98,
+  Position positionAt(double latitude, double longitude) => Position(
+    latitude: latitude,
+    longitude: longitude,
     timestamp: DateTime.utc(2026, 7, 8),
     accuracy: 10,
     altitude: 0,
@@ -28,6 +28,7 @@ void main() {
     speed: 0,
     speedAccuracy: 0,
   );
+  final position = positionAt(41.03, 28.98);
   const location = GeoPoint(41.03, 28.98);
 
   Future<Position?> lastPosition() {
@@ -142,6 +143,16 @@ void main() {
       now = now.add(const Duration(minutes: 15, seconds: 1));
 
       await expectProblem(LocationProblem.notFound);
+    });
+
+    test('reports when the phone is not in Istanbul', () async {
+      final ankara = positionAt(39.93, 32.85);
+      when(currentPosition).thenAnswer((_) async => ankara);
+      await expectProblem(LocationProblem.outsideIstanbul);
+
+      when(currentPosition).thenThrow(TimeoutException('Indoors'));
+      when(lastPosition).thenAnswer((_) async => ankara);
+      await expectProblem(LocationProblem.outsideIstanbul);
     });
 
     test('reports when there is no position at all', () async {

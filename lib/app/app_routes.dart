@@ -1,3 +1,4 @@
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
@@ -30,17 +31,16 @@ abstract final class AppRoutes {
     return _address('$results/$id', _writeSearch(search));
   }
 
-  /// Returns null if [address] has no valid destination.
+  /// Returns null if [address] has no valid destination in Istanbul.
   static Destination? readDestination(Uri address) {
     final query = address.queryParameters;
     final latitude = double.tryParse(query['lat'] ?? '');
     final longitude = double.tryParse(query['lng'] ?? '');
     if (latitude == null || longitude == null) return null;
-    // Written so that it is false for "NaN" too.
-    final isOnEarth = latitude.abs() <= 90 && longitude.abs() <= 180;
-    if (!isOnEarth) return null;
 
     final location = GeoPoint(latitude, longitude);
+    if (!Istanbul.contains(location)) return null;
+
     if (query case {'name': final name, 'area': final area}) {
       return Place(name: name, area: area, location: location);
     }

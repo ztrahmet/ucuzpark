@@ -253,6 +253,16 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
+    testWidgets('says when the phone is not in Istanbul', (tester) async {
+      when(location.findCurrentLocation)
+          .thenThrow(const LocationException(LocationProblem.outsideIstanbul));
+
+      await useMyLocation(tester);
+
+      expect(find.textContaining('not in Istanbul'), findsOneWidget);
+      expect(find.byType(DestinationPage), findsOneWidget);
+    });
+
     testWidgets('offers the settings when Android does not ask again', (
       tester,
     ) async {

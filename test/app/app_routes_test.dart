@@ -39,8 +39,7 @@ void main() {
         '/?lat=41&lng=x',
         '/?lat=NaN&lng=NaN',
         '/?lat=41&lng=Infinity',
-        '/?lat=91&lng=29',
-        '/?lat=41&lng=-181',
+        '/?lat=39.93&lng=32.85',
       ]) {
         expect(AppRoutes.readDestination(Uri.parse(address)), isNull);
       }

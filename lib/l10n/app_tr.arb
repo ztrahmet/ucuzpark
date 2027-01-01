@@ -24,6 +24,7 @@
   "locationTurnedOff": "Bu telefonda konum kapalı. Dilerseniz bir yer de arayabilirsiniz.",
   "locationDenied": "Uygulamanın konum izni yok. Dilerseniz bir yer de arayabilirsiniz.",
   "locationNotFound": "Konumunuz bulunamadı. Dilerseniz bir yer de arayabilirsiniz.",
+  "locationOutsideIstanbul": "İstanbul'da değilsiniz. İstanbul'da bir yer arayabilirsiniz.",
   "locationSettings": "Ayarlar",
   "searchButton": "Otopark bul",
   "resultsHeader": "Şimdi varırsanız {stay} için tahmini toplam ücret. Mesafeler kuş uçuşudur.",

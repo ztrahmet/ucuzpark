@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:ucuzpark/domain/errors/location_exception.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 
@@ -21,7 +22,7 @@ class LocationService {
   final DateTime Function() _now;
 
   /// Asks for permission if needed. Throws a [LocationException] if there is
-  /// no position.
+  /// no position in Istanbul.
   Future<CurrentLocation> findCurrentLocation() async {
     try {
       if (!await _geolocator.isLocationServiceEnabled()) {
@@ -29,7 +30,11 @@ class LocationService {
       }
       await _ensurePermission();
 
-      return await _currentLocation();
+      final current = await _currentLocation();
+      if (!Istanbul.contains(current.location)) {
+        throw const LocationException(LocationProblem.outsideIstanbul);
+      }
+      return current;
     } on LocationException {
       rethrow;
     } on LocationServiceDisabledException {

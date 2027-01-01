@@ -10,6 +10,9 @@ enum LocationProblem {
 
   /// Allowed, but the phone could not find its position.
   notFound,
+
+  /// The phone is somewhere this app has no car parks for.
+  outsideIstanbul,
 }
 
 /// Why the position of the phone is not available.

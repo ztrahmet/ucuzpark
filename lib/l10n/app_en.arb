@@ -96,6 +96,10 @@
   "@locationNotFound": {
     "description": "Message when the phone cannot find its position."
   },
+  "locationOutsideIstanbul": "You are not in Istanbul. You can search for a place there.",
+  "@locationOutsideIstanbul": {
+    "description": "Message when the phone is too far away for this app."
+  },
   "locationSettings": "Settings",
   "@locationSettings": {
     "description": "Button that opens the phone settings."
