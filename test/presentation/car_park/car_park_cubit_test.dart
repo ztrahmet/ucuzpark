@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_cubit.dart';
 
 import '../../helpers/car_parks.dart';
 import '../../helpers/fake_parking_repository.dart';
+import '../../helpers/run_with_errors.dart';
 
 void main() {
   late FakeParkingRepository repository;
@@ -17,7 +19,15 @@ void main() {
 
   setUp(() {
     repository = FakeParkingRepository();
-    cubit = CarParkCubit(repository, carParkId: 7, search: testSearch);
+    cubit = CarParkCubit(
+      repository,
+      carParkId: 7,
+      query: (
+        visit: testSearch.visit,
+        destination: null,
+        usesParkAndRide: false,
+      ),
+    );
     addTearDown(cubit.close);
   });
 
@@ -26,29 +36,17 @@ void main() {
   }
 
   group('CarParkCubit', () {
-    test('shows known data until the latest is there', () async {
-      repository.options = [known];
-      repository.onLoad = ({required refresh}) async {
-        await pumpEventQueue();
-        repository.options = [latest];
-      };
-
-      final loading = cubit.load();
-      await pumpEventQueue(times: 1);
-      expect(cubit.state, CarParkLoaded(known, isRefreshing: true));
-
-      await loading;
-      expect(cubit.state, CarParkLoaded(latest));
-      expect(repository.searches, {testSearch});
-    });
-
-    test('judges again for the current time with every load', () async {
+    test('judges again for another visit without loading', () async {
       repository.options = [known];
       await cubit.load();
-      await cubit.load();
-      expect(repository.watched, 2);
+      cubit.change((
+        visit: const Visit(stay: Duration(hours: 1)),
+        destination: null,
+        usesParkAndRide: true,
+      ));
+      expect(repository.loads, hasLength(1));
+      // Nobody watches for the old visit, or after the page was closed.
       expect(repository.watching, 1);
-
       await cubit.close();
       expect(repository.watching, 0);
     });
@@ -61,32 +59,31 @@ void main() {
       expect(repository.loads, hasLength(1));
     });
 
-    test('keeps known data when the latest cannot be loaded', () async {
+    test('only loads again by itself after an error', () async {
       repository.options = [known];
       failLoading();
       await cubit.load();
 
-      expect(cubit.state, CarParkLoaded(known, error: noConnection));
-    });
+      repository.onLoad = ({required refresh}) async {};
+      cubit.askAgain();
+      await pumpEventQueue();
+      expect(cubit.state, CarParkLoaded(known));
+      expect(repository.loads, hasLength(2));
 
-    test('reports an error when nothing is known, and can try again', () async {
-      failLoading();
-      await cubit.load();
-      expect(cubit.state, const CarParkFailed(noConnection));
-
-      repository.onLoad = ({required refresh}) async {
-        expect(cubit.state, const CarParkLoading());
-        repository.options = [latest];
-      };
-      await cubit.load();
-      expect(cubit.state, CarParkLoaded(latest));
+      cubit.askAgain();
+      await pumpEventQueue();
+      expect(repository.loads, hasLength(2));
     });
 
     test('does not load forever after a mistake in the app', () async {
       repository.onLoad = ({required refresh}) => throw StateError('Mistake');
 
-      await expectLater(cubit.load(), throwsStateError);
-      expect(cubit.state, const CarParkFailed(UnexpectedResponseException()));
+      final (state, errors) = await runWithErrors(() async {
+        await cubit.load();
+        return cubit.state;
+      });
+      expect(state, const CarParkFailed(UnexpectedResponseException()));
+      expect(errors, [isA<StateError>()]);
     });
 
     test('ends quietly when the page is closed meanwhile', () async {

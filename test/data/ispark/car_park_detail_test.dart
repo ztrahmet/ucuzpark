@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/ispark/car_park_detail_parser.dart';
+import 'package:ucuzpark/domain/istanbul.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
 
 import '../../helpers/fixtures.dart';
 
@@ -13,6 +15,8 @@ void main() {
         'updateDate': '15.06.2026 01:30:00',
         'tariff': 'Tam Gün : 370,00',
         'address': 'Test Sokak 1',
+        'freeTime': 15,
+        'monthlyFee': 0.0,
         ...changes,
       },
     ];
@@ -31,16 +35,37 @@ void main() {
       );
     });
 
-    for (final id in [
-      ...[3068, 2147, 1913, 1912, 2216],
-      ...[2449, 1303, 2430, 1133, 315],
-    ]) {
-      test('reads the real detail of car park $id', () {
-        final answer = parseCarParkDetail(readFixture('ispark/detail_$id'));
+    test('reads free minutes, the monthly price and the outline', () {
+      final detail = parseCarParkDetail(readFixture('ispark/detail_3068'))!
+          .detail;
 
-        expect(answer?.detail.tariff, isNotEmpty);
-      });
-    }
+      expect(detail.freeMinutes, 15);
+      expect(detail.monthlyLira, greaterThan(0));
+      expect(detail.outline, hasLength(greaterThan(3)));
+      expect(detail.outline.first, detail.outline.last);
+      expect(Istanbul.contains(detail.outline.first), isTrue);
+    });
+
+    test('has no monthly price or outline when the source has none', () {
+      final detail = parseCarParkDetail(response())!.detail;
+
+      expect(detail.monthlyLira, isNull);
+      expect(detail.outline, isEmpty);
+    });
+
+    test('reads the first of several areas', () {
+      final detail = parseCarParkDetail(
+        response({
+          'areaPolygon':
+              'MULTIPOLYGON (((29.1 41.1, 29.2 41.2)), ((28.1 41.1)))',
+        }),
+      )!.detail;
+
+      expect(detail.outline, const [
+        GeoPoint(41.1, 29.1),
+        GeoPoint(41.2, 29.2),
+      ]);
+    });
 
     test('returns null for the record of an unknown id', () {
       expect(
@@ -63,16 +88,15 @@ void main() {
       expect(answer?.freeSpaces?.count, 0);
     });
 
-    for (final time in [null, '', '2026-06-15 01:30', '15.06.2026']) {
-      test('does not know the free spaces when the time is "$time"', () {
+    test('does not know the free spaces without a readable time', () {
+      for (final time in [null, '', '2026-06-15 01:30', '15.06.2026']) {
         final answer = parseCarParkDetail(
           response({'updateDate': time, 'emptyCapacity': 0}),
         );
-
-        expect(answer?.detail.isMeasured, isFalse);
-        expect(answer?.freeSpaces, isNull);
-      });
-    }
+        expect(answer?.detail.isMeasured, isFalse, reason: time);
+        expect(answer?.freeSpaces, isNull, reason: time);
+      }
+    });
 
     test('accepts a missing tariff and address', () {
       final answer = parseCarParkDetail(

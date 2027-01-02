@@ -8,16 +8,11 @@ void main() {
     return FreeSpaces(3, measuredAt: time).isOutdated(now: time.add(age));
   }
 
-  group('FreeSpaces', () {
-    test('are outdated after 30 minutes', () {
-      expect(isOutdatedAfter(Duration.zero), isFalse);
-      expect(isOutdatedAfter(const Duration(minutes: 30)), isFalse);
-      expect(isOutdatedAfter(const Duration(minutes: 30, seconds: 1)), isTrue);
-    });
-
-    test('may be a few minutes ahead of the phone, but not more', () {
-      expect(isOutdatedAfter(const Duration(minutes: -5)), isFalse);
-      expect(isOutdatedAfter(const Duration(hours: -1)), isTrue);
-    });
+  test('FreeSpaces are outdated after 30 minutes', () {
+    expect(isOutdatedAfter(const Duration(minutes: 30)), isFalse);
+    expect(isOutdatedAfter(const Duration(minutes: 30, seconds: 1)), isTrue);
+    // The clocks of the phone and the server differ a bit, but not much.
+    expect(isOutdatedAfter(const Duration(minutes: -5)), isFalse);
+    expect(isOutdatedAfter(const Duration(hours: -1)), isTrue);
   });
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
@@ -6,8 +5,7 @@ import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/presentation/car_park/car_park_page.dart';
-import 'package:ucuzpark/presentation/destination/destination_page.dart';
-import 'package:ucuzpark/presentation/results/parking_option_card.dart';
+import 'package:ucuzpark/presentation/home/home_page.dart';
 import 'package:ucuzpark/presentation/results/results_page.dart';
 import 'package:ucuzpark/presentation/search/search_page.dart';
 
@@ -20,11 +18,6 @@ import '../helpers/mocks.dart';
 /// while a maps app is open. The user should not notice.
 void main() {
   const moda = Place(name: 'Moda', area: 'Kadıköy', location: GeoPoint(41, 29));
-  const search = ParkingSearch(
-    destination: moda,
-    visit: Visit(stay: Duration(hours: 24)),
-    radiusInMeters: 3000,
-  );
 
   late MockPlaceRepository places;
   late FakeParkingRepository parking;
@@ -35,84 +28,49 @@ void main() {
     when(() => places.search('Moda')).thenAnswer((_) async => [moda]);
   });
 
-  Future<void> start(WidgetTester tester) {
-    return tester.startApp(placeRepository: places, parkingRepository: parking);
-  }
-
-  Future<void> chooseModa(WidgetTester tester) async {
-    await tester.enterText(find.byType(TextField), 'Moda');
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Kadıköy'));
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> openDestinations(WidgetTester tester) async {
-    await tester.tap(find.text('Choose a destination'));
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> fillInSearch(WidgetTester tester) async {
-    await openDestinations(tester);
-    await chooseModa(tester);
-    await tester.scrollTo(find.byType(Slider).last);
-    // Without a frame in between, to see that none of them gets lost.
-    await tester.dragSlider(ofStay: true, by: 800);
-    await tester.dragSlider(ofStay: false, by: 800);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> expectFilledInSearch(WidgetTester tester) async {
-    expect(find.text('Moda'), findsOneWidget);
-    await tester.scrollTo(find.byType(Slider).last);
-    expect(find.text('24 hours'), findsOneWidget);
-    expect(find.text('3 km'), findsOneWidget);
-  }
-
-  testWidgets('restores what was chosen on the search page', (tester) async {
-    await start(tester);
-    await fillInSearch(tester);
-
+  Future<void> closeAndRestore(WidgetTester tester) async {
     await tester.restartAndRestore();
-    await tester.pumpAndSettle();
+    await tester.settle();
+  }
 
-    await expectFilledInSearch(tester);
-  });
+  testWidgets('restores the car park with everything that was chosen', (
+    tester,
+  ) async {
+    await tester.startApp(places: places, parking: parking);
+    await tester.tapText('Where to?');
+    await tester.search('Moda');
+    await tester.tapText('Kadıköy');
+    await tester.slideRuler(90);
+    await tester.tapText('Nearest');
+    await tester.tapText('Test Otoparkı 7');
 
-  testWidgets('restores the car park with all pages below it', (tester) async {
-    await start(tester);
-    await fillInSearch(tester);
-    await tester.tap(find.text('Find parking'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(ParkingOptionCard));
-    await tester.pumpAndSettle();
-
-    await tester.restartAndRestore();
-    await tester.pumpAndSettle();
+    await closeAndRestore(tester);
     expect(find.byType(CarParkPage), findsOneWidget);
-    expect(parking.searches, {search});
-    expect(find.text('Test Otoparkı 7'), findsOneWidget);
+    expect(find.text('Test Otoparkı 7').hitTestable(), findsOneWidget);
+    expect(
+      parking.lastSearch,
+      const ParkingSearch(
+        destination: moda,
+        visit: Visit(stay: Duration(hours: 24)),
+        radiusInMeters: 1000,
+        order: ResultOrder.nearest,
+      ),
+    );
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tester.pressBack();
     expect(find.byType(ResultsPage), findsOneWidget);
-    expect(find.byType(ParkingOptionCard), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await expectFilledInSearch(tester);
+    await tester.pressBack();
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
-  testWidgets('a restored destination page still works', (tester) async {
-    await start(tester);
-    await openDestinations(tester);
+  testWidgets('a restored search page still works', (tester) async {
+    await tester.startApp(places: places, parking: parking);
+    await tester.tapText('Where to?');
 
-    await tester.restartAndRestore();
-    await tester.pumpAndSettle();
-    expect(find.byType(DestinationPage), findsOneWidget);
-    await chooseModa(tester);
-
-    expect(find.byType(DestinationPage), findsNothing);
+    await closeAndRestore(tester);
     expect(find.byType(SearchPage), findsOneWidget);
-    expect(find.text('Moda'), findsOneWidget);
+    await tester.search('Moda');
+    await tester.tapText('Kadıköy');
+    expect(find.byType(ResultsPage), findsOneWidget);
   });
 }

@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ucuzpark/app/app_theme.dart';
+import 'package:ucuzpark/presentation/design/app_theme.dart';
 
 void main() {
   /// Android shows its own colors until the app has started.
@@ -13,21 +13,12 @@ void main() {
     return Color(int.parse('ff$hex', radix: 16));
   }
 
-  test('the start screen has the background color of the app', () {
-    expect(
-      androidColor('values', 'surface'),
-      AppTheme.light.colorScheme.surface,
-    );
-    expect(
-      androidColor('values-night', 'surface'),
-      AppTheme.dark.colorScheme.surface,
-    );
+  test('the start screen has the color of the map', () {
+    expect(androidColor('values', 'surface'), AppColors.light.map);
+    expect(androidColor('values-night', 'surface'), AppColors.dark.map);
   });
 
   test('the icon has the main color of the app', () {
-    final color = androidColor('values', 'icon_background');
-
-    expect(color, AppTheme.light.colorScheme.primary);
-    expect(File('design/icon.svg').readAsStringSync(), contains('#00696d'));
+    expect(androidColor('values', 'icon_background'), AppColors.light.accent);
   });
 }

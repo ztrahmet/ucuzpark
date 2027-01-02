@@ -22,6 +22,7 @@ void main() {
 
   const open = OpeningStatus.open;
   const closesDuringStay = OpeningStatus.closesDuringStay;
+  const closedInBetween = OpeningStatus.closedInBetween;
   const closed = OpeningStatus.closed;
 
   group('OpeningHours.tryParse', () {
@@ -42,17 +43,16 @@ void main() {
       '00:00-00:00': OpeningHours.allDay,
       ' 8:00 - 23:00 ': hours(8, 15),
     };
-    for (final MapEntry(key: text, value: expected) in examples.entries) {
-      test('reads "$text"', () {
-        expect(OpeningHours.tryParse(text), expected);
-      });
-    }
+    test('reads what the source could write', () {
+      expect({
+        for (final text in examples.keys) text: OpeningHours.tryParse(text),
+      }, examples);
+    });
 
-    for (final text in ['', 'Kapalı', '08:00', '08:00-25:00', '08:60-10:00']) {
-      test('does not read "$text"', () {
-        expect(OpeningHours.tryParse(text), isNull);
-      });
-    }
+    test('reads nothing else', () {
+      const others = ['', 'Kapalı', '08:00', '08:00-25:00', '08:60-10:00'];
+      expect(others.map(OpeningHours.tryParse), everyElement(isNull));
+    });
   });
 
   test('OpeningHours.closesAt may be on the next day', () {
@@ -73,7 +73,12 @@ void main() {
       ('08:00-23:00', '08:00', hour, open),
       ('08:00-23:00', '20:00', hour * 3, open),
       ('08:00-23:00', '20:01', hour * 3, closesDuringStay),
-      ('08:00-23:00', '08:00', hour * 24, closesDuringStay),
+      // Open again when the stay ends.
+      ('08:00-23:00', '18:00', hour * 20, closedInBetween),
+      ('08:00-23:00', '08:00', hour * 24, closedInBetween),
+      ('08:00-23:00', '20:00', hour * 12, closedInBetween),
+      ('08:00-23:00', '20:00', hour * 11.99, closesDuringStay),
+      ('13:00-07:00', '02:00', hour * 11, closedInBetween),
       ('08:00-23:00', '23:00', hour, closed),
       // Until midnight.
       ('08:00-00:00', '23:30', hour ~/ 2, open),
@@ -86,12 +91,27 @@ void main() {
       ('13:00-07:00', '07:00', hour, closed),
       ('13:00-07:00', '12:59', hour, closed),
     ];
-    for (final (workHours, arrival, stay, expected) in examples) {
-      final minutes = stay.inMinutes;
-      test('$workHours at $arrival for $minutes min: ${expected.name}', () {
-        expect(status(workHours, arrival, stay), expected);
-      });
-    }
+    test('knows whether it is open on arriving and on leaving', () {
+      expect(
+        [for (final (hours, at, stay, _) in examples) status(hours, at, stay)],
+        [for (final (_, _, _, expected) in examples) expected],
+      );
+    });
+
+    test('knows how long it is open after leaving', () {
+      Duration? left(String arrival, Duration stay) =>
+          OpeningHours.tryParse('08:00-23:00')!.openAfterLeaving(
+            arrival: DateTime.parse('2026-06-15T$arrival+03:00'),
+            stay: stay,
+          );
+
+      expect(left('20:00', hour * 2), hour);
+      expect(left('20:00', hour * 3), Duration.zero);
+      expect(left('20:00', hour * 4), isNull);
+      // The next day.
+      expect(left('23:00', hour), isNull);
+      expect(left('22:30', hour * 24), hour ~/ 2);
+    });
 
     test('does not depend on the time zone of the arrival time', () {
       final hours = OpeningHours.tryParse('08:00-23:00')!;

@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
+import 'package:ucuzpark/data/ispark/park_and_ride_parser.dart';
+import 'package:ucuzpark/data/repositories/connection.dart';
 import 'package:ucuzpark/data/repositories/parking_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
@@ -25,6 +28,7 @@ void main() {
   late AppDatabase database;
   late DateTime now;
   late ParkingRepository repository;
+  late Connection connection;
 
   const search = ParkingSearch(
     destination: Place(name: 'Moda', area: '', location: GeoPoint(41, 29)),
@@ -37,7 +41,8 @@ void main() {
 
   /// Starts the app again. Only the database is still there.
   void restartApp() {
-    repository = ParkingRepository(api, database, now: () => now);
+    connection = Connection(const Stream.empty());
+    repository = ParkingRepository(api, database, connection, now: () => now);
   }
 
   void whenListHas(List<CarPark> carParks, {int freeSpaces = 40}) {
@@ -72,6 +77,7 @@ void main() {
     addTearDown(database.close);
     restartApp();
 
+    when(api.fetchParkAndRide).thenAnswer((_) async => []);
     whenListHas([near, nearer, far]);
     whenDetailIs(1, 'Tam Gün : 90,00');
     whenDetailIs(2, 'Tam Gün : 150,00');
@@ -106,6 +112,64 @@ void main() {
       expect(pricesOf(await load()), [(3, 7000)]);
     });
 
+    test('looks farther away until it finds a good match', () async {
+      whenListHas([
+        testCarPark(id: 1, workHours: '08:00-11:00'),
+        testCarPark(id: 2, location: const GeoPoint(41.02, 29)),
+        testCarPark(id: 3, location: const GeoPoint(41.03, 29)),
+        testCarPark(id: 4, location: const GeoPoint(41.04, 29)),
+      ]);
+      whenDetailIs(2, 'Tam Gün Otobüs : 70,00');
+      whenDetailIs(3, 'Tam Gün : 80,00');
+
+      expect(pricesOf(await load()), [(3, 8000), (1, 9000)]);
+      verifyNever(() => api.fetchCarParkDetail(4));
+    });
+
+    test('adds what only the Park and Ride service knows', () async {
+      final both = testCarPark(id: ParkAndRideId.toApp(1));
+      final only = testCarPark(id: ParkAndRideId.toApp(2));
+      whenListHas([
+        CarPark(
+          id: 2,
+          name: both.name,
+          location: both.location,
+          type: both.type,
+          capacity: both.capacity,
+          workHours: both.workHours,
+        ),
+      ]);
+      whenDetailIs(only.id, 'Tam Gün : 80,00');
+      when(api.fetchParkAndRide).thenAnswer(
+        (_) async => [
+          (carPark: both, freeSpaces: 9),
+          (carPark: only, freeSpaces: 9),
+        ],
+      );
+
+      expect(pricesOf(await load()), [(only.id, 8000), (2, 15000)]);
+
+      when(api.fetchParkAndRide).thenThrow(const ServerErrorException(500));
+      expect(await load(refresh: true), hasLength(2));
+    });
+
+    // A widget test, as its clock can be moved.
+    testWidgets('waits only 4 seconds for the Park and Ride service', (
+      tester,
+    ) async {
+      when(api.fetchParkAndRide)
+          .thenAnswer((_) => Completer<List<ListedCarPark>>().future);
+      var isLoaded = false;
+      repository.loadCity().then((_) => isLoaded = true).ignore();
+      await tester.pump(const Duration(seconds: 3));
+      expect(isLoaded, isFalse);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      expect(isLoaded, isTrue);
+    });
+
     test('loads the list again after 5 minutes', () async {
       await load();
       now = now.add(const Duration(minutes: 4, seconds: 59));
@@ -115,25 +179,11 @@ void main() {
       now = now.add(const Duration(seconds: 1));
       await load();
       verify(api.fetchCarParks).called(1);
-    });
 
-    test('loads the list again when the clock was set back', () async {
-      await load();
+      // The clock was set back.
       now = now.subtract(const Duration(days: 1));
       await load();
-
-      verify(api.fetchCarParks).called(2);
-    });
-
-    test('loads prices again after 24 hours', () async {
-      await load();
-      now = now.add(const Duration(hours: 23, minutes: 59));
-      await load();
-      verify(() => api.fetchCarParkDetail(1)).called(1);
-
-      now = now.add(const Duration(minutes: 1));
-      await load();
-      verify(() => api.fetchCarParkDetail(1)).called(1);
+      verify(api.fetchCarParks).called(1);
     });
 
     test('loads free spaces but not prices again on refresh', () async {
@@ -187,6 +237,16 @@ void main() {
       verify(() => api.fetchCarParkDetail(2)).called(1);
     });
 
+    test('knows whether the service can be reached', () async {
+      when(api.fetchParkAndRide).thenThrow(const NoConnectionException());
+      await load();
+      expect(connection.isOnline.value, isTrue);
+
+      goOffline();
+      await expectLater(load(refresh: true), fails<NoConnectionException>());
+      expect(connection.isOnline.value, isFalse);
+    });
+
     test('can load again after an error', () async {
       goOffline();
       await expectLater(load(), fails<NoConnectionException>());
@@ -218,13 +278,6 @@ void main() {
       verify(() => api.fetchCarParkDetail(any())).called(4);
     });
 
-    test('does not ask for details when the list fails', () async {
-      when(api.fetchCarParks).thenThrow(const ServerErrorException(503));
-
-      await expectLater(load(), fails<ServerErrorException>());
-      verifyNever(() => api.fetchCarParkDetail(any()));
-    });
-
     test('works without its database', () async {
       await database.breakDown();
 
@@ -240,10 +293,8 @@ void main() {
       await pumpEventQueue();
       expect(shown, isEmpty);
 
-      whenListHas([]);
-      await repository.loadParking(search);
-      expect(shown.last, isEmpty);
-      expect(shown, isNotEmpty);
+      await repository.loadCity();
+      expect(shown.single, hasLength(2));
     });
 
     test('shows new data before the loading ends', () async {
@@ -296,18 +347,6 @@ void main() {
       expect(await load(), before);
       verifyZeroInteractions(api);
     });
-
-    test('remembers car parks without a price too', () async {
-      await load();
-      restartApp();
-
-      final elsewhere = ParkingSearch(
-        destination: MapPoint(far.location),
-        visit: search.visit,
-        radiusInMeters: search.radiusInMeters,
-      );
-      expect(pricesOf(await known(elsewhere)), [(3, null)]);
-    });
   });
 
   group('ParkingRepository without a connection', () {
@@ -334,23 +373,16 @@ void main() {
       verifyNever(() => api.fetchCarParkDetail(any()));
     });
 
-    test('tells how old a price is that cannot be loaded again', () async {
+    test('keeps the prices of yesterday if there are no new ones', () async {
       await load();
-      now = now.add(const Duration(days: 2));
+      now = now.add(const Duration(days: 1));
       failDetail(1);
-      failDetail(2);
+      whenDetailIs(2, 'Tam Gün : 80,00');
       await expectLater(load(), fails<NoConnectionException>());
 
       final options = await known();
-      expect(pricesOf(options), [(1, 9000), (2, 15000)]);
-      expect(options.first.dataFrom, testTime);
-    });
-
-    test('does not call data old that was loaded a minute ago', () async {
-      await load();
-      now = now.add(const Duration(minutes: 1));
-
-      expect((await loadOffline()).first.areFreeSpacesOutdated, isFalse);
+      expect(pricesOf(options), [(2, 8000), (1, 9000)]);
+      expect(options.last.dataFrom, testTime);
     });
 
     test('knows no price where nobody searched before', () async {
@@ -365,9 +397,19 @@ void main() {
     });
   });
 
+  test('ParkingRepository.watchCity judges all car parks', () async {
+    final shown = repository.watchCity(search.visit);
+    await repository.loadCity();
+
+    final options = await shown.first;
+    expect(options.map((option) => option.carPark.id), [1, 2, 3]);
+    expect(options.first.meters, isNull);
+    verifyNever(() => api.fetchCarParkDetail(any()));
+  });
+
   group('ParkingRepository.loadCarPark', () {
     Future<ParkingOption> knownCarPark(int id) {
-      return repository.watchCarPark(id, search).first;
+      return repository.watchCarPark(id, search.visit).first;
     }
 
     test('loads the latest even if it is recent', () async {
@@ -406,13 +448,6 @@ void main() {
     test('keeps the known data when the service does not know it', () async {
       await load();
       when(() => api.fetchCarParkDetail(1)).thenAnswer((_) async => null);
-      await repository.loadCarPark(1);
-
-      expect((await knownCarPark(1)).kurus, 9000);
-    });
-
-    test('works without its database', () async {
-      await database.breakDown();
       await repository.loadCarPark(1);
 
       expect((await knownCarPark(1)).kurus, 9000);

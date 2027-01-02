@@ -3,13 +3,9 @@ import 'dart:math';
 import 'package:equatable/equatable.dart';
 
 /// A position in degrees.
-class GeoPoint extends Equatable {
-  const GeoPoint(this.latitude, this.longitude);
-
+class const GeoPoint(final double latitude, final double longitude)
+    extends Equatable {
   static const _earthRadiusInMeters = 6371000;
-
-  final double latitude;
-  final double longitude;
 
   /// The straight-line distance to [other], from the haversine formula.
   double metersTo(GeoPoint other) {
@@ -22,6 +18,15 @@ class GeoPoint extends Equatable {
         pow(sin(halfLatitude), 2) +
         cos(fromLatitude) * cos(toLatitude) * pow(sin(halfLongitude), 2);
     return 2 * _earthRadiusInMeters * asin(sqrt(a));
+  }
+
+  /// The point this many meters to the [north] and [east].
+  GeoPoint moved({double north = 0, double east = 0}) {
+    const metersPerDegree = _earthRadiusInMeters * pi / 180;
+    return GeoPoint(
+      latitude + north / metersPerDegree,
+      longitude + east / (metersPerDegree * cos(_radians(latitude))),
+    );
   }
 
   static double _radians(double degrees) => degrees * pi / 180;

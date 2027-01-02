@@ -1,4 +1,4 @@
-import 'package:ucuzpark/data/json_reader.dart';
+import 'package:ucuzpark/data/http/json_reader.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/known_car_park.dart';
@@ -44,7 +44,6 @@ ListedCarPark _parseCarPark(Map<String, dynamic> json) {
     type: _parseType(json.readString('parkType')),
     capacity: json.readInt('capacity'),
     workHours: json.readString('workHours'),
-    freeMinutes: json.readInt('freeTime'),
   );
   return (carPark: carPark, freeSpaces: json.readInt('emptyCapacity'));
 }

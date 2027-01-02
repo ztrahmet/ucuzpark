@@ -80,17 +80,6 @@ class $CarParksTable extends CarParks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _freeMinutesMeta = const VerificationMeta(
-    'freeMinutes',
-  );
-  @override
-  late final GeneratedColumn<int> freeMinutes = GeneratedColumn<int>(
-    'free_minutes',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _listedAtMeta = const VerificationMeta(
     'listedAt',
   );
@@ -122,6 +111,17 @@ class $CarParksTable extends CarParks
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _freeMinutesMeta = const VerificationMeta(
+    'freeMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> freeMinutes = GeneratedColumn<int>(
+    'free_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isMeasuredMeta = const VerificationMeta(
     'isMeasured',
   );
@@ -136,6 +136,26 @@ class $CarParksTable extends CarParks
       'CHECK ("is_measured" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _monthlyLiraMeta = const VerificationMeta(
+    'monthlyLira',
+  );
+  @override
+  late final GeneratedColumn<int> monthlyLira = GeneratedColumn<int>(
+    'monthly_lira',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<GeoPoint>?, String> outline =
+      GeneratedColumn<String>(
+        'outline',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<List<GeoPoint>?>($CarParksTable.$converteroutlinen);
   static const VerificationMeta _detailLoadedAtMeta = const VerificationMeta(
     'detailLoadedAt',
   );
@@ -179,11 +199,13 @@ class $CarParksTable extends CarParks
     type,
     capacity,
     workHours,
-    freeMinutes,
     listedAt,
     address,
     tariff,
+    freeMinutes,
     isMeasured,
+    monthlyLira,
+    outline,
     detailLoadedAt,
     freeSpaces,
     freeSpacesMeasuredAt,
@@ -243,17 +265,6 @@ class $CarParksTable extends CarParks
     } else if (isInserting) {
       context.missing(_workHoursMeta);
     }
-    if (data.containsKey('free_minutes')) {
-      context.handle(
-        _freeMinutesMeta,
-        freeMinutes.isAcceptableOrUnknown(
-          data['free_minutes']!,
-          _freeMinutesMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_freeMinutesMeta);
-    }
     if (data.containsKey('listed_at')) {
       context.handle(
         _listedAtMeta,
@@ -274,10 +285,28 @@ class $CarParksTable extends CarParks
         tariff.isAcceptableOrUnknown(data['tariff']!, _tariffMeta),
       );
     }
+    if (data.containsKey('free_minutes')) {
+      context.handle(
+        _freeMinutesMeta,
+        freeMinutes.isAcceptableOrUnknown(
+          data['free_minutes']!,
+          _freeMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_measured')) {
       context.handle(
         _isMeasuredMeta,
         isMeasured.isAcceptableOrUnknown(data['is_measured']!, _isMeasuredMeta),
+      );
+    }
+    if (data.containsKey('monthly_lira')) {
+      context.handle(
+        _monthlyLiraMeta,
+        monthlyLira.isAcceptableOrUnknown(
+          data['monthly_lira']!,
+          _monthlyLiraMeta,
+        ),
       );
     }
     if (data.containsKey('detail_loaded_at')) {
@@ -343,10 +372,6 @@ class $CarParksTable extends CarParks
         DriftSqlType.string,
         data['${effectivePrefix}work_hours'],
       )!,
-      freeMinutes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}free_minutes'],
-      )!,
       listedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}listed_at'],
@@ -359,9 +384,23 @@ class $CarParksTable extends CarParks
         DriftSqlType.string,
         data['${effectivePrefix}tariff'],
       ),
+      freeMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}free_minutes'],
+      ),
       isMeasured: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_measured'],
+      ),
+      monthlyLira: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_lira'],
+      ),
+      outline: $CarParksTable.$converteroutlinen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}outline'],
+        ),
       ),
       detailLoadedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -385,6 +424,10 @@ class $CarParksTable extends CarParks
 
   static JsonTypeConverter2<CarParkType, String, String> $convertertype =
       const EnumNameConverter<CarParkType>(CarParkType.values);
+  static TypeConverter<List<GeoPoint>, String> $converteroutline =
+      const _OutlineConverter();
+  static TypeConverter<List<GeoPoint>?, String?> $converteroutlinen =
+      NullAwareTypeConverter.wrap($converteroutline);
 }
 
 class CarParkRow extends DataClass implements Insertable<CarParkRow> {
@@ -395,13 +438,15 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
   final CarParkType type;
   final int capacity;
   final String workHours;
-  final int freeMinutes;
   final DateTime listedAt;
 
   /// The columns of the detail are null until it has been loaded.
   final String? address;
   final String? tariff;
+  final int? freeMinutes;
   final bool? isMeasured;
+  final int? monthlyLira;
+  final List<GeoPoint>? outline;
   final DateTime? detailLoadedAt;
 
   /// Both are null if the free spaces are unknown.
@@ -415,11 +460,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     required this.type,
     required this.capacity,
     required this.workHours,
-    required this.freeMinutes,
     required this.listedAt,
     this.address,
     this.tariff,
+    this.freeMinutes,
     this.isMeasured,
+    this.monthlyLira,
+    this.outline,
     this.detailLoadedAt,
     this.freeSpaces,
     this.freeSpacesMeasuredAt,
@@ -436,7 +483,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     }
     map['capacity'] = Variable<int>(capacity);
     map['work_hours'] = Variable<String>(workHours);
-    map['free_minutes'] = Variable<int>(freeMinutes);
     map['listed_at'] = Variable<DateTime>(listedAt);
     if (!nullToAbsent || address != null) {
       map['address'] = Variable<String>(address);
@@ -444,8 +490,19 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     if (!nullToAbsent || tariff != null) {
       map['tariff'] = Variable<String>(tariff);
     }
+    if (!nullToAbsent || freeMinutes != null) {
+      map['free_minutes'] = Variable<int>(freeMinutes);
+    }
     if (!nullToAbsent || isMeasured != null) {
       map['is_measured'] = Variable<bool>(isMeasured);
+    }
+    if (!nullToAbsent || monthlyLira != null) {
+      map['monthly_lira'] = Variable<int>(monthlyLira);
+    }
+    if (!nullToAbsent || outline != null) {
+      map['outline'] = Variable<String>(
+        $CarParksTable.$converteroutlinen.toSql(outline),
+      );
     }
     if (!nullToAbsent || detailLoadedAt != null) {
       map['detail_loaded_at'] = Variable<DateTime>(detailLoadedAt);
@@ -468,7 +525,6 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       type: Value(type),
       capacity: Value(capacity),
       workHours: Value(workHours),
-      freeMinutes: Value(freeMinutes),
       listedAt: Value(listedAt),
       address: address == null && nullToAbsent
           ? const Value.absent()
@@ -476,9 +532,18 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       tariff: tariff == null && nullToAbsent
           ? const Value.absent()
           : Value(tariff),
+      freeMinutes: freeMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(freeMinutes),
       isMeasured: isMeasured == null && nullToAbsent
           ? const Value.absent()
           : Value(isMeasured),
+      monthlyLira: monthlyLira == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyLira),
+      outline: outline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outline),
       detailLoadedAt: detailLoadedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(detailLoadedAt),
@@ -506,11 +571,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       ),
       capacity: serializer.fromJson<int>(json['capacity']),
       workHours: serializer.fromJson<String>(json['workHours']),
-      freeMinutes: serializer.fromJson<int>(json['freeMinutes']),
       listedAt: serializer.fromJson<DateTime>(json['listedAt']),
       address: serializer.fromJson<String?>(json['address']),
       tariff: serializer.fromJson<String?>(json['tariff']),
+      freeMinutes: serializer.fromJson<int?>(json['freeMinutes']),
       isMeasured: serializer.fromJson<bool?>(json['isMeasured']),
+      monthlyLira: serializer.fromJson<int?>(json['monthlyLira']),
+      outline: serializer.fromJson<List<GeoPoint>?>(json['outline']),
       detailLoadedAt: serializer.fromJson<DateTime?>(json['detailLoadedAt']),
       freeSpaces: serializer.fromJson<int?>(json['freeSpaces']),
       freeSpacesMeasuredAt: serializer.fromJson<DateTime?>(
@@ -531,11 +598,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       ),
       'capacity': serializer.toJson<int>(capacity),
       'workHours': serializer.toJson<String>(workHours),
-      'freeMinutes': serializer.toJson<int>(freeMinutes),
       'listedAt': serializer.toJson<DateTime>(listedAt),
       'address': serializer.toJson<String?>(address),
       'tariff': serializer.toJson<String?>(tariff),
+      'freeMinutes': serializer.toJson<int?>(freeMinutes),
       'isMeasured': serializer.toJson<bool?>(isMeasured),
+      'monthlyLira': serializer.toJson<int?>(monthlyLira),
+      'outline': serializer.toJson<List<GeoPoint>?>(outline),
       'detailLoadedAt': serializer.toJson<DateTime?>(detailLoadedAt),
       'freeSpaces': serializer.toJson<int?>(freeSpaces),
       'freeSpacesMeasuredAt': serializer.toJson<DateTime?>(
@@ -552,11 +621,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     CarParkType? type,
     int? capacity,
     String? workHours,
-    int? freeMinutes,
     DateTime? listedAt,
     Value<String?> address = const Value.absent(),
     Value<String?> tariff = const Value.absent(),
+    Value<int?> freeMinutes = const Value.absent(),
     Value<bool?> isMeasured = const Value.absent(),
+    Value<int?> monthlyLira = const Value.absent(),
+    Value<List<GeoPoint>?> outline = const Value.absent(),
     Value<DateTime?> detailLoadedAt = const Value.absent(),
     Value<int?> freeSpaces = const Value.absent(),
     Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
@@ -568,11 +639,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     type: type ?? this.type,
     capacity: capacity ?? this.capacity,
     workHours: workHours ?? this.workHours,
-    freeMinutes: freeMinutes ?? this.freeMinutes,
     listedAt: listedAt ?? this.listedAt,
     address: address.present ? address.value : this.address,
     tariff: tariff.present ? tariff.value : this.tariff,
+    freeMinutes: freeMinutes.present ? freeMinutes.value : this.freeMinutes,
     isMeasured: isMeasured.present ? isMeasured.value : this.isMeasured,
+    monthlyLira: monthlyLira.present ? monthlyLira.value : this.monthlyLira,
+    outline: outline.present ? outline.value : this.outline,
     detailLoadedAt: detailLoadedAt.present
         ? detailLoadedAt.value
         : this.detailLoadedAt,
@@ -590,15 +663,19 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
       type: data.type.present ? data.type.value : this.type,
       capacity: data.capacity.present ? data.capacity.value : this.capacity,
       workHours: data.workHours.present ? data.workHours.value : this.workHours,
-      freeMinutes: data.freeMinutes.present
-          ? data.freeMinutes.value
-          : this.freeMinutes,
       listedAt: data.listedAt.present ? data.listedAt.value : this.listedAt,
       address: data.address.present ? data.address.value : this.address,
       tariff: data.tariff.present ? data.tariff.value : this.tariff,
+      freeMinutes: data.freeMinutes.present
+          ? data.freeMinutes.value
+          : this.freeMinutes,
       isMeasured: data.isMeasured.present
           ? data.isMeasured.value
           : this.isMeasured,
+      monthlyLira: data.monthlyLira.present
+          ? data.monthlyLira.value
+          : this.monthlyLira,
+      outline: data.outline.present ? data.outline.value : this.outline,
       detailLoadedAt: data.detailLoadedAt.present
           ? data.detailLoadedAt.value
           : this.detailLoadedAt,
@@ -621,11 +698,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
           ..write('type: $type, ')
           ..write('capacity: $capacity, ')
           ..write('workHours: $workHours, ')
-          ..write('freeMinutes: $freeMinutes, ')
           ..write('listedAt: $listedAt, ')
           ..write('address: $address, ')
           ..write('tariff: $tariff, ')
+          ..write('freeMinutes: $freeMinutes, ')
           ..write('isMeasured: $isMeasured, ')
+          ..write('monthlyLira: $monthlyLira, ')
+          ..write('outline: $outline, ')
           ..write('detailLoadedAt: $detailLoadedAt, ')
           ..write('freeSpaces: $freeSpaces, ')
           ..write('freeSpacesMeasuredAt: $freeSpacesMeasuredAt')
@@ -642,11 +721,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
     type,
     capacity,
     workHours,
-    freeMinutes,
     listedAt,
     address,
     tariff,
+    freeMinutes,
     isMeasured,
+    monthlyLira,
+    outline,
     detailLoadedAt,
     freeSpaces,
     freeSpacesMeasuredAt,
@@ -662,11 +743,13 @@ class CarParkRow extends DataClass implements Insertable<CarParkRow> {
           other.type == this.type &&
           other.capacity == this.capacity &&
           other.workHours == this.workHours &&
-          other.freeMinutes == this.freeMinutes &&
           other.listedAt == this.listedAt &&
           other.address == this.address &&
           other.tariff == this.tariff &&
+          other.freeMinutes == this.freeMinutes &&
           other.isMeasured == this.isMeasured &&
+          other.monthlyLira == this.monthlyLira &&
+          other.outline == this.outline &&
           other.detailLoadedAt == this.detailLoadedAt &&
           other.freeSpaces == this.freeSpaces &&
           other.freeSpacesMeasuredAt == this.freeSpacesMeasuredAt);
@@ -680,11 +763,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
   final Value<CarParkType> type;
   final Value<int> capacity;
   final Value<String> workHours;
-  final Value<int> freeMinutes;
   final Value<DateTime> listedAt;
   final Value<String?> address;
   final Value<String?> tariff;
+  final Value<int?> freeMinutes;
   final Value<bool?> isMeasured;
+  final Value<int?> monthlyLira;
+  final Value<List<GeoPoint>?> outline;
   final Value<DateTime?> detailLoadedAt;
   final Value<int?> freeSpaces;
   final Value<DateTime?> freeSpacesMeasuredAt;
@@ -696,11 +781,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     this.type = const Value.absent(),
     this.capacity = const Value.absent(),
     this.workHours = const Value.absent(),
-    this.freeMinutes = const Value.absent(),
     this.listedAt = const Value.absent(),
     this.address = const Value.absent(),
     this.tariff = const Value.absent(),
+    this.freeMinutes = const Value.absent(),
     this.isMeasured = const Value.absent(),
+    this.monthlyLira = const Value.absent(),
+    this.outline = const Value.absent(),
     this.detailLoadedAt = const Value.absent(),
     this.freeSpaces = const Value.absent(),
     this.freeSpacesMeasuredAt = const Value.absent(),
@@ -713,11 +800,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     required CarParkType type,
     required int capacity,
     required String workHours,
-    required int freeMinutes,
     required DateTime listedAt,
     this.address = const Value.absent(),
     this.tariff = const Value.absent(),
+    this.freeMinutes = const Value.absent(),
     this.isMeasured = const Value.absent(),
+    this.monthlyLira = const Value.absent(),
+    this.outline = const Value.absent(),
     this.detailLoadedAt = const Value.absent(),
     this.freeSpaces = const Value.absent(),
     this.freeSpacesMeasuredAt = const Value.absent(),
@@ -727,7 +816,6 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
        type = Value(type),
        capacity = Value(capacity),
        workHours = Value(workHours),
-       freeMinutes = Value(freeMinutes),
        listedAt = Value(listedAt);
   static Insertable<CarParkRow> custom({
     Expression<int>? id,
@@ -737,11 +825,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     Expression<String>? type,
     Expression<int>? capacity,
     Expression<String>? workHours,
-    Expression<int>? freeMinutes,
     Expression<DateTime>? listedAt,
     Expression<String>? address,
     Expression<String>? tariff,
+    Expression<int>? freeMinutes,
     Expression<bool>? isMeasured,
+    Expression<int>? monthlyLira,
+    Expression<String>? outline,
     Expression<DateTime>? detailLoadedAt,
     Expression<int>? freeSpaces,
     Expression<DateTime>? freeSpacesMeasuredAt,
@@ -754,11 +844,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
       if (type != null) 'type': type,
       if (capacity != null) 'capacity': capacity,
       if (workHours != null) 'work_hours': workHours,
-      if (freeMinutes != null) 'free_minutes': freeMinutes,
       if (listedAt != null) 'listed_at': listedAt,
       if (address != null) 'address': address,
       if (tariff != null) 'tariff': tariff,
+      if (freeMinutes != null) 'free_minutes': freeMinutes,
       if (isMeasured != null) 'is_measured': isMeasured,
+      if (monthlyLira != null) 'monthly_lira': monthlyLira,
+      if (outline != null) 'outline': outline,
       if (detailLoadedAt != null) 'detail_loaded_at': detailLoadedAt,
       if (freeSpaces != null) 'free_spaces': freeSpaces,
       if (freeSpacesMeasuredAt != null)
@@ -774,11 +866,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     Value<CarParkType>? type,
     Value<int>? capacity,
     Value<String>? workHours,
-    Value<int>? freeMinutes,
     Value<DateTime>? listedAt,
     Value<String?>? address,
     Value<String?>? tariff,
+    Value<int?>? freeMinutes,
     Value<bool?>? isMeasured,
+    Value<int?>? monthlyLira,
+    Value<List<GeoPoint>?>? outline,
     Value<DateTime?>? detailLoadedAt,
     Value<int?>? freeSpaces,
     Value<DateTime?>? freeSpacesMeasuredAt,
@@ -791,11 +885,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
       type: type ?? this.type,
       capacity: capacity ?? this.capacity,
       workHours: workHours ?? this.workHours,
-      freeMinutes: freeMinutes ?? this.freeMinutes,
       listedAt: listedAt ?? this.listedAt,
       address: address ?? this.address,
       tariff: tariff ?? this.tariff,
+      freeMinutes: freeMinutes ?? this.freeMinutes,
       isMeasured: isMeasured ?? this.isMeasured,
+      monthlyLira: monthlyLira ?? this.monthlyLira,
+      outline: outline ?? this.outline,
       detailLoadedAt: detailLoadedAt ?? this.detailLoadedAt,
       freeSpaces: freeSpaces ?? this.freeSpaces,
       freeSpacesMeasuredAt: freeSpacesMeasuredAt ?? this.freeSpacesMeasuredAt,
@@ -828,9 +924,6 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     if (workHours.present) {
       map['work_hours'] = Variable<String>(workHours.value);
     }
-    if (freeMinutes.present) {
-      map['free_minutes'] = Variable<int>(freeMinutes.value);
-    }
     if (listedAt.present) {
       map['listed_at'] = Variable<DateTime>(listedAt.value);
     }
@@ -840,8 +933,19 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
     if (tariff.present) {
       map['tariff'] = Variable<String>(tariff.value);
     }
+    if (freeMinutes.present) {
+      map['free_minutes'] = Variable<int>(freeMinutes.value);
+    }
     if (isMeasured.present) {
       map['is_measured'] = Variable<bool>(isMeasured.value);
+    }
+    if (monthlyLira.present) {
+      map['monthly_lira'] = Variable<int>(monthlyLira.value);
+    }
+    if (outline.present) {
+      map['outline'] = Variable<String>(
+        $CarParksTable.$converteroutlinen.toSql(outline.value),
+      );
     }
     if (detailLoadedAt.present) {
       map['detail_loaded_at'] = Variable<DateTime>(detailLoadedAt.value);
@@ -867,11 +971,13 @@ class CarParksCompanion extends UpdateCompanion<CarParkRow> {
           ..write('type: $type, ')
           ..write('capacity: $capacity, ')
           ..write('workHours: $workHours, ')
-          ..write('freeMinutes: $freeMinutes, ')
           ..write('listedAt: $listedAt, ')
           ..write('address: $address, ')
           ..write('tariff: $tariff, ')
+          ..write('freeMinutes: $freeMinutes, ')
           ..write('isMeasured: $isMeasured, ')
+          ..write('monthlyLira: $monthlyLira, ')
+          ..write('outline: $outline, ')
           ..write('detailLoadedAt: $detailLoadedAt, ')
           ..write('freeSpaces: $freeSpaces, ')
           ..write('freeSpacesMeasuredAt: $freeSpacesMeasuredAt')
@@ -1243,12 +1349,439 @@ class RecentDestinationsCompanion
   }
 }
 
+class $SettingsTableTable extends SettingsTable
+    with TableInfo<$SettingsTableTable, SettingsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SettingsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _usualStayInMinutesMeta =
+      const VerificationMeta('usualStayInMinutes');
+  @override
+  late final GeneratedColumn<int> usualStayInMinutes = GeneratedColumn<int>(
+    'usual_stay_in_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usesParkAndRideMeta = const VerificationMeta(
+    'usesParkAndRide',
+  );
+  @override
+  late final GeneratedColumn<bool> usesParkAndRide = GeneratedColumn<bool>(
+    'uses_park_and_ride',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("uses_park_and_ride" IN (0, 1))',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ThemeChoice, String> theme =
+      GeneratedColumn<String>(
+        'theme',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ThemeChoice>($SettingsTableTable.$convertertheme);
+  @override
+  late final GeneratedColumnWithTypeConverter<MapThemeChoice, String> mapTheme =
+      GeneratedColumn<String>(
+        'map_theme',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('app'),
+      ).withConverter<MapThemeChoice>($SettingsTableTable.$convertermapTheme);
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    usualStayInMinutes,
+    usesParkAndRide,
+    theme,
+    mapTheme,
+    language,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('usual_stay_in_minutes')) {
+      context.handle(
+        _usualStayInMinutesMeta,
+        usualStayInMinutes.isAcceptableOrUnknown(
+          data['usual_stay_in_minutes']!,
+          _usualStayInMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_usualStayInMinutesMeta);
+    }
+    if (data.containsKey('uses_park_and_ride')) {
+      context.handle(
+        _usesParkAndRideMeta,
+        usesParkAndRide.isAcceptableOrUnknown(
+          data['uses_park_and_ride']!,
+          _usesParkAndRideMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_usesParkAndRideMeta);
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SettingsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingsRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      usualStayInMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}usual_stay_in_minutes'],
+      )!,
+      usesParkAndRide: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}uses_park_and_ride'],
+      )!,
+      theme: $SettingsTableTable.$convertertheme.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}theme'],
+        )!,
+      ),
+      mapTheme: $SettingsTableTable.$convertermapTheme.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}map_theme'],
+        )!,
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+    );
+  }
+
+  @override
+  $SettingsTableTable createAlias(String alias) {
+    return $SettingsTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ThemeChoice, String, String> $convertertheme =
+      const EnumNameConverter<ThemeChoice>(ThemeChoice.values);
+  static JsonTypeConverter2<MapThemeChoice, String, String> $convertermapTheme =
+      const EnumNameConverter<MapThemeChoice>(MapThemeChoice.values);
+}
+
+class SettingsRow extends DataClass implements Insertable<SettingsRow> {
+  final int id;
+  final int usualStayInMinutes;
+  final bool usesParkAndRide;
+  final ThemeChoice theme;
+  final MapThemeChoice mapTheme;
+  final String? language;
+  const SettingsRow({
+    required this.id,
+    required this.usualStayInMinutes,
+    required this.usesParkAndRide,
+    required this.theme,
+    required this.mapTheme,
+    this.language,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['usual_stay_in_minutes'] = Variable<int>(usualStayInMinutes);
+    map['uses_park_and_ride'] = Variable<bool>(usesParkAndRide);
+    {
+      map['theme'] = Variable<String>(
+        $SettingsTableTable.$convertertheme.toSql(theme),
+      );
+    }
+    {
+      map['map_theme'] = Variable<String>(
+        $SettingsTableTable.$convertermapTheme.toSql(mapTheme),
+      );
+    }
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    return map;
+  }
+
+  SettingsTableCompanion toCompanion(bool nullToAbsent) {
+    return SettingsTableCompanion(
+      id: Value(id),
+      usualStayInMinutes: Value(usualStayInMinutes),
+      usesParkAndRide: Value(usesParkAndRide),
+      theme: Value(theme),
+      mapTheme: Value(mapTheme),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+    );
+  }
+
+  factory SettingsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingsRow(
+      id: serializer.fromJson<int>(json['id']),
+      usualStayInMinutes: serializer.fromJson<int>(json['usualStayInMinutes']),
+      usesParkAndRide: serializer.fromJson<bool>(json['usesParkAndRide']),
+      theme: $SettingsTableTable.$convertertheme.fromJson(
+        serializer.fromJson<String>(json['theme']),
+      ),
+      mapTheme: $SettingsTableTable.$convertermapTheme.fromJson(
+        serializer.fromJson<String>(json['mapTheme']),
+      ),
+      language: serializer.fromJson<String?>(json['language']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'usualStayInMinutes': serializer.toJson<int>(usualStayInMinutes),
+      'usesParkAndRide': serializer.toJson<bool>(usesParkAndRide),
+      'theme': serializer.toJson<String>(
+        $SettingsTableTable.$convertertheme.toJson(theme),
+      ),
+      'mapTheme': serializer.toJson<String>(
+        $SettingsTableTable.$convertermapTheme.toJson(mapTheme),
+      ),
+      'language': serializer.toJson<String?>(language),
+    };
+  }
+
+  SettingsRow copyWith({
+    int? id,
+    int? usualStayInMinutes,
+    bool? usesParkAndRide,
+    ThemeChoice? theme,
+    MapThemeChoice? mapTheme,
+    Value<String?> language = const Value.absent(),
+  }) => SettingsRow(
+    id: id ?? this.id,
+    usualStayInMinutes: usualStayInMinutes ?? this.usualStayInMinutes,
+    usesParkAndRide: usesParkAndRide ?? this.usesParkAndRide,
+    theme: theme ?? this.theme,
+    mapTheme: mapTheme ?? this.mapTheme,
+    language: language.present ? language.value : this.language,
+  );
+  SettingsRow copyWithCompanion(SettingsTableCompanion data) {
+    return SettingsRow(
+      id: data.id.present ? data.id.value : this.id,
+      usualStayInMinutes: data.usualStayInMinutes.present
+          ? data.usualStayInMinutes.value
+          : this.usualStayInMinutes,
+      usesParkAndRide: data.usesParkAndRide.present
+          ? data.usesParkAndRide.value
+          : this.usesParkAndRide,
+      theme: data.theme.present ? data.theme.value : this.theme,
+      mapTheme: data.mapTheme.present ? data.mapTheme.value : this.mapTheme,
+      language: data.language.present ? data.language.value : this.language,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsRow(')
+          ..write('id: $id, ')
+          ..write('usualStayInMinutes: $usualStayInMinutes, ')
+          ..write('usesParkAndRide: $usesParkAndRide, ')
+          ..write('theme: $theme, ')
+          ..write('mapTheme: $mapTheme, ')
+          ..write('language: $language')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    usualStayInMinutes,
+    usesParkAndRide,
+    theme,
+    mapTheme,
+    language,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingsRow &&
+          other.id == this.id &&
+          other.usualStayInMinutes == this.usualStayInMinutes &&
+          other.usesParkAndRide == this.usesParkAndRide &&
+          other.theme == this.theme &&
+          other.mapTheme == this.mapTheme &&
+          other.language == this.language);
+}
+
+class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
+  final Value<int> id;
+  final Value<int> usualStayInMinutes;
+  final Value<bool> usesParkAndRide;
+  final Value<ThemeChoice> theme;
+  final Value<MapThemeChoice> mapTheme;
+  final Value<String?> language;
+  const SettingsTableCompanion({
+    this.id = const Value.absent(),
+    this.usualStayInMinutes = const Value.absent(),
+    this.usesParkAndRide = const Value.absent(),
+    this.theme = const Value.absent(),
+    this.mapTheme = const Value.absent(),
+    this.language = const Value.absent(),
+  });
+  SettingsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int usualStayInMinutes,
+    required bool usesParkAndRide,
+    required ThemeChoice theme,
+    this.mapTheme = const Value.absent(),
+    this.language = const Value.absent(),
+  }) : usualStayInMinutes = Value(usualStayInMinutes),
+       usesParkAndRide = Value(usesParkAndRide),
+       theme = Value(theme);
+  static Insertable<SettingsRow> custom({
+    Expression<int>? id,
+    Expression<int>? usualStayInMinutes,
+    Expression<bool>? usesParkAndRide,
+    Expression<String>? theme,
+    Expression<String>? mapTheme,
+    Expression<String>? language,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (usualStayInMinutes != null)
+        'usual_stay_in_minutes': usualStayInMinutes,
+      if (usesParkAndRide != null) 'uses_park_and_ride': usesParkAndRide,
+      if (theme != null) 'theme': theme,
+      if (mapTheme != null) 'map_theme': mapTheme,
+      if (language != null) 'language': language,
+    });
+  }
+
+  SettingsTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? usualStayInMinutes,
+    Value<bool>? usesParkAndRide,
+    Value<ThemeChoice>? theme,
+    Value<MapThemeChoice>? mapTheme,
+    Value<String?>? language,
+  }) {
+    return SettingsTableCompanion(
+      id: id ?? this.id,
+      usualStayInMinutes: usualStayInMinutes ?? this.usualStayInMinutes,
+      usesParkAndRide: usesParkAndRide ?? this.usesParkAndRide,
+      theme: theme ?? this.theme,
+      mapTheme: mapTheme ?? this.mapTheme,
+      language: language ?? this.language,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (usualStayInMinutes.present) {
+      map['usual_stay_in_minutes'] = Variable<int>(usualStayInMinutes.value);
+    }
+    if (usesParkAndRide.present) {
+      map['uses_park_and_ride'] = Variable<bool>(usesParkAndRide.value);
+    }
+    if (theme.present) {
+      map['theme'] = Variable<String>(
+        $SettingsTableTable.$convertertheme.toSql(theme.value),
+      );
+    }
+    if (mapTheme.present) {
+      map['map_theme'] = Variable<String>(
+        $SettingsTableTable.$convertermapTheme.toSql(mapTheme.value),
+      );
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('usualStayInMinutes: $usualStayInMinutes, ')
+          ..write('usesParkAndRide: $usesParkAndRide, ')
+          ..write('theme: $theme, ')
+          ..write('mapTheme: $mapTheme, ')
+          ..write('language: $language')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CarParksTable carParks = $CarParksTable(this);
   late final $RecentDestinationsTable recentDestinations =
       $RecentDestinationsTable(this);
+  late final $SettingsTableTable settingsTable = $SettingsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1256,6 +1789,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     carParks,
     recentDestinations,
+    settingsTable,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -1270,11 +1804,13 @@ typedef $$CarParksTableCreateCompanionBuilder = CarParksCompanion Function({
   required CarParkType type,
   required int capacity,
   required String workHours,
-  required int freeMinutes,
   required DateTime listedAt,
   Value<String?> address,
   Value<String?> tariff,
+  Value<int?> freeMinutes,
   Value<bool?> isMeasured,
+  Value<int?> monthlyLira,
+  Value<List<GeoPoint>?> outline,
   Value<DateTime?> detailLoadedAt,
   Value<int?> freeSpaces,
   Value<DateTime?> freeSpacesMeasuredAt,
@@ -1287,11 +1823,13 @@ typedef $$CarParksTableUpdateCompanionBuilder = CarParksCompanion Function({
   Value<CarParkType> type,
   Value<int> capacity,
   Value<String> workHours,
-  Value<int> freeMinutes,
   Value<DateTime> listedAt,
   Value<String?> address,
   Value<String?> tariff,
+  Value<int?> freeMinutes,
   Value<bool?> isMeasured,
+  Value<int?> monthlyLira,
+  Value<List<GeoPoint>?> outline,
   Value<DateTime?> detailLoadedAt,
   Value<int?> freeSpaces,
   Value<DateTime?> freeSpacesMeasuredAt,
@@ -1342,11 +1880,6 @@ class $$CarParksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get freeMinutes => $composableBuilder(
-    column: $table.freeMinutes,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<DateTime> get listedAt => $composableBuilder(
     column: $table.listedAt,
     builder: (column) => ColumnFilters(column),
@@ -1362,9 +1895,25 @@ class $$CarParksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get freeMinutes => $composableBuilder(
+    column: $table.freeMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isMeasured => $composableBuilder(
     column: $table.isMeasured,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthlyLira => $composableBuilder(
+    column: $table.monthlyLira,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<GeoPoint>?, List<GeoPoint>, String>
+  get outline => $composableBuilder(
+    column: $table.outline,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<DateTime> get detailLoadedAt => $composableBuilder(
@@ -1427,11 +1976,6 @@ class $$CarParksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get freeMinutes => $composableBuilder(
-    column: $table.freeMinutes,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get listedAt => $composableBuilder(
     column: $table.listedAt,
     builder: (column) => ColumnOrderings(column),
@@ -1447,8 +1991,23 @@ class $$CarParksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get freeMinutes => $composableBuilder(
+    column: $table.freeMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isMeasured => $composableBuilder(
     column: $table.isMeasured,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthlyLira => $composableBuilder(
+    column: $table.monthlyLira,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outline => $composableBuilder(
+    column: $table.outline,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1498,11 +2057,6 @@ class $$CarParksTableAnnotationComposer
   GeneratedColumn<String> get workHours =>
       $composableBuilder(column: $table.workHours, builder: (column) => column);
 
-  GeneratedColumn<int> get freeMinutes => $composableBuilder(
-    column: $table.freeMinutes,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<DateTime> get listedAt =>
       $composableBuilder(column: $table.listedAt, builder: (column) => column);
 
@@ -1512,10 +2066,23 @@ class $$CarParksTableAnnotationComposer
   GeneratedColumn<String> get tariff =>
       $composableBuilder(column: $table.tariff, builder: (column) => column);
 
+  GeneratedColumn<int> get freeMinutes => $composableBuilder(
+    column: $table.freeMinutes,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isMeasured => $composableBuilder(
     column: $table.isMeasured,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get monthlyLira => $composableBuilder(
+    column: $table.monthlyLira,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<List<GeoPoint>?, String> get outline =>
+      $composableBuilder(column: $table.outline, builder: (column) => column);
 
   GeneratedColumn<DateTime> get detailLoadedAt => $composableBuilder(
     column: $table.detailLoadedAt,
@@ -1571,11 +2138,13 @@ class $$CarParksTableTableManager
                 Value<CarParkType> type = const Value.absent(),
                 Value<int> capacity = const Value.absent(),
                 Value<String> workHours = const Value.absent(),
-                Value<int> freeMinutes = const Value.absent(),
                 Value<DateTime> listedAt = const Value.absent(),
                 Value<String?> address = const Value.absent(),
                 Value<String?> tariff = const Value.absent(),
+                Value<int?> freeMinutes = const Value.absent(),
                 Value<bool?> isMeasured = const Value.absent(),
+                Value<int?> monthlyLira = const Value.absent(),
+                Value<List<GeoPoint>?> outline = const Value.absent(),
                 Value<DateTime?> detailLoadedAt = const Value.absent(),
                 Value<int?> freeSpaces = const Value.absent(),
                 Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
@@ -1587,11 +2156,13 @@ class $$CarParksTableTableManager
                 type: type,
                 capacity: capacity,
                 workHours: workHours,
-                freeMinutes: freeMinutes,
                 listedAt: listedAt,
                 address: address,
                 tariff: tariff,
+                freeMinutes: freeMinutes,
                 isMeasured: isMeasured,
+                monthlyLira: monthlyLira,
+                outline: outline,
                 detailLoadedAt: detailLoadedAt,
                 freeSpaces: freeSpaces,
                 freeSpacesMeasuredAt: freeSpacesMeasuredAt,
@@ -1605,11 +2176,13 @@ class $$CarParksTableTableManager
                 required CarParkType type,
                 required int capacity,
                 required String workHours,
-                required int freeMinutes,
                 required DateTime listedAt,
                 Value<String?> address = const Value.absent(),
                 Value<String?> tariff = const Value.absent(),
+                Value<int?> freeMinutes = const Value.absent(),
                 Value<bool?> isMeasured = const Value.absent(),
+                Value<int?> monthlyLira = const Value.absent(),
+                Value<List<GeoPoint>?> outline = const Value.absent(),
                 Value<DateTime?> detailLoadedAt = const Value.absent(),
                 Value<int?> freeSpaces = const Value.absent(),
                 Value<DateTime?> freeSpacesMeasuredAt = const Value.absent(),
@@ -1621,11 +2194,13 @@ class $$CarParksTableTableManager
                 type: type,
                 capacity: capacity,
                 workHours: workHours,
-                freeMinutes: freeMinutes,
                 listedAt: listedAt,
                 address: address,
                 tariff: tariff,
+                freeMinutes: freeMinutes,
                 isMeasured: isMeasured,
+                monthlyLira: monthlyLira,
+                outline: outline,
                 detailLoadedAt: detailLoadedAt,
                 freeSpaces: freeSpaces,
                 freeSpacesMeasuredAt: freeSpacesMeasuredAt,
@@ -1885,6 +2460,234 @@ typedef $$RecentDestinationsTableProcessedTableManager =
       RecentDestinationRow,
       PrefetchHooks Function()
     >;
+typedef $$SettingsTableTableCreateCompanionBuilder =
+    SettingsTableCompanion Function({
+      Value<int> id,
+      required int usualStayInMinutes,
+      required bool usesParkAndRide,
+      required ThemeChoice theme,
+      Value<MapThemeChoice> mapTheme,
+      Value<String?> language,
+    });
+typedef $$SettingsTableTableUpdateCompanionBuilder =
+    SettingsTableCompanion Function({
+      Value<int> id,
+      Value<int> usualStayInMinutes,
+      Value<bool> usesParkAndRide,
+      Value<ThemeChoice> theme,
+      Value<MapThemeChoice> mapTheme,
+      Value<String?> language,
+    });
+
+class $$SettingsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SettingsTableTable> {
+  $$SettingsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usualStayInMinutes => $composableBuilder(
+    column: $table.usualStayInMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get usesParkAndRide => $composableBuilder(
+    column: $table.usesParkAndRide,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ThemeChoice, ThemeChoice, String> get theme =>
+      $composableBuilder(
+        column: $table.theme,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<MapThemeChoice, MapThemeChoice, String>
+  get mapTheme => $composableBuilder(
+    column: $table.mapTheme,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SettingsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SettingsTableTable> {
+  $$SettingsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usualStayInMinutes => $composableBuilder(
+    column: $table.usualStayInMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get usesParkAndRide => $composableBuilder(
+    column: $table.usesParkAndRide,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get theme => $composableBuilder(
+    column: $table.theme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapTheme => $composableBuilder(
+    column: $table.mapTheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SettingsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SettingsTableTable> {
+  $$SettingsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get usualStayInMinutes => $composableBuilder(
+    column: $table.usualStayInMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get usesParkAndRide => $composableBuilder(
+    column: $table.usesParkAndRide,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ThemeChoice, String> get theme =>
+      $composableBuilder(column: $table.theme, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MapThemeChoice, String> get mapTheme =>
+      $composableBuilder(column: $table.mapTheme, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+}
+
+class $$SettingsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SettingsTableTable,
+          SettingsRow,
+          $$SettingsTableTableFilterComposer,
+          $$SettingsTableTableOrderingComposer,
+          $$SettingsTableTableAnnotationComposer,
+          $$SettingsTableTableCreateCompanionBuilder,
+          $$SettingsTableTableUpdateCompanionBuilder,
+          (
+            SettingsRow,
+            BaseReferences<_$AppDatabase, $SettingsTableTable, SettingsRow>,
+          ),
+          SettingsRow,
+          PrefetchHooks Function()
+        > {
+  $$SettingsTableTableTableManager(_$AppDatabase db, $SettingsTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SettingsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SettingsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SettingsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> usualStayInMinutes = const Value.absent(),
+                Value<bool> usesParkAndRide = const Value.absent(),
+                Value<ThemeChoice> theme = const Value.absent(),
+                Value<MapThemeChoice> mapTheme = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+              }) => SettingsTableCompanion(
+                id: id,
+                usualStayInMinutes: usualStayInMinutes,
+                usesParkAndRide: usesParkAndRide,
+                theme: theme,
+                mapTheme: mapTheme,
+                language: language,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int usualStayInMinutes,
+                required bool usesParkAndRide,
+                required ThemeChoice theme,
+                Value<MapThemeChoice> mapTheme = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+              }) => SettingsTableCompanion.insert(
+                id: id,
+                usualStayInMinutes: usualStayInMinutes,
+                usesParkAndRide: usesParkAndRide,
+                theme: theme,
+                mapTheme: mapTheme,
+                language: language,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SettingsTableTable, SettingsRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SettingsTableTable,
+                    SettingsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SettingsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SettingsTableTable,
+      SettingsRow,
+      $$SettingsTableTableFilterComposer,
+      $$SettingsTableTableOrderingComposer,
+      $$SettingsTableTableAnnotationComposer,
+      $$SettingsTableTableCreateCompanionBuilder,
+      $$SettingsTableTableUpdateCompanionBuilder,
+      (
+        SettingsRow,
+        BaseReferences<_$AppDatabase, $SettingsTableTable, SettingsRow>,
+      ),
+      SettingsRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1893,4 +2696,6 @@ class $AppDatabaseManager {
       $$CarParksTableTableManager(_db, _db.carParks);
   $$RecentDestinationsTableTableManager get recentDestinations =>
       $$RecentDestinationsTableTableManager(_db, _db.recentDestinations);
+  $$SettingsTableTableTableManager get settingsTable =>
+      $$SettingsTableTableTableManager(_db, _db.settingsTable);
 }

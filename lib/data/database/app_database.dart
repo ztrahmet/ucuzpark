@@ -11,6 +11,7 @@ import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/free_spaces.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 import 'package:ucuzpark/domain/models/known_car_park.dart';
+import 'package:ucuzpark/domain/models/settings.dart';
 
 part 'app_database.g.dart';
 
@@ -24,13 +25,15 @@ class CarParks extends Table {
   TextColumn get type => textEnum<CarParkType>()();
   IntColumn get capacity => integer()();
   TextColumn get workHours => text()();
-  IntColumn get freeMinutes => integer()();
   DateTimeColumn get listedAt => dateTime()();
 
   /// The columns of the detail are null until it has been loaded.
   TextColumn get address => text().nullable()();
   TextColumn get tariff => text().nullable()();
+  IntColumn get freeMinutes => integer().nullable()();
   BoolColumn get isMeasured => boolean().nullable()();
+  IntColumn get monthlyLira => integer().nullable()();
+  TextColumn get outline => text().map(const _OutlineConverter()).nullable()();
   DateTimeColumn get detailLoadedAt => dateTime().nullable()();
 
   /// Both are null if the free spaces are unknown.
@@ -54,13 +57,46 @@ class RecentDestinations extends Table {
   Set<Column> get primaryKey => {name, latitude, longitude};
 }
 
+/// What the user has chosen for the whole app, in a single row.
+@DataClassName('SettingsRow')
+class SettingsTable extends Table {
+  @override
+  String get tableName => 'settings';
+
+  IntColumn get id => integer().withDefault(const Constant(0))();
+  IntColumn get usualStayInMinutes => integer()();
+  BoolColumn get usesParkAndRide => boolean()();
+  TextColumn get theme => textEnum<ThemeChoice>()();
+  TextColumn get mapTheme =>
+      textEnum<MapThemeChoice>().withDefault(const Constant('app'))();
+  TextColumn get language => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Saves points as "41.0,29.0 41.1,29.1".
+class const _OutlineConverter() extends TypeConverter<List<GeoPoint>, String> {
+  @override
+  List<GeoPoint> fromSql(String fromDb) => [
+    for (final point in fromDb.split(' '))
+      if (point.split(',') case [final latitude, final longitude])
+        GeoPoint(double.parse(latitude), double.parse(longitude)),
+  ];
+
+  @override
+  String toSql(List<GeoPoint> value) =>
+      [for (final point in value) '${point.latitude},${point.longitude}']
+          .join(' ');
+}
+
 /// Everything the app remembers after it is closed.
 ///
 /// The app also works without it. So if the database has a problem, such as a
 /// full disk, nothing is saved or found, but nobody sees an error.
-@DriftDatabase(tables: [CarParks, RecentDestinations])
-class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
+@DriftDatabase(tables: [CarParks, RecentDestinations, SettingsTable])
+class AppDatabase([QueryExecutor? executor]) extends _$AppDatabase {
+  this
     : super(executor ?? driftDatabase(name: 'ucuzpark', native: fileOptions));
 
   /// A damaged file would never save anything again, so it is replaced by an
@@ -86,21 +122,28 @@ class AppDatabase extends _$AppDatabase {
   static const _maxRecentDestinations = 10;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
       // Car parks are only copies, so they are loaded again instead of
-      // converted. The destinations of the user must be kept.
+      // converted. What belongs to the user must be kept.
       if (from < 4) {
         await migrator.deleteTable('car_park_rows');
         await migrator.deleteTable('detail_rows');
-        await migrator.createTable(carParks);
       }
       if (from < 5) {
         await migrator.deleteTable('place_search_rows');
         await migrator.createTable(recentDestinations);
+      }
+      if (from < 6) {
+        await migrator.deleteTable('car_parks');
+        await migrator.createTable(carParks);
+        await migrator.createTable(settingsTable);
+      }
+      if (from == 6) {
+        await migrator.addColumn(settingsTable, settingsTable.mapTheme);
       }
     },
   );
@@ -110,9 +153,12 @@ class AppDatabase extends _$AppDatabase {
     final rows = await _tryOrNull(select(carParks).get);
     if (rows == null || rows.isEmpty) return null;
 
-    return CityParking({
-      for (final row in rows) row.id: _read(row),
-    }, listedAt: rows.first.listedAt);
+    return CityParking(
+      {for (final row in rows) row.id: _read(row)},
+      listedAt: rows
+          .map((row) => row.listedAt)
+          .reduce((a, b) => a.isAfter(b) ? a : b),
+    );
   }
 
   /// Replaces all car parks, so those that no longer exist disappear.
@@ -142,21 +188,25 @@ class AppDatabase extends _$AppDatabase {
         type: row.type,
         capacity: row.capacity,
         workHours: row.workHours,
-        freeMinutes: row.freeMinutes,
       ),
       listedAt: row.listedAt,
       detail: switch (row) {
         CarParkRow(
           :final address?,
           :final tariff?,
+          :final freeMinutes?,
           :final isMeasured?,
+          :final outline?,
           :final detailLoadedAt?,
         ) =>
           (
             data: CarParkDetail(
               address: address,
               tariff: tariff,
+              freeMinutes: freeMinutes,
               isMeasured: isMeasured,
+              monthlyLira: row.monthlyLira,
+              outline: outline,
             ),
             loadedAt: detailLoadedAt,
           ),
@@ -180,11 +230,13 @@ class AppDatabase extends _$AppDatabase {
       type: carPark.type,
       capacity: carPark.capacity,
       workHours: carPark.workHours,
-      freeMinutes: carPark.freeMinutes,
       listedAt: listedAt,
       address: detail?.data.address,
       tariff: detail?.data.tariff,
+      freeMinutes: detail?.data.freeMinutes,
       isMeasured: detail?.data.isMeasured,
+      monthlyLira: detail?.data.monthlyLira,
+      outline: detail?.data.outline,
       detailLoadedAt: detail?.loadedAt,
       freeSpaces: freeSpaces?.count,
       freeSpacesMeasuredAt: freeSpaces?.measuredAt,
@@ -245,8 +297,32 @@ class AppDatabase extends _$AppDatabase {
     return _tryOrNull(query.go);
   }
 
-  Future<void> deleteRecentDestinations() {
-    return _tryOrNull(delete(recentDestinations).go);
+  /// Returns null if nothing has been saved yet.
+  Future<Settings?> loadSettings() async {
+    final row = await _tryOrNull(select(settingsTable).getSingleOrNull);
+    if (row == null) return null;
+    return Settings(
+      usualStay: Duration(minutes: row.usualStayInMinutes),
+      usesParkAndRide: row.usesParkAndRide,
+      theme: row.theme,
+      mapTheme: row.mapTheme,
+      language: row.language,
+    );
+  }
+
+  Future<void> saveSettings(Settings settings) {
+    return _tryOrNull(
+      () => into(settingsTable).insertOnConflictUpdate(
+        SettingsRow(
+          id: 0,
+          usualStayInMinutes: settings.usualStay.inMinutes,
+          usesParkAndRide: settings.usesParkAndRide,
+          theme: settings.theme,
+          mapTheme: settings.mapTheme,
+          language: settings.language,
+        ),
+      ),
+    );
   }
 
   Future<T?> _tryOrNull<T>(Future<T> Function() action) async {

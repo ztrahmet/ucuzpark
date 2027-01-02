@@ -1,14 +1,32 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/http/http_client.dart';
-import 'package:ucuzpark/data/http/retry_once_interceptor.dart';
+
+import '../../helpers/fake_http_adapter.dart';
 
 void main() {
-  test('the shared client has timeouts, a retry and its own User-Agent', () {
-    final client = createHttpClient();
+  // A widget test, as its clock can be moved.
+  testWidgets('requests end after 10 seconds, and are sent once more', (
+    tester,
+  ) async {
+    final server = FakeHttpAdapter([
+      failWith(DioExceptionType.connectionTimeout),
+      answer('[]'),
+    ]);
+    final client = createHttpClient()..httpClientAdapter = server;
+    Object? received;
+    client
+        .get<Object?>('https://example.org')
+        .then((response) => received = response.data)
+        .ignore();
 
-    expect(client.options.connectTimeout, const Duration(seconds: 10));
-    expect(client.options.receiveTimeout, const Duration(seconds: 10));
-    expect(client.options.headers['User-Agent'], 'UcuzPark');
-    expect(client.interceptors.whereType<RetryOnceInterceptor>(), hasLength(1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(received, isEmpty);
+    for (final request in server.requests) {
+      expect(request.connectTimeout, const Duration(seconds: 10));
+      expect(request.receiveTimeout, const Duration(seconds: 10));
+      expect(request.headers['User-Agent'], 'UcuzPark');
+    }
+    expect(server.requests, hasLength(2));
   });
 }

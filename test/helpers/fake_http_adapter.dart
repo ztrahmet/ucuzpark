@@ -6,11 +6,10 @@ import 'package:dio/dio.dart';
 typedef FakeAnswer = ResponseBody Function(RequestOptions request);
 
 /// Answers requests from a prepared queue, so tests never use the network.
-class FakeHttpAdapter implements HttpClientAdapter {
-  FakeHttpAdapter(Iterable<FakeAnswer> answers) : _answers = Queue.of(answers);
-
-  final Queue<FakeAnswer> _answers;
-  final List<Uri> requests = [];
+class FakeHttpAdapter(Iterable<FakeAnswer> answers)
+    implements HttpClientAdapter {
+  final Queue<FakeAnswer> _answers = Queue.of(answers);
+  final List<RequestOptions> requests = [];
 
   @override
   Future<ResponseBody> fetch(
@@ -18,7 +17,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    requests.add(options.uri);
+    requests.add(options);
     if (_answers.isEmpty) throw StateError('Unexpected request: $options');
     return _answers.removeFirst()(options);
   }

@@ -40,12 +40,9 @@ void main() {
       ]);
     });
 
-    test('leaves out other provinces', () {
-      expect(parsePlaces(readFixture('photon/gebze')), isEmpty);
-    });
-
-    test('is empty when nothing was found', () {
+    test('is empty when nothing was found, or only in other provinces', () {
       expect(parsePlaces(readFixture('photon/no_results')), isEmpty);
+      expect(parsePlaces(readFixture('photon/gebze')), isEmpty);
     });
 
     test('names an address after its street and number', () {

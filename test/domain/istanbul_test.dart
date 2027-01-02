@@ -7,7 +7,7 @@ import '../helpers/fixtures.dart';
 
 void main() {
   group('Istanbul', () {
-    test('contains every car park and its own center', () {
+    test('contains every car park, and its own center', () {
       final carParks = parseCarParks(readFixture('ispark/list'));
 
       expect(

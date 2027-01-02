@@ -1,12 +1,21 @@
 import 'package:equatable/equatable.dart';
 
 /// When the user parks, and for how long.
-class Visit extends Equatable {
-  const Visit({required this.stay, this.arrival});
+class const Visit({
+  required final Duration stay,
 
-  /// The stays to choose from. Prices nearly always change after 1, 2, 4, 8 and
-  /// 12 hours, and many car parks are free for 15 minutes.
-  static const stays = [
+  /// Null for arriving now.
+  final DateTime? arrival,
+}) extends Equatable {
+  /// The stays to choose from, up to a day. Prices change after full hours, or
+  /// when free minutes end.
+  static final List<Duration> stays = List.unmodifiable([
+    for (var minutes = 15; minutes <= Duration.minutesPerDay; minutes += 15)
+      Duration(minutes: minutes),
+  ]);
+
+  /// The ones that a user can have as the usual stay.
+  static const usualStays = [
     Duration(minutes: 15),
     Duration(minutes: 30),
     Duration(hours: 1),
@@ -18,11 +27,6 @@ class Visit extends Equatable {
     Duration(hours: 12),
     Duration(hours: 24),
   ];
-
-  /// Null for arriving now.
-  final DateTime? arrival;
-
-  final Duration stay;
 
   /// Whether the arrival is still to come. A planned time that has passed
   /// counts as arriving now.

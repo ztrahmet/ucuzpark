@@ -8,6 +8,7 @@ import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
 import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
+import 'package:ucuzpark/domain/tariff/tariff.dart';
 
 /// 12:00 in Istanbul.
 final testTime = DateTime.utc(2026, 6, 15, 9);
@@ -23,7 +24,7 @@ CarPark testCarPark({
   int id = 7,
   GeoPoint location = const GeoPoint(41, 29),
   String workHours = '24 Saat',
-  int freeMinutes = 0,
+  int capacity = 100,
   CarParkType type = CarParkType.openAir,
 }) {
   return CarPark(
@@ -31,9 +32,8 @@ CarPark testCarPark({
     name: 'Test Otoparkı $id',
     location: location,
     type: type,
-    capacity: 100,
+    capacity: capacity,
     workHours: workHours,
-    freeMinutes: freeMinutes,
   );
 }
 
@@ -41,13 +41,19 @@ CarPark testCarPark({
 /// were never measured.
 DetailAnswer testDetail({
   String tariff = '0-1 Saat : 110,00;Tam Gün : 370,00',
+  int freeMinutes = 0,
   int? freeSpaces = 40,
+  int? monthlyLira,
+  List<GeoPoint> outline = const [],
 }) {
   return (
     detail: CarParkDetail(
       address: 'Test Sokak 1',
       tariff: tariff,
+      freeMinutes: freeMinutes,
       isMeasured: freeSpaces != null,
+      monthlyLira: monthlyLira,
+      outline: outline,
     ),
     freeSpaces: _measured(freeSpaces),
   );
@@ -57,14 +63,27 @@ ParkingOption testOption({
   int id = 7,
   bool hasDetail = true,
   int? kurus = 17000,
+  int? normalKurus,
   Duration? longestStay,
-  double meters = 350,
+  double? meters = 350,
   int? freeSpaces = 40,
+  Duration ageOfFreeSpaces = Duration.zero,
   bool areFreeSpacesOutdated = false,
-  int freeMinutes = 0,
+  bool isLater = false,
+  bool hasParkAndRide = false,
   String workHours = '24 Saat',
   OpeningStatus? openingStatus = OpeningStatus.open,
+  Duration? openAfterLeaving,
   CarParkType type = CarParkType.openAir,
+  GeoPoint location = const GeoPoint(41, 29),
+  int? monthlyLira,
+  List<GeoPoint> outline = const [],
+  List<PriceStep> priceSteps = const [
+    PriceStep(maxMinutes: 60, kurus: 11000),
+    PriceStep(maxMinutes: 240, kurus: 17000),
+    PriceStep(maxMinutes: 1440, kurus: 37000),
+  ],
+  DateTime? listedAt,
   DateTime? dataFrom,
 }) {
   return ParkingOption(
@@ -72,24 +91,37 @@ ParkingOption testOption({
       carPark: testCarPark(
         id: id,
         workHours: workHours,
-        freeMinutes: freeMinutes,
         type: type,
+        location: location,
       ),
-      listedAt: testTime,
+      listedAt: listedAt ?? testTime,
       detail: hasDetail
-          ? (data: testDetail().detail, loadedAt: testTime)
+          ? (
+              data: testDetail(
+                monthlyLira: monthlyLira,
+                outline: outline,
+              ).detail,
+              loadedAt: testTime,
+            )
           : null,
-      freeSpaces: _measured(freeSpaces),
+      freeSpaces: _measured(freeSpaces, age: ageOfFreeSpaces),
     ),
     kurus: kurus,
+    normalKurus: normalKurus ?? kurus,
     longestStay: longestStay,
     meters: meters,
     areFreeSpacesOutdated: areFreeSpacesOutdated,
+    isLater: isLater,
     openingStatus: openingStatus,
+    openAfterLeaving: openAfterLeaving,
+    hasParkAndRide: hasParkAndRide,
+    priceSteps: hasDetail ? priceSteps : const [],
     dataFrom: dataFrom ?? testTime,
   );
 }
 
-FreeSpaces? _measured(int? count) {
-  return count == null ? null : FreeSpaces(count, measuredAt: testTime);
+FreeSpaces? _measured(int? count, {Duration age = Duration.zero}) {
+  return count == null
+      ? null
+      : FreeSpaces(count, measuredAt: testTime.subtract(age));
 }

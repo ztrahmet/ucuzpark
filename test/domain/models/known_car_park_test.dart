@@ -20,34 +20,51 @@ void main() {
   }
 
   group('KnownCarPark free spaces', () {
-    test('are those of the detail when it was loaded last', () {
+    test('are those that were loaded last', () {
       expect(
         detailed(listed(unknown, 40), 12).freeSpaces,
         FreeSpaces(12, measuredAt: testTime),
       );
-    });
-
-    test('are those of the list when it was loaded last', () {
       expect(
         listed(detailed(unknown, 12), 40).freeSpaces,
         FreeSpaces(40, measuredAt: later),
       );
+      expect(listed(unknown, 0).freeSpaces?.count, 0);
     });
 
-    test('are unknown when the list says 1, which can mean "no data"', () {
+    test('are only 1 if the source counts them here', () {
+      expect(listed(detailed(unknown, 12), 1).freeSpaces?.count, 1);
+      // Otherwise, a 1 means "no data".
       expect(listed(unknown, 1).freeSpaces, isNull);
       expect(listed(detailed(unknown, null), 1).freeSpaces, isNull);
     });
+  });
 
-    test('are 1 when the list says so and the source counts them here', () {
-      expect(
-        listed(detailed(unknown, 12), 1).freeSpaces,
-        FreeSpaces(1, measuredAt: later),
-      );
+  group('KnownCarPark stopped counting', () {
+    KnownCarPark measured(Duration age) => unknown.withDetail((
+      data: (
+        detail: testDetail().detail,
+        freeSpaces: FreeSpaces(12, measuredAt: testTime.subtract(age)),
+      ),
+      loadedAt: testTime,
+    ));
+
+    test('if its number was old when it was loaded', () {
+      expect(measured(FreeSpaces.maxAge).countedUntil, isNull);
+      expect(unknown.countedUntil, isNull);
     });
 
-    test('are 0 when the list says so', () {
-      expect(listed(unknown, 0).freeSpaces?.count, 0);
+    test('until the list has another number', () {
+      const hour = Duration(hours: 1);
+      final until = testTime.subtract(hour);
+      // The list does not say how old its number is.
+      final same = listed(measured(hour), 12);
+      expect(same.countedUntil, until);
+      expect(listed(same, 12).countedUntil, until);
+
+      final other = listed(same, 13);
+      expect(other.countedUntil, isNull);
+      expect(other.freeSpaces, FreeSpaces(13, measuredAt: later));
     });
   });
 

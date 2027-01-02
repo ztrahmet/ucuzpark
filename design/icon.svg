@@ -1,5 +1,5 @@
 <!-- The app icon. The Android files in android/app/src/main/res use the same shape. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
-  <rect x="21" y="21" width="66" height="66" rx="15" fill="#00696d"/>
+  <rect x="21" y="21" width="66" height="66" rx="15" fill="#be8d00"/>
   <path fill="#ffffff" fill-rule="evenodd" d="M39.5,34 H56 a13,13 0 0 1 0,26 H48.5 V74 H39.5 Z M48.5,42 V52 H55 a5,5 0 0 0 0,-10 Z"/>
 </svg>

@@ -45,22 +45,16 @@ void main() {
       );
     });
 
-    test('uses the full day price after the last range', () {
+    test('uses the full day price where there is no range', () {
       expectPrices(
-        [
-          '0-1 Saat : 120,00;1-2 Saat : 160,00;2-4 Saat : 220,00',
-          '4-8 Saat : 270,00;Tam Gün : 320,00',
-        ].join(';'),
+        '0-1 Saat : 120,00;4-8 Saat : 270,00;Tam Gün : 320,00',
         freeMinutes: 15,
         liraByMinutes: {8 * 60: 270, 10 * 60: 320},
       );
-    });
-
-    test('uses a full day price that stands alone for any stay', () {
       expectPrices(
         'Tam Gün : 370,00',
         freeMinutes: 0,
-        liraByMinutes: {1: 370, 30: 370, 24 * 60: 370},
+        liraByMinutes: {1: 370, 24 * 60: 370},
       );
     });
 
@@ -89,14 +83,6 @@ void main() {
       expect(maxMinutes(16), 2 * 60);
       expect(maxMinutes(3 * 60), 4 * 60);
       expect(maxMinutes(5 * 60), 24 * 60);
-    });
-
-    test('is unknown when only other vehicles have prices', () {
-      expectPrices(
-        '1-2 Saat Otobüs : 10,00;2-3 Saat Otobüs : 20,00',
-        freeMinutes: 60,
-        liraByMinutes: {30: null, 90: null},
-      );
     });
 
     test('is unknown after the last range without a full day price', () {

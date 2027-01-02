@@ -1,527 +1,389 @@
 {
   "@@locale": "en",
   "appTitle": "UcuzPark",
-  "@appTitle": {
-    "description": "App name. Do not translate."
-  },
+  "back": "Back",
+  "close": "Close",
   "tryAgain": "Try again",
-  "@tryAgain": {
-    "description": "Button on every error message."
-  },
+  "loading": "Loading",
   "errorNoConnectionTitle": "No connection",
-  "@errorNoConnectionTitle": {
-    "description": "Error title when the server cannot be reached."
-  },
   "errorNoConnectionBody": "Check your internet connection and try again.",
-  "@errorNoConnectionBody": {
-    "description": "Error text when the server cannot be reached."
-  },
   "errorServerTitle": "The service is not available",
-  "@errorServerTitle": {
-    "description": "Error title when the server reports an error."
-  },
   "errorServerBody": "Please try again in a few minutes.",
-  "@errorServerBody": {
-    "description": "Error text when the server reports an error."
-  },
   "errorUnexpectedTitle": "The answer could not be read",
-  "@errorUnexpectedTitle": {
-    "description": "Error title when the server sends data the app does not understand."
-  },
   "errorUnexpectedBody": "The service may have changed. Please try again later.",
-  "@errorUnexpectedBody": {
-    "description": "Error text when the server sends data the app does not understand."
-  },
-  "searchIntroTitle": "Cheapest parking in Istanbul",
-  "@searchIntroTitle": {
-    "description": "Headline on the search screen."
-  },
-  "searchDestinationLabel": "Where are you going?",
-  "@searchDestinationLabel": {
-    "description": "Label of the destination field on the search screen."
-  },
-  "searchDestinationHint": "Choose a destination",
-  "@searchDestinationHint": {
-    "description": "Shown in the destination field while it is empty."
-  },
-  "searchArrivalLabel": "When will you arrive?",
-  "@searchArrivalLabel": {
-    "description": "Label above the arrival time."
-  },
-  "searchArriveNow": "Now",
-  "@searchArriveNow": {
-    "description": "The user arrives right away. Also the button that goes back to this."
-  },
-  "timeToday": "Today {time}",
-  "@timeToday": {
-    "description": "A time of today.",
+  "savedDataOffline": "Offline · {age}",
+  "@savedDataOffline": {
+    "description": "The data is as old as age, for example \"2 h ago\".",
     "placeholders": {
-      "time": { "type": "String", "example": "18:30" }
+      "age": {
+        "type": "String"
+      }
     }
   },
-  "timeTomorrow": "Tomorrow {time}",
-  "@timeTomorrow": {
-    "description": "A time of tomorrow.",
+  "savedDataServerError": "Service down · {age}",
+  "@savedDataServerError": {
+    "description": "Like savedDataOffline, when the service does not work.",
     "placeholders": {
-      "time": { "type": "String", "example": "08:00" }
+      "age": {
+        "type": "String"
+      }
     }
   },
-  "searchStayLabel": "How long will you stay?",
-  "@searchStayLabel": {
-    "description": "Label of the slider for the length of the stay."
+  "noDataServerError": "Service down",
+  "@noDataServerError": {
+    "description": "Like savedDataServerError, when there is no data at all."
   },
-  "searchUntil": "Until: {time}",
-  "@searchUntil": {
-    "description": "When the stay ends.",
-    "placeholders": {
-      "time": { "type": "String", "example": "Today 20:30" }
-    }
+  "destinationWhere": "Where to?",
+  "destinationNearMe": "Near me",
+  "@destinationNearMe": {
+    "description": "The place where the phone is, as a destination."
   },
-  "searchRadiusLabel": "How far away can it be?",
-  "@searchRadiusLabel": {
-    "description": "Label of the choice between 500 m, 1 km and 2 km."
+  "destinationNearMeRoughly": "Near me (approximate)",
+  "@destinationNearMeRoughly": {
+    "description": "Like destinationNearMe, if the phone only tells its rough position."
   },
-  "destinationSearchHint": "Place or address in Istanbul",
-  "@destinationSearchHint": {
-    "description": "Hint in the text field of the destination screen."
-  },
-  "destinationClear": "Clear text",
-  "@destinationClear": {
-    "description": "Tooltip of the button that empties the text field."
-  },
+  "destinationMapPoint": "Point on the map",
+  "destinationTapMap": "Tap on the map",
+  "destinationTapMapHint": "Tap where you want to go",
   "destinationTypeMore": "Type at least 3 letters, for example \"Taksim\".",
-  "@destinationTypeMore": {
-    "description": "Shown while the text is too short to search."
-  },
-  "destinationRecent": "Recent destinations",
-  "@destinationRecent": {
-    "description": "Title above places the user has chosen before."
-  },
   "destinationForget": "Forget {name}",
   "@destinationForget": {
-    "description": "Button that removes one recent destination.",
     "placeholders": {
-      "name": { "type": "String", "example": "Taksim" }
+      "name": {
+        "type": "String"
+      }
     }
   },
-  "destinationForgetAll": "Forget all",
-  "@destinationForgetAll": {
-    "description": "Button that removes all recent destinations."
-  },
   "destinationNotFoundTitle": "No place found",
-  "@destinationNotFoundTitle": {
-    "description": "Title when a destination search has no result."
-  },
   "destinationNotFoundBody": "Check the spelling, or try a nearby place in Istanbul.",
-  "@destinationNotFoundBody": {
-    "description": "Text when a destination search has no result."
-  },
-  "destinationAttribution": "Search by Photon, data © OpenStreetMap contributors",
-  "@destinationAttribution": {
-    "description": "Required credit below the places found."
-  },
-  "destinationUseLocation": "Use my location",
-  "@destinationUseLocation": {
-    "description": "List entry that chooses the position of the phone."
-  },
-  "destinationCurrentLocation": "My location",
-  "@destinationCurrentLocation": {
-    "description": "Name of the destination when the position of the phone was chosen."
-  },
-  "locationTurnedOff": "Location is turned off on this phone. You can also search for a place.",
-  "@locationTurnedOff": {
-    "description": "Message when location is turned off for the whole phone."
-  },
-  "locationDenied": "The app has no permission to use your location. You can also search for a place.",
-  "@locationDenied": {
-    "description": "Message when the user did not allow location."
-  },
-  "locationNotFound": "Your location could not be found. You can also search for a place.",
-  "@locationNotFound": {
-    "description": "Message when the phone cannot find its position."
-  },
-  "locationOutsideIstanbul": "You are not in Istanbul. You can search for a place there.",
-  "@locationOutsideIstanbul": {
-    "description": "Message when the phone is too far away for this app."
+  "destinationCredit": "Search by Photon, data © OpenStreetMap contributors",
+  "locationTurnedOff": "Location is turned off on this phone.",
+  "locationDenied": "The app may not use your location.",
+  "locationNotFound": "Your location could not be found.",
+  "locationOutsideIstanbul": "You are not in Istanbul.",
+  "locationApproximate": "Your location is only approximate.",
+  "@locationApproximate": {
+    "description": "The user can allow the exact one in the settings of the phone."
   },
   "locationSettings": "Settings",
   "@locationSettings": {
-    "description": "Button that opens the phone settings."
+    "description": "Opens the settings of the phone."
   },
-  "searchButton": "Find parking",
-  "@searchButton": {
-    "description": "Button that starts the search."
+  "timeArrive": "Arrive",
+  "timeArriveTomorrow": "Arrive tomorrow",
+  "timeLeave": "Leave",
+  "timeLeaveTomorrow": "Leave tomorrow",
+  "timeLeaveInTwoDays": "Leave in 2 days",
+  "timeNow": "Now",
+  "timeChooseArrival": "When you arrive",
+  "@timeChooseArrival": {
+    "description": "For screen readers: what the time ruler sets."
   },
-  "resultsHeader": "Estimated total price for {stay} if you arrive now. Distances are in a straight line.",
-  "@resultsHeader": {
-    "description": "Explains the numbers in the list of car parks.",
+  "timeChooseStay": "How long you stay",
+  "@timeChooseStay": {
+    "description": "For screen readers: what the time ruler sets."
+  },
+  "timeLater": "15 minutes later",
+  "@timeLater": {
+    "description": "For screen readers: moves the arrival or the end of the stay."
+  },
+  "timeEarlier": "15 minutes earlier",
+  "@timeEarlier": {
+    "description": "For screen readers: moves the arrival or the end of the stay."
+  },
+  "distanceChoose": "How far away it can be",
+  "@distanceChoose": {
+    "description": "For screen readers: what the handle of the circle sets."
+  },
+  "orderCheapest": "Cheapest",
+  "orderNearest": "Nearest",
+  "resultsNoneInside": "No good match within {radius}. The closest is {distance} away.",
+  "@resultsNoneInside": {
     "placeholders": {
-      "stay": { "type": "String", "example": "3 hours" }
+      "radius": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
     }
   },
-  "resultsHeaderLater": "Arrival: {arrival}. Estimated total price for {stay}. Free spaces are those of now. Distances are in a straight line.",
-  "@resultsHeaderLater": {
-    "description": "Text above the results if the user does not arrive now.",
+  "priceFree": "Free",
+  "priceUnknown": "Price unknown",
+  "priceNotLoaded": "Price not loaded",
+  "priceNotNow": "No price at this hour",
+  "priceInsteadOf": "instead of {price}",
+  "@priceInsteadOf": {
+    "description": "For screen readers: the crossed out price.",
     "placeholders": {
-      "arrival": { "type": "String", "example": "Today 18:30" },
-      "stay": { "type": "String", "example": "2 hours" }
+      "price": {
+        "type": "String"
+      }
     }
   },
-  "resultsFree": "Free",
-  "@resultsFree": {
-    "description": "Price of a stay within the free minutes."
-  },
-  "resultsSamePrice": "Same price up to {stay}",
-  "@resultsSamePrice": {
-    "description": "The longest stay that costs the same.",
+  "priceSameUpTo": "Same up to {stay}",
+  "@priceSameUpTo": {
     "placeholders": {
-      "stay": { "type": "String", "example": "4 hours" }
+      "stay": {
+        "type": "String"
+      }
     }
   },
-  "resultsPriceUnknown": "Price unknown",
-  "@resultsPriceUnknown": {
-    "description": "Shown when a car park has no price for cars."
-  },
-  "resultsPriceNotLoaded": "Price not loaded",
-  "@resultsPriceNotLoaded": {
-    "description": "Shown when loading the price of one car park failed."
-  },
-  "resultsFreeSpaces": "{free} of {capacity} spaces free",
-  "@resultsFreeSpaces": {
-    "description": "Free spaces of a car park.",
+  "priceForStay": "Up to {stay}: {price}",
+  "@priceForStay": {
+    "description": "For screen readers: one step of the tariff.",
     "placeholders": {
-      "free": { "type": "int" },
-      "capacity": { "type": "int" }
+      "stay": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
     }
   },
-  "resultsFreeSpacesUnknown": "Free spaces unknown",
-  "@resultsFreeSpacesUnknown": {
-    "description": "Shown when a car park does not report free spaces."
-  },
-  "resultsFull": "Full",
-  "@resultsFull": {
-    "description": "Shown when a car park has no free space."
-  },
-  "resultsOpenUntil": "Open until {time}",
-  "@resultsOpenUntil": {
-    "description": "A car park that is open for the whole stay.",
+  "typeCovered": "Covered",
+  "typeOpenAir": "Open-air",
+  "typeOnStreet": "On-street",
+  "hoursOpensAt": "Opens at {time}",
+  "@hoursOpensAt": {
     "placeholders": {
-      "time": { "type": "String", "example": "23:00" }
+      "time": {
+        "type": "String"
+      }
     }
   },
-  "resultsClosed": "Closed when you arrive ({hours})",
-  "@resultsClosed": {
-    "description": "Shown when a car park is closed on arrival.",
+  "hoursClosesAt": "Closes at {time}",
+  "@hoursClosesAt": {
     "placeholders": {
-      "hours": { "type": "String", "example": "08:00-18:00" }
+      "time": {
+        "type": "String"
+      }
     }
   },
-  "resultsClosesEarly": "Closes before your stay ends ({hours})",
-  "@resultsClosesEarly": {
-    "description": "Warning when a car park closes during the stay.",
+  "hoursAllDay": "Open 24 hours",
+  "hoursOpen": "Open {hours}",
+  "@hoursOpen": {
     "placeholders": {
-      "hours": { "type": "String", "example": "08:00-18:00" }
+      "hours": {
+        "type": "String"
+      }
     }
   },
-  "resultsOnStreetOutsideHours": "Outside operating hours ({hours})",
-  "@resultsOnStreetOutsideHours": {
-    "description": "On-street parking has no gate, so it is not closed. Nobody knows the price then.",
+  "hoursStaffed": "Staffed {hours}",
+  "@hoursStaffed": {
+    "description": "When somebody works at on-street parking. It is never closed.",
     "placeholders": {
-      "hours": { "type": "String", "example": "08:00-18:00" }
+      "hours": {
+        "type": "String"
+      }
     }
   },
-  "resultsOnStreetEndsEarly": "Operating hours end before your stay does ({hours})",
-  "@resultsOnStreetEndsEarly": {
-    "description": "On-street parking has no gate, so the car can stay.",
+  "hoursClosedOnArrival": "Closed when you arrive",
+  "hoursClosesBefore": "Closes before you leave",
+  "hoursClosesWhen": "Closes when you leave",
+  "hoursClosesAfter": "Closes {time} after you leave",
+  "@hoursClosesAfter": {
+    "description": "time is a length of time, for example \"26 min\".",
     "placeholders": {
-      "hours": { "type": "String", "example": "08:00-18:00" }
+      "time": {
+        "type": "String"
+      }
     }
   },
-  "resultsEmptyTitle": "No car park nearby",
-  "@resultsEmptyTitle": {
-    "description": "Title when there is no car park within the radius."
-  },
-  "resultsNearestOnly": "No car park within {radius}. This is the nearest one.",
-  "@resultsNearestOnly": {
-    "description": "Shown above a single result that is farther away than the user wanted.",
+  "hoursClosedInBetween": "Closed {hours}",
+  "@hoursClosedInBetween": {
+    "description": "When a car park is closed during the stay, if it is open again when the user leaves.",
     "placeholders": {
-      "radius": { "type": "String", "example": "500 m" }
+      "hours": { "type": "String", "example": "23:00–08:00" }
     }
   },
-  "resultsEmptyBody": "There is no İSPARK car park within {radius} of your destination. Try a larger distance.",
-  "@resultsEmptyBody": {
-    "description": "Text when there is no car park within the radius.",
+  "hoursNoCar": "Closed {hours}. You cannot get the car then.",
+  "@hoursNoCar": {
+    "description": "The same on the page of the car park.",
     "placeholders": {
-      "radius": { "type": "String", "example": "500 m" }
+      "hours": { "type": "String", "example": "23:00–08:00" }
     }
   },
-  "resultsChangeSearch": "Change search",
-  "@resultsChangeSearch": {
-    "description": "Button that goes back to the search screen."
-  },
-  "resultsShowUnavailable": "Show full and closed car parks ({count})",
-  "@resultsShowUnavailable": {
-    "description": "Switch above the list. The number is how many there are.",
+  "spacesFull": "Full",
+  "spacesFewLeft": "Few left",
+  "spacesUnknown": "Free spaces unknown",
+  "spacesOf": "{free} of {capacity} spaces free",
+  "@spacesOf": {
     "placeholders": {
-      "count": { "type": "int" }
+      "free": {
+        "type": "int"
+      },
+      "capacity": {
+        "type": "int"
+      }
     }
   },
-  "resultsAllUnavailable": "All car parks nearby are full or closed right now.",
-  "@resultsAllUnavailable": {
-    "description": "Shown instead of the list while full and closed car parks are hidden."
-  },
-  "mapAttribution": "© OpenStreetMap contributors",
-  "@mapAttribution": {
-    "description": "Required credit on every map."
-  },
-  "resultsShowMap": "Show map",
-  "@resultsShowMap": {
-    "description": "Tooltip of the button that switches from the list to the map."
-  },
-  "resultsShowList": "Show list",
-  "@resultsShowList": {
-    "description": "Tooltip of the button that switches from the map to the list."
-  },
-  "mapDestination": "Your destination",
-  "@mapDestination": {
-    "description": "Read aloud for the destination marker on the map."
-  },
-  "mapPriceUnknown": "?",
-  "@mapPriceUnknown": {
-    "description": "Shown on the map instead of a price that is not known."
-  },
-  "destinationChooseOnMap": "Choose on the map",
-  "@destinationChooseOnMap": {
-    "description": "List entry that opens the map to choose a destination."
-  },
-  "destinationMapPoint": "Place chosen on the map",
-  "@destinationMapPoint": {
-    "description": "Name of a destination that was chosen on the map."
-  },
-  "destinationMapHint": "Tap the map where you want to go.",
-  "@destinationMapHint": {
-    "description": "Instruction on the map for choosing a destination."
-  },
-  "destinationMapConfirm": "Use this place",
-  "@destinationMapConfirm": {
-    "description": "Button that confirms the place chosen on the map."
-  },
-  "carParkTypeOpenAir": "Open-air car park",
-  "@carParkTypeOpenAir": {
-    "description": "Type of car park."
-  },
-  "carParkTypeCovered": "Covered car park",
-  "@carParkTypeCovered": {
-    "description": "Type of car park."
-  },
-  "carParkTypeOnStreet": "On-street parking",
-  "@carParkTypeOnStreet": {
-    "description": "Type of car park."
-  },
-  "carParkEstimate": "Estimated total for {stay} if you arrive now",
-  "@carParkEstimate": {
-    "description": "Explains the price on the car park screen.",
+  "spacesCounted": "Counted {age}",
+  "@spacesCounted": {
     "placeholders": {
-      "stay": { "type": "String", "example": "3 hours" }
+      "age": {
+        "type": "String"
+      }
     }
   },
-  "carParkEstimateLater": "Estimated total for {stay}. Arrival: {arrival}",
-  "@carParkEstimateLater": {
-    "description": "Text below the price if the user does not arrive now.",
+  "spacesFreeLabel": "Free spaces",
+  "@spacesFreeLabel": {
+    "description": "Below the number of free spaces."
+  },
+  "spacesFreeNowLabel": "Free right now",
+  "@spacesFreeNowLabel": {
+    "description": "Like spacesFreeLabel, when the user arrives later."
+  },
+  "spacesTotal": "{capacity} spaces",
+  "@spacesTotal": {
     "placeholders": {
-      "arrival": { "type": "String", "example": "Today 18:30" },
-      "stay": { "type": "String", "example": "2 hours" }
+      "capacity": {
+        "type": "int"
+      }
     }
-  },
-  "carParkFreeMinutes": "The first {minutes} minutes are free.",
-  "@carParkFreeMinutes": {
-    "description": "Shown when a car park has free minutes.",
-    "placeholders": {
-      "minutes": { "type": "int" }
-    }
-  },
-  "carParkFreeSpaces": "Free spaces",
-  "@carParkFreeSpaces": {
-    "description": "Label on the car park screen."
-  },
-  "carParkUpdatedAt": "Updated {time}",
-  "@carParkUpdatedAt": {
-    "description": "When the number of free spaces was measured, in Istanbul time.",
-    "placeholders": {
-      "time": { "type": "String", "example": "15 Jun 09:00" }
-    }
-  },
-  "carParkOutdated": "Free spaces may be out of date.",
-  "@carParkOutdated": {
-    "description": "Warning when the update time is missing or older than 30 minutes."
-  },
-  "carParkFreeSpacesLater": "This may have changed when you arrive.",
-  "@carParkFreeSpacesLater": {
-    "description": "Warning below the free spaces if the user does not arrive now."
-  },
-  "carParkHours": "Opening hours",
-  "@carParkHours": {
-    "description": "Label on the car park screen."
-  },
-  "carParkOpenAllDay": "Open 24 hours",
-  "@carParkOpenAllDay": {
-    "description": "Opening hours of a car park that never closes."
-  },
-  "carParkAddress": "Address",
-  "@carParkAddress": {
-    "description": "Label on the car park screen."
-  },
-  "carParkDistance": "Distance to your destination",
-  "@carParkDistance": {
-    "description": "Label on the car park screen."
   },
   "carParkStraightLine": "{distance} in a straight line",
   "@carParkStraightLine": {
-    "description": "Distance between the car park and the destination.",
+    "description": "How far the car park is from the destination.",
     "placeholders": {
       "distance": { "type": "String", "example": "350 m" }
     }
   },
-  "carParkTariff": "Full tariff",
-  "@carParkTariff": {
-    "description": "Heading above the original prices."
+  "parkAndRide": "Park and Ride",
+  "@parkAndRide": {
+    "description": "The official name of the discount is \"Park Et Devam Et\"."
   },
-  "carParkTariffSource": "Total prices as published by İSPARK, in Turkish.",
-  "@carParkTariffSource": {
-    "description": "Explains the original prices."
+  "parkAndRidePrice": "Park and Ride {price}",
+  "@parkAndRidePrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
   },
-  "carParkNoTariff": "No tariff available.",
-  "@carParkNoTariff": {
-    "description": "Shown when a car park has no prices at all."
+  "parkAndRideTile": "if you ride on by public transport",
+  "parkAndRideHow": "How Park and Ride works",
+  "parkAndRideBody": "You pay half if you continue by public transport. Add your plate in the İstanbulkart app. Park, ride on with the same İstanbulkart, and ask for \"Park Et Devam Et\" when you pay, within 24 hours.",
+  "parkAndRideTerms": "Terms of the discount",
+  "monthlyTile": "a month, pays off after {days} full days",
+  "@monthlyTile": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
+  "monthlyTileOnly": "a month",
   "carParkTitle": "Car park",
   "@carParkTitle": {
-    "description": "Title of the car park screen."
+    "description": "Title of the page of a car park while its name is not known."
   },
+  "carParkTariff": "Full tariff and address",
+  "carParkTariffSource": "As published by İSPARK",
+  "carParkNoTariff": "No tariff available.",
   "carParkDirections": "Directions",
-  "@carParkDirections": {
-    "description": "Button that opens the car park in the maps app of the phone."
-  },
   "carParkNoMapsApp": "No app on this phone can show directions.",
-  "@carParkNoMapsApp": {
-    "description": "Message when no maps app and no browser could be opened."
+  "settingsTitle": "Settings",
+  "settingsStay": "Usual stay",
+  "settingsStayShorter": "Shorter",
+  "settingsStayLonger": "Longer",
+  "settingsParkAndRide": "I use Park and Ride",
+  "settingsParkAndRideBody": "Ranks by half price where İstanbulkart gives it",
+  "settingsTheme": "Theme",
+  "settingsMapTheme": "Map theme",
+  "settingsApp": "App",
+  "@settingsApp": {
+    "description": "The map has the same theme as the app."
   },
-  "savedDataNotice": "Showing saved data from {time}.",
-  "@savedDataNotice": {
-    "description": "Shown with an error message while older data is still visible. The time is in Istanbul.",
-    "placeholders": {
-      "time": { "type": "String", "example": "15 Jun 12:00" }
-    }
+  "settingsLanguage": "Language",
+  "settingsPhone": "Phone",
+  "@settingsPhone": {
+    "description": "Use the setting of the phone."
   },
+  "settingsLight": "Light",
+  "settingsDark": "Dark",
   "aboutTitle": "About",
-  "@aboutTitle": {
-    "description": "Title of the About screen and tooltip of the button that opens it."
-  },
+  "aboutSubtitle": "Credits, licences, privacy",
   "aboutVersion": "Version {version}",
   "@aboutVersion": {
-    "description": "App version.",
     "placeholders": {
-      "version": { "type": "String", "example": "1.0.0" }
+      "version": {
+        "type": "String"
+      }
     }
   },
-  "aboutUnofficialTitle": "Unofficial app",
-  "@aboutUnofficialTitle": {
-    "description": "Heading on the About screen."
-  },
-  "aboutUnofficialBody": "UcuzPark is an independent app. It is not made, approved or supported by İBB or İSPARK.",
-  "@aboutUnofficialBody": {
-    "description": "Says that the app is unofficial."
-  },
+  "aboutIndependentTitle": "Independent app",
+  "aboutIndependentBody": "UcuzPark is not affiliated with İBB or İSPARK.",
   "aboutEstimates": "Prices are estimates. The prices shown at the car park apply.",
-  "@aboutEstimates": {
-    "description": "Says that prices may be wrong."
-  },
   "aboutDataTitle": "Car park data",
-  "@aboutDataTitle": {
-    "description": "Heading on the About screen."
-  },
   "aboutDataBody": "Source: İBB Açık Veri Portalı (Istanbul Metropolitan Municipality Open Data Portal).",
-  "@aboutDataBody": {
-    "description": "Names the source of the car park data. Keep the Turkish name."
-  },
   "aboutDataLicence": "Data licence",
-  "@aboutDataLicence": {
-    "description": "Button that opens the licence of the car park data."
-  },
   "aboutMapTitle": "Map and place search",
-  "@aboutMapTitle": {
-    "description": "Heading on the About screen."
-  },
-  "aboutMapBody": "Map and places © OpenStreetMap contributors. Place search by Photon.",
-  "@aboutMapBody": {
-    "description": "Credits the map and the place search."
-  },
+  "aboutMapBody": "Map by OpenFreeMap, © OpenMapTiles. Map and places © OpenStreetMap contributors. Place search by Photon.",
   "aboutMapLicence": "Map licence",
-  "@aboutMapLicence": {
-    "description": "Button that opens the licence of the map."
-  },
   "aboutMapIssue": "Report a map mistake",
-  "@aboutMapIssue": {
-    "description": "Button that opens a page for reporting mistakes in the map."
-  },
   "aboutPrivacyTitle": "Privacy",
-  "@aboutPrivacyTitle": {
-    "description": "Heading on the About screen."
-  },
-  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. Your last 10 destinations are kept on this phone only, and you can delete them. The services that deliver car parks and map images can tell which area you are looking at.",
-  "@aboutPrivacyBody": {
-    "description": "Explains what happens with data."
-  },
+  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. Your last 10 destinations and your settings are kept on this phone only, and you can delete the destinations. The services that deliver car parks and the map can tell which area you are looking at.",
   "aboutLicences": "Open-source licences",
-  "@aboutLicences": {
-    "description": "Button that opens the licences of the packages in the app."
-  },
   "linkNotOpened": "This link could not be opened.",
-  "@linkNotOpened": {
-    "description": "Message when no app can open a link."
-  },
-  "loading": "Loading",
-  "@loading": {
-    "description": "Read aloud while the app is loading."
-  },
   "mapLabel": "Map",
-  "@mapLabel": {
-    "description": "Read aloud for the map itself."
+  "mapCredit": "© OpenMapTiles © OpenStreetMap",
+  "@mapCredit": {
+    "description": "The map asks for exactly these names."
   },
+  "mapDestination": "Your destination",
   "durationMinutes": "{minutes} min",
   "@durationMinutes": {
-    "description": "Length of a stay under one hour.",
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
-  "durationHours": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "durationHours": "{hours} h",
   "@durationHours": {
-    "description": "Length of a stay in full hours.",
     "placeholders": {
-      "hours": { "type": "int" }
+      "hours": {
+        "type": "int"
+      }
     }
   },
   "durationHoursMinutes": "{hours} h {minutes} min",
   "@durationHoursMinutes": {
-    "description": "Length of a stay in hours and minutes.",
     "placeholders": {
-      "hours": { "type": "int" },
-      "minutes": { "type": "int" }
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
     }
   },
-  "distanceMeters": "{meters} m",
+  "durationAgo": "{duration} ago",
+  "@durationAgo": {
+    "description": "duration is for example \"2 h\".",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "durationJustNow": "just now",
+  "distanceMeters": "{meters} m",
   "@distanceMeters": {
-    "description": "Distance under one kilometre.",
     "placeholders": {
-      "meters": { "type": "int" }
+      "meters": {
+        "type": "int"
+      }
     }
   },
-  "distanceKilometers": "{kilometers} km",
+  "distanceKilometers": "{kilometers} km",
   "@distanceKilometers": {
-    "description": "Distance of one kilometre or more, with at most one decimal.",
     "placeholders": {
-      "kilometers": { "type": "double", "format": "decimalPattern" }
+      "kilometers": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   }
 }

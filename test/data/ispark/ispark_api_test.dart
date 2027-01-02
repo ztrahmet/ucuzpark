@@ -26,9 +26,10 @@ void main() {
       final api = apiWith([list]);
 
       expect(await api.fetchCarParks(), hasLength(229));
-      expect(server.requests, [
-        Uri.parse('https://api.ibb.gov.tr/ispark/Park'),
-      ]);
+      expect(
+        '${server.requests.single.uri}',
+        'https://api.ibb.gov.tr/ispark/Park',
+      );
     });
 
     test('loads the detail of one car park', () async {
@@ -37,17 +38,32 @@ void main() {
       final detail = await api.fetchCarParkDetail(3068);
 
       expect(detail?.detail.tariff, startsWith('0-1 Saat'));
-      expect(server.requests, [
-        Uri.parse('https://api.ibb.gov.tr/ispark/ParkDetay?id=3068'),
-      ]);
+      expect(
+        '${server.requests.single.uri}',
+        'https://api.ibb.gov.tr/ispark/ParkDetay?id=3068',
+      );
     });
 
-    test('returns null for an unknown car park', () async {
+    test('asks the Park and Ride service for its own car parks', () async {
       final api = apiWith([
-        answer(readFixtureText('ispark/detail_unknown_id')),
+        answer(readFixtureText('ispark/park_and_ride')),
+        answer(readFixtureText('ispark/park_and_ride_1512')),
       ]);
 
-      expect(await api.fetchCarParkDetail(99999999), isNull);
+      final bostanci = (await api.fetchParkAndRide()).last.carPark;
+      final detail = await api.fetchCarParkDetail(bostanci.id);
+
+      expect(bostanci.name, startsWith('Bostancı'));
+      expect(detail?.detail.tariff, startsWith('0-1 Saat : 140,00;'));
+      expect(server.requests.map((request) => request.uri.pathSegments.last), [
+        'get_all_park_location_avp_parket_devamet',
+        'get_areas_detail_avp_parket_devamet',
+      ]);
+      // It refuses GET.
+      expect(server.requests.map((request) => request.method).toSet(), {
+        'POST',
+      });
+      expect(server.requests.last.data, {'park_id': 1512});
     });
 
     final temporaryProblems = <String, FakeAnswer>{
@@ -60,41 +76,27 @@ void main() {
         error: const HttpException('Connection closed'),
       ),
     };
-    for (final MapEntry(key: name, value: problem)
-        in temporaryProblems.entries) {
-      test('tries a second time after $name', () async {
+    test('tries a second time if the problem may be temporary', () async {
+      for (final MapEntry(key: name, value: problem)
+          in temporaryProblems.entries) {
         final api = apiWith([problem, list]);
-
-        expect(await api.fetchCarParks(), hasLength(229));
-        expect(server.requests, hasLength(2));
-      });
-    }
-
-    test('gives up after the second failed connection', () async {
-      final offline = failWith(DioExceptionType.connectionError);
-      final api = apiWith([offline, offline, list]);
-
-      await expectLater(
-        api.fetchCarParks(),
-        throwsA(isA<NoConnectionException>()),
-      );
-      expect(server.requests, hasLength(2));
+        expect(await api.fetchCarParks(), hasLength(229), reason: name);
+        expect(server.requests, hasLength(2), reason: name);
+      }
     });
 
-    test('reports the status of a server error', () async {
-      final broken = answer('', status: 500);
-      final api = apiWith([broken, broken]);
-
-      await expectLater(
-        api.fetchCarParks(),
-        throwsA(
-          isA<ServerErrorException>().having(
-            (error) => error.statusCode,
-            'statusCode',
-            500,
-          ),
+    test('gives up after the second time, and says why', () async {
+      for (final (problem, error) in [
+        (
+          failWith(DioExceptionType.connectionError),
+          isA<NoConnectionException>(),
         ),
-      );
+        (answer('', status: 500), isA<ServerErrorException>()),
+      ]) {
+        final api = apiWith([problem, problem, list]);
+        await expectLater(api.fetchCarParks(), throwsA(error));
+        expect(server.requests, hasLength(2));
+      }
     });
 
     test('does not repeat a request the server rejects', () async {
@@ -112,17 +114,17 @@ void main() {
       'a web page': answer('<html>Bakım</html>', contentType: 'text/html'),
       'an empty body': answer(''),
     };
-    for (final MapEntry(key: name, value: unreadable)
-        in unreadableAnswers.entries) {
-      test('reports $name as an unexpected response', () async {
+    test('reports an answer that it cannot read', () async {
+      for (final MapEntry(key: name, value: unreadable)
+          in unreadableAnswers.entries) {
         final api = apiWith([unreadable, list]);
-
         await expectLater(
           api.fetchCarParks(),
           throwsA(isA<UnexpectedResponseException>()),
+          reason: name,
         );
-        expect(server.requests, hasLength(1));
-      });
-    }
+        expect(server.requests, hasLength(1), reason: name);
+      }
+    });
   });
 }

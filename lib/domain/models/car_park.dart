@@ -5,42 +5,21 @@ import 'package:ucuzpark/domain/opening_hours.dart';
 enum CarParkType { openAir, covered, onStreet, other }
 
 /// The facts about a car park that rarely change.
-class CarPark extends Equatable {
-  const CarPark({
-    required this.id,
-    required this.name,
-    required this.location,
-    required this.type,
-    required this.capacity,
-    required this.workHours,
-    required this.freeMinutes,
-  });
-
-  final int id;
-  final String name;
-  final GeoPoint location;
-  final CarParkType type;
-  final int capacity;
+class const CarPark({
+  required final int id,
+  required final String name,
+  required final GeoPoint location,
+  required final CarParkType type,
+  required final int capacity,
 
   /// Opening hours as written by the source: "24 Saat" or "08:00-23:00".
-  final String workHours;
-
-  /// How long parking is free, in minutes.
-  final int freeMinutes;
-
-  bool get isOnStreet => type == CarParkType.onStreet;
+  required final String workHours,
+}) extends Equatable {
+  bool get isOnStreet => type == .onStreet;
 
   /// Null if [workHours] cannot be read.
   OpeningHours? get openingHours => OpeningHours.tryParse(workHours);
 
   @override
-  List<Object> get props => [
-    id,
-    name,
-    location,
-    type,
-    capacity,
-    workHours,
-    freeMinutes,
-  ];
+  List<Object> get props => [id, name, location, type, capacity, workHours];
 }

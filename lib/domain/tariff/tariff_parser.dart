@@ -5,7 +5,12 @@ import 'package:ucuzpark/domain/tariff/tariff.dart';
 ///
 /// Entries for other vehicles, for events, and entries that cannot be read are
 /// left out.
-Tariff parseTariff(String text) {
+Tariff parseTariff(String text) => _parsed[text] ??= _parse(text);
+
+/// There are only about 30 different tariffs for all car parks.
+final _parsed = <String, Tariff>{};
+
+Tariff _parse(String text) {
   final steps = <PriceStep>[];
 
   for (final entry in splitTariff(text)) {

@@ -1,21 +1,12 @@
 /// Why data could not be loaded from the internet.
-sealed class ApiException implements Exception {
-  const ApiException();
-}
+sealed class const ApiException() implements Exception;
 
 /// The server could not be reached, or did not answer in time.
-final class NoConnectionException extends ApiException {
-  const NoConnectionException();
-}
+final class const NoConnectionException() extends ApiException;
 
 /// The server answered with an error status.
-final class ServerErrorException extends ApiException {
-  const ServerErrorException(this.statusCode);
-
-  final int? statusCode;
-}
+final class const ServerErrorException(final int? statusCode)
+    extends ApiException;
 
 /// The server answered, but not with the data we expect.
-final class UnexpectedResponseException extends ApiException {
-  const UnexpectedResponseException();
-}
+final class const UnexpectedResponseException() extends ApiException;

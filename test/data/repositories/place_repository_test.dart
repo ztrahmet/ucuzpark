@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ucuzpark/data/database/app_database.dart';
 import 'package:ucuzpark/data/photon/photon_api.dart';
+import 'package:ucuzpark/data/repositories/connection.dart';
 import 'package:ucuzpark/data/repositories/place_repository.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
@@ -15,12 +16,14 @@ import '../../helpers/fixtures.dart';
 void main() {
   late FakeHttpAdapter server;
   late AppDatabase database;
+  late Connection connection;
   late DateTime now;
 
   setUp(() {
     database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     now = DateTime.utc(2026, 8, 11);
+    connection = Connection(const Stream.empty());
   });
 
   PlaceRepository repositoryWith(List<FakeAnswer> answers) {
@@ -28,6 +31,7 @@ void main() {
     return PlaceRepository(
       PhotonApi(Dio()..httpClientAdapter = server),
       database,
+      connection,
       now: () => now,
     );
   }
@@ -40,7 +44,7 @@ void main() {
 
       expect(await repository.search('Taksim'), hasLength(5));
 
-      final request = server.requests.single;
+      final request = server.requests.single.uri;
       expect(request.host, 'photon.komoot.io');
       expect(request.queryParameters, {
         'q': 'Taksim',
@@ -58,6 +62,7 @@ void main() {
         offline.search('Taksim'),
         throwsA(isA<NoConnectionException>()),
       );
+      expect(connection.isOnline.value, isFalse);
     });
 
     test('remembers chosen places until they are forgotten', () async {
@@ -76,9 +81,6 @@ void main() {
 
       await repository.forget(taksim);
       expect(await repository.watchRecent().first, [moda]);
-
-      await repository.forgetAll();
-      expect(await repository.watchRecent().first, isEmpty);
     });
 
     test('shows no error when the database is broken', () async {

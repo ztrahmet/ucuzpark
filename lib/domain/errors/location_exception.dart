@@ -16,8 +16,5 @@ enum LocationProblem {
 }
 
 /// Why the position of the phone is not available.
-class LocationException implements Exception {
-  const LocationException(this.problem);
-
-  final LocationProblem problem;
-}
+class const LocationException(final LocationProblem problem)
+    implements Exception;

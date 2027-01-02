@@ -1,4 +1,4 @@
-import 'package:ucuzpark/data/json_reader.dart';
+import 'package:ucuzpark/data/http/json_reader.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/geo_point.dart';
 

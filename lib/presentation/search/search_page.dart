@@ -1,117 +1,196 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
-import 'package:ucuzpark/presentation/app_routes.dart';
-import 'package:ucuzpark/presentation/format.dart';
-import 'package:ucuzpark/presentation/search/search_controls.dart';
-import 'package:ucuzpark/presentation/widgets/return_listener.dart';
+import 'package:ucuzpark/presentation/design/app_icon.dart';
+import 'package:ucuzpark/presentation/design/app_theme.dart';
+import 'package:ucuzpark/presentation/design/buttons.dart';
+import 'package:ucuzpark/presentation/design/loading.dart';
+import 'package:ucuzpark/presentation/design/message_view.dart';
+import 'package:ucuzpark/presentation/design/texts.dart';
+import 'package:ucuzpark/presentation/errors/error_message.dart';
+import 'package:ucuzpark/presentation/search/place_search_cubit.dart';
+import 'package:ucuzpark/presentation/search/search_field.dart';
+import 'package:ucuzpark/presentation/sheet/sheet_content.dart';
 
-class SearchPage extends StatefulWidget {
-  const SearchPage({this.choices = const SearchChoices(), super.key});
+/// Finds a destination by its name.
+class const SearchPage({
+  /// The places that were chosen before, the latest first.
+  required final List<Place> recent,
 
-  final SearchChoices choices;
+  required final bool isLocating,
+  required final VoidCallback onNearMe,
 
+  /// The user wants to tap the destination on the map.
+  required final VoidCallback onTapMap,
+
+  required final ValueChanged<Place> onChosen,
+  required final ValueChanged<Place> onForget,
+  required final VoidCallback onLeave,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
-  /// Forgets the location of the phone after a while, because the phone has
-  /// probably moved.
-  Destination? get _destination => switch (widget.choices.destination) {
-    CurrentLocation(:final isOutdated) when isOutdated(now: DateTime.now()) =>
-      null,
-    final destination => destination,
-  };
+  late final _search = PlaceSearchCubit(context.read());
 
-  void _goTo(String path) => context.goTo(path, widget.choices);
+  String _text = '';
 
-  void _showResults() {
-    // The location was still recent when the button was built.
-    if (_destination == null) return setState(() {});
+  @override
+  void dispose() {
+    _search.close().ignore();
+    super.dispose();
+  }
 
-    _goTo(AppRoutes.results);
+  void _find(String text) {
+    _text = text;
+    _search.find(text).ignore();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final destination = _destination;
 
-    return ReturnListener(
-      // The destination may be outdated by now.
-      onReturn: () => setState(() {}),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.appTitle),
-          actions: [
-            IconButton(
-              onPressed: () => _goTo(AppRoutes.about),
-              tooltip: l10n.aboutTitle,
-              icon: const Icon(Icons.info_outline),
-            ),
-          ],
-        ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: destination == null ? null : _showResults,
-            child: Text(l10n.searchButton),
-          ),
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                l10n.searchIntroTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              SearchLabel(l10n.searchDestinationLabel),
-              _DestinationField(
-                destination: destination,
-                onTap: () => _goTo(AppRoutes.destination),
-              ),
-              const SizedBox(height: 24),
-              SearchControls(
-                choices: widget.choices,
-                onChanged: (choices) => context.goTo(AppRoutes.search, choices),
-              ),
-            ],
-          ),
-        ),
+    return SheetContent(
+      title: l10n.destinationWhere,
+      size: .full,
+      header: Padding(
+        padding: const .only(bottom: 12),
+        child: SearchField(onChanged: _find, onLeave: widget.onLeave),
       ),
+      slivers: [
+        BlocBuilder<PlaceSearchCubit, PlaceSearchState>(
+          bloc: _search,
+          builder: (context, state) => switch (state) {
+            PlaceSearchIdle() => _buildStart(context),
+            PlaceSearchLoading() => const SliverToBoxAdapter(
+              child: Padding(
+                padding: .all(32),
+                child: Center(child: Spinner(size: 32)),
+              ),
+            ),
+            PlaceSearchLoaded(places: []) => SliverToBoxAdapter(
+              child: MessageView(
+                icon: .search,
+                title: l10n.destinationNotFoundTitle,
+                body: l10n.destinationNotFoundBody,
+              ),
+            ),
+            PlaceSearchLoaded(:final places) => SliverList.list(
+              children: [
+                for (final place in places)
+                  _Row(
+                    icon: .place,
+                    title: place.name,
+                    details: place.area,
+                    onTap: () => widget.onChosen(place),
+                  ),
+                _Note(l10n.destinationCredit),
+              ],
+            ),
+            PlaceSearchFailed(:final error) => SliverToBoxAdapter(
+              child: ErrorMessage(error, onRetry: () => _find(_text)),
+            ),
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStart(BuildContext context) {
+    final l10n = context.l10n;
+
+    return SliverList.list(
+      children: [
+        _Row(
+          icon: .location,
+          title: l10n.destinationNearMe,
+          isLoading: widget.isLocating,
+          onTap: widget.isLocating ? null : widget.onNearMe,
+        ),
+        _Row(
+          icon: .place,
+          title: l10n.destinationTapMap,
+          onTap: widget.onTapMap,
+        ),
+        for (final place in widget.recent)
+          _Row(
+            key: ValueKey(place),
+            icon: .clock,
+            title: place.name,
+            details: place.area,
+            onTap: () => widget.onChosen(place),
+            onForget: () => widget.onForget(place),
+          ),
+        _Note(l10n.destinationTypeMore),
+      ],
     );
   }
 }
 
-class _DestinationField extends StatelessWidget {
-  const _DestinationField({required this.destination, required this.onTap});
+class const _Row({
+  required final AppIcons icon,
+  required final String title,
+  required final VoidCallback? onTap,
 
-  final Destination? destination;
-  final VoidCallback onTap;
+  /// May be empty.
+  final String details = '',
 
+  final bool isLoading = false,
+  final VoidCallback? onForget,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final area = switch (destination) {
-      Place(:final area) when area.isNotEmpty => area,
-      _ => null,
-    };
+    final colors = context.colors;
+    final onForget = this.onForget;
 
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Icons.search),
-        title: Text(switch (destination) {
-          final destination? => l10n.destinationName(destination),
-          null => l10n.searchDestinationHint,
-        }),
-        subtitle: area == null ? null : Text(area),
-        onTap: onTap,
-      ),
+    return Row(
+      children: [
+        Expanded(
+          child: Tappable(
+            onTap: onTap,
+            radius: 20,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const .symmetric(vertical: 8, horizontal: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: .center,
+                    decoration: BoxDecoration(
+                      color: colors.raised,
+                      shape: .circle,
+                    ),
+                    child: isLoading ? const Spinner() : AppIcon(icon),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: TitleWithDetails(title: title, details: details),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (onForget != null)
+          IconTapButton(
+            icon: .close,
+            label: context.l10n.destinationForget(title),
+            onTap: onForget,
+          ),
+      ],
     );
+  }
+}
+
+class const _Note(final String text) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(padding: const .all(8), child: SmallText(text));
   }
 }

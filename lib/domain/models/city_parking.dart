@@ -1,28 +1,33 @@
 import 'package:equatable/equatable.dart';
 import 'package:ucuzpark/domain/loaded.dart';
-import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/known_car_park.dart';
 
 /// Everything the app knows about the car parks of the city.
-class CityParking extends Equatable {
-  const CityParking(this._carParks, {required this.listedAt});
-
-  /// Before anything has been loaded.
-  const CityParking.unknown() : _carParks = const {}, listedAt = null;
-
-  final Map<int, KnownCarPark> _carParks;
+class const CityParking(
+  final Map<int, KnownCarPark> _carParks, {
 
   /// When the list of all car parks was loaded. Null before the first time.
-  final DateTime? listedAt;
+  required final DateTime? listedAt,
+}) extends Equatable {
+  /// Before anything has been loaded.
+  const new unknown() : this(const {}, listedAt: null);
 
   Iterable<KnownCarPark> get carParks => _carParks.values;
 
   KnownCarPark? operator [](int id) => _carParks[id];
 
-  /// Replaces the list, so car parks that no longer exist disappear.
-  CityParking withList(Loaded<List<ListedCarPark>> list) {
+  /// Replaces the list, so car parks that no longer exist disappear. Others may
+  /// stay with [keepIf], such as those whose source did not answer.
+  CityParking withList(
+    Loaded<List<ListedCarPark>> list, {
+    bool Function(CarPark carPark)? keepIf,
+  }) {
     final (:data, :loadedAt) = list;
     return CityParking({
+      if (keepIf != null)
+        for (final known in carParks)
+          if (keepIf(known.carPark)) known.carPark.id: known,
       for (final listed in data)
         listed.carPark.id:
             (_carParks[listed.carPark.id] ??
@@ -38,20 +43,6 @@ class CityParking extends Equatable {
       ..._carParks,
       id: carPark.withDetail(answer),
     }, listedAt: listedAt);
-  }
-
-  /// The car parks at most [radiusInMeters] away from [center], nearest first.
-  /// If there are none, only the nearest one.
-  List<KnownCarPark> near(GeoPoint center, {required int radiusInMeters}) {
-    final byDistance = [
-      for (final known in carParks)
-        (known: known, meters: known.carPark.location.metersTo(center)),
-    ]..sort((a, b) => a.meters.compareTo(b.meters));
-
-    return [
-      for (final (index, item) in byDistance.indexed)
-        if (index == 0 || item.meters <= radiusInMeters) item.known,
-    ];
   }
 
   @override

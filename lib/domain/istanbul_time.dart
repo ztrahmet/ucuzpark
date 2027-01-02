@@ -26,17 +26,26 @@ DateTime istanbulTimeToUtc(
 /// What a clock in Istanbul shows at [moment]. Only for showing it to people.
 DateTime toIstanbulClock(DateTime moment) => moment.toUtc().add(_utcOffset);
 
-/// The next moment when a clock in Istanbul shows this [timeOfDay]. The current
-/// minute counts too.
-DateTime nextTimeInIstanbul(Duration timeOfDay, {required DateTime now}) {
-  final sinceMidnight = timeOfDayInIstanbul(now);
-  final midnight = now.toUtc().subtract(sinceMidnight);
-  final isOver = timeOfDay.inMinutes < sinceMidnight.inMinutes;
-  return midnight.add(timeOfDay + Duration(days: isOver ? 1 : 0));
-}
-
 /// How long after midnight [moment] is in Istanbul.
 Duration timeOfDayInIstanbul(DateTime moment) {
   final time = toIstanbulClock(moment);
   return time.difference(DateTime.utc(time.year, time.month, time.day));
+}
+
+/// How many days after [now] the date of [moment] is in Istanbul.
+int daysUntil(DateTime moment, {required DateTime now}) {
+  return (moment.difference(now) + timeOfDayInIstanbul(now)).inDays;
+}
+
+/// The next full quarters of an hour within a day, in UTC.
+List<DateTime> nextQuarters({required DateTime now}) {
+  const quarter = Duration(minutes: 15);
+  final sinceLast = Duration(
+    microseconds: now.microsecondsSinceEpoch % quarter.inMicroseconds,
+  );
+  final first = now.toUtc().subtract(sinceLast).add(quarter);
+  return [
+    for (var i = 0; i < Duration.minutesPerDay ~/ quarter.inMinutes; i++)
+      first.add(quarter * i),
+  ];
 }

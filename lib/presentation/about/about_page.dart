@@ -1,14 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ucuzpark/data/links/link_opener.dart';
-import 'package:ucuzpark/data/map/map_tiles.dart';
+import 'package:flutter/widgets.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
-import 'package:ucuzpark/presentation/about/app_info.dart';
-import 'package:ucuzpark/presentation/widgets/section.dart';
+import 'package:ucuzpark/presentation/design/app_theme.dart';
+import 'package:ucuzpark/presentation/design/buttons.dart';
+import 'package:ucuzpark/presentation/design/texts.dart';
+import 'package:ucuzpark/presentation/sheet/sheet_content.dart';
 
 /// Credits, licences and privacy.
-class AboutPage extends StatelessWidget {
-  const AboutPage({super.key});
+class const AboutPage({
+  required final ValueChanged<Uri> onLink,
+  required final VoidCallback onLicences,
+  required final VoidCallback onLeave,
+  super.key,
+}) extends StatelessWidget {
+  /// The same as in pubspec.yaml. A test checks this.
+  static const version = '0.1.0';
 
   /// The sentence that the licence of the data asks for. It must stay in
   /// Turkish and unchanged.
@@ -19,106 +24,66 @@ class AboutPage extends StatelessWidget {
   static final Uri _dataLicence = Uri.https('data.ibb.gov.tr', 'license');
   static final Uri _mapIssue = Uri.https('www.openstreetmap.org', 'fixthemap');
 
+  /// Also opened by the credit on the map.
+  static final Uri mapLicence = Uri.https('www.openstreetmap.org', 'copyright');
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final version = l10n.aboutVersion(AppInfo.version);
+    LinkButton link(String text, Uri link) {
+      return LinkButton(text, onTap: () => onLink(link));
+    }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.aboutTitle)),
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            16 + MediaQuery.paddingOf(context).bottom,
-          ),
+    return SheetContent(
+      title: l10n.aboutTitle,
+      size: .full,
+      onBack: onLeave,
+      slivers: [
+        SliverList.list(
           children: [
-            Text(
-              l10n.appTitle,
-              style: Theme.of(context).textTheme.headlineSmall,
+            _Section(l10n.aboutIndependentTitle, [
+              Text(l10n.aboutIndependentBody),
+              Text(l10n.aboutEstimates),
+            ]),
+            _Section(l10n.aboutPrivacyTitle, [Text(l10n.aboutPrivacyBody)]),
+            _Section(l10n.aboutDataTitle, [
+              Text(l10n.aboutDataBody),
+              const Text(_dataCredit),
+              link(l10n.aboutDataLicence, _dataLicence),
+            ]),
+            _Section(l10n.aboutMapTitle, [
+              Text(l10n.aboutMapBody),
+              link(l10n.aboutMapLicence, mapLicence),
+              link(l10n.aboutMapIssue, _mapIssue),
+            ]),
+            MainButton(text: l10n.aboutLicences, onTap: onLicences),
+            const SizedBox(height: 16),
+            SmallText(
+              '${l10n.appTitle} · ${l10n.aboutVersion(version)}',
+              textAlign: .center,
             ),
-            Text(version),
-            Section(
-              title: l10n.aboutUnofficialTitle,
-              children: [
-                _Paragraph(l10n.aboutUnofficialBody),
-                _Paragraph(l10n.aboutEstimates),
-              ],
-            ),
-            Section(
-              title: l10n.aboutDataTitle,
-              children: [
-                _Paragraph(l10n.aboutDataBody),
-                const _Paragraph(_dataCredit),
-                _Link(l10n.aboutDataLicence, _dataLicence),
-              ],
-            ),
-            Section(
-              title: l10n.aboutMapTitle,
-              children: [
-                _Paragraph(l10n.aboutMapBody),
-                _Link(l10n.aboutMapLicence, MapTiles.copyrightPage),
-                _Link(l10n.aboutMapIssue, _mapIssue),
-              ],
-            ),
-            Section(
-              title: l10n.aboutPrivacyTitle,
-              children: [_Paragraph(l10n.aboutPrivacyBody)],
-            ),
-            const SizedBox(height: 24),
-            OutlinedButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: l10n.appTitle,
-                applicationVersion: version,
-              ),
-              child: Text(l10n.aboutLicences),
-            ),
+            const SizedBox(height: 16),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
-class _Paragraph extends StatelessWidget {
-  const _Paragraph(this.text);
-
-  final String text;
-
+class const _Section(final String title, final List<Widget> children)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text),
-    );
-  }
-}
-
-class _Link extends StatelessWidget {
-  const _Link(this.label, this.link);
-
-  final String label;
-  final Uri link;
-
-  Future<void> _open(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failedMessage = context.l10n.linkNotOpened;
-
-    if (!await context.read<LinkOpener>().open(link)) {
-      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: () => _open(context),
-      icon: const Icon(Icons.open_in_new, size: 18),
-      label: Text(label),
+      padding: const .only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: .start,
+        spacing: 6,
+        children: [
+          Semantics(header: true, child: Text(title, style: AppText.title)),
+          ...children,
+        ],
+      ),
     );
   }
 }

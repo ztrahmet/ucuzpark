@@ -1,13 +1,11 @@
 import 'package:dio/dio.dart';
 
 /// Sends a failed request a second time if the problem may be temporary.
-class RetryOnceInterceptor extends Interceptor {
-  RetryOnceInterceptor(this._dio, {this.delay = const Duration(seconds: 1)});
-
+class RetryOnceInterceptor(
+  final Dio _dio, {
+  final Duration delay = const Duration(seconds: 1),
+}) extends Interceptor {
   static const _retriedKey = 'retried';
-
-  final Dio _dio;
-  final Duration delay;
 
   @override
   Future<void> onError(
@@ -29,9 +27,9 @@ class RetryOnceInterceptor extends Interceptor {
   }
 
   bool _maybeTemporary(DioException error) => switch (error.type) {
-    DioExceptionType.badResponse => (error.response?.statusCode ?? 0) >= 500,
-    DioExceptionType.cancel || DioExceptionType.badCertificate => false,
-    DioExceptionType.unknown => error.error is! FormatException,
+    .badResponse => (error.response?.statusCode ?? 0) >= 500,
+    .cancel || .badCertificate => false,
+    .unknown => error.error is! FormatException,
     _ => true,
   };
 }

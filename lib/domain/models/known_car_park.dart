@@ -13,28 +13,21 @@ typedef ListedCarPark = ({CarPark carPark, int freeSpaces});
 typedef DetailAnswer = ({CarParkDetail detail, FreeSpaces? freeSpaces});
 
 /// Everything the app knows about a car park, from the list and its detail.
-class KnownCarPark extends Equatable {
-  const KnownCarPark({
-    required this.carPark,
-    required this.listedAt,
-    this.detail,
-    this.freeSpaces,
-  });
-
-  /// Prices rarely change.
-  static const _detailLifetime = Duration(hours: 24);
-
-  final CarPark carPark;
+class const KnownCarPark({
+  required final CarPark carPark,
 
   /// When the list was loaded that contained this car park.
-  final DateTime listedAt;
+  required final DateTime listedAt,
 
   /// Null if it has not been loaded yet.
-  final Loaded<CarParkDetail>? detail;
+  final Loaded<CarParkDetail>? detail,
 
   /// The number that was loaded last, from the list or the detail. Null if it
   /// is unknown.
-  final FreeSpaces? freeSpaces;
+  final FreeSpaces? freeSpaces,
+}) extends Equatable {
+  /// Prices rarely change.
+  static const _detailLifetime = Duration(hours: 24);
 
   /// The same car park after a new list was loaded.
   KnownCarPark withListed(Loaded<ListedCarPark> listed) {
@@ -43,13 +36,18 @@ class KnownCarPark extends Equatable {
     final isUnknown =
         data.freeSpaces == 1 && !(detail?.data.isMeasured ?? false);
 
+    // The list does not say how old its number is. If the car park had stopped
+    // counting, the same number is still the old one.
+    final isSame = data.freeSpaces == freeSpaces?.count;
+    final measuredAt = (isSame ? countedUntil : null) ?? loadedAt;
+
     return KnownCarPark(
       carPark: data.carPark,
       listedAt: loadedAt,
       detail: detail,
       freeSpaces: isUnknown
           ? null
-          : FreeSpaces(data.freeSpaces, measuredAt: loadedAt),
+          : FreeSpaces(data.freeSpaces, measuredAt: measuredAt),
     );
   }
 
@@ -61,6 +59,17 @@ class KnownCarPark extends Equatable {
       detail: (data: answer.data.detail, loadedAt: answer.loadedAt),
       freeSpaces: answer.data.freeSpaces,
     );
+  }
+
+  /// When the free spaces were counted, if the car park had stopped counting
+  /// before its data was loaded. Null if they are as new as the other data.
+  DateTime? get countedUntil {
+    final (loadedAt, measuredAt) = (detail?.loadedAt, freeSpaces?.measuredAt);
+    return loadedAt != null &&
+            measuredAt != null &&
+            loadedAt.difference(measuredAt) > FreeSpaces.maxAge
+        ? measuredAt
+        : null;
   }
 
   bool needsDetail({required DateTime now}) {

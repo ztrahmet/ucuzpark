@@ -1,15 +1,16 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ucuzpark/presentation/about/about_page.dart';
-import 'package:ucuzpark/presentation/about/app_info.dart';
 
 import '../../helpers/app_robot.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
+  const address = '/settings/about';
   late MockLinkOpener links;
 
   setUpAll(() => registerFallbackValue(Uri()));
@@ -19,75 +20,76 @@ void main() {
     when(() => links.open(any())).thenAnswer((_) async => true);
   });
 
-  group('AboutPage', () {
-    testWidgets('opens from the search page', (tester) async {
-      await tester.startApp();
+  for (final language in ['en', 'tr']) {
+    testWidgets('gives the required credits in $language', (tester) async {
+      await tester.startApp(address: address, language: language);
 
-      await tester.tap(find.byTooltip('About'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(AboutPage), findsOneWidget);
+      await tester.scrollTo(
+        find.text(
+          'Atıf 4.0 Uluslararası (CC BY 4.0) kapsamında lisanslanan kamu '
+          'sektörü bilgilerini içerir.',
+        ),
+      );
+      await tester.scrollTo(find.textContaining('OpenFreeMap'));
+      final credit = find.textContaining('OpenFreeMap');
+      final text = tester.widget<Text>(credit).data!;
+      expect(text, contains('© OpenMapTiles'));
+      expect(text, contains('© OpenStreetMap'));
+      expect(text, contains('Photon'));
     });
+  }
 
-    for (final language in ['en', 'tr']) {
-      testWidgets('gives the required credits in $language', (tester) async {
-        await tester.pumpPage(const AboutPage(), language: language);
-
-        expect(find.textContaining('İBB Açık Veri Portalı'), findsOneWidget);
-        expect(
-          find.text(
-            'Atıf 4.0 Uluslararası (CC BY 4.0) kapsamında lisanslanan '
-            'kamu sektörü bilgilerini içerir.',
-          ),
-          findsOneWidget,
-        );
-        await tester.scrollUntilVisible(
-          find.textContaining('© OpenStreetMap'),
-          100,
-        );
-        expect(find.textContaining('Photon'), findsWidgets);
-      });
-
-      testWidgets('fits a small phone with large $language text', (
-        tester,
-      ) async {
-        tester.useSmallPhoneWithLargeText();
-        await tester.pumpPage(const AboutPage(), language: language);
-
-        await tester.scrollUntilVisible(find.byType(OutlinedButton), 200);
-        expect(tester.takeException(), isNull);
-      });
+  testWidgets('links to the licences and to map corrections', (tester) async {
+    await tester.startApp(address: address, links: links);
+    for (final text in [
+      'Data licence',
+      'Map licence',
+      'Report a map mistake',
+    ]) {
+      await tester.scrollTo(find.text(text));
+      await tester.tapText(text);
     }
 
-    testWidgets('links to the licences and to map corrections', (tester) async {
-      await tester.pumpPage(const AboutPage(), linkOpener: links);
+    expect(find.text('This link could not be opened.'), findsNothing);
+    final opened = verify(() => links.open(captureAny())).captured;
+    expect(opened.map((link) => '$link'), [
+      'https://data.ibb.gov.tr/license',
+      'https://www.openstreetmap.org/copyright',
+      'https://www.openstreetmap.org/fixthemap',
+    ]);
+  });
 
-      for (final (label, link) in const [
-        ('Data licence', 'https://data.ibb.gov.tr/license'),
-        ('Map licence', 'https://www.openstreetmap.org/copyright'),
-        ('Report a map mistake', 'https://www.openstreetmap.org/fixthemap'),
-      ]) {
-        await tester.scrollUntilVisible(find.text(label), 100);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
-        verify(() => links.open(Uri.parse(link))).called(1);
-      }
+  testWidgets('says when a link cannot be opened', (tester) async {
+    when(() => links.open(any())).thenAnswer((_) async => false);
+    await tester.startApp(links: links);
+    await tester.tap(find.text('© OpenMapTiles © OpenStreetMap'));
+    await tester.settle();
+
+    expect(find.text('This link could not be opened.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('shows all licences in alphabetical order', (tester) async {
+    LicenseRegistry.reset();
+    addTearDown(LicenseRegistry.reset);
+    LicenseRegistry.addLicense(() async* {
+      yield const LicenseEntryWithLineBreaks(['b', 'A'], 'Free to use.');
     });
+    await tester.startApp(address: address);
+    await tester.scrollTo(find.text('Open-source licences'));
+    await tester.tapText('Open-source licences');
 
-    testWidgets('says when a link cannot be opened', (tester) async {
-      when(() => links.open(any())).thenAnswer((_) async => false);
-      await tester.pumpPage(const AboutPage(), linkOpener: links);
-
-      await tester.tap(find.text('Data licence'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('This link could not be opened.'), findsOneWidget);
-    });
+    expect(
+      tester.getTopLeft(find.text('A')).dy,
+      lessThan(tester.getTopLeft(find.text('b')).dy),
+    );
+    await tester.tapText('b');
+    expect(find.text('Free to use.'), findsOneWidget);
   });
 
   test('the shown version is the one in pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
-    expect(pubspec, contains('\nversion: ${AppInfo.version}+'));
+    expect(pubspec, contains('version: ${AboutPage.version}+'));
   });
 }

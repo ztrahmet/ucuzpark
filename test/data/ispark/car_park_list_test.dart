@@ -35,7 +35,6 @@ void main() {
           type: CarParkType.covered,
           capacity: 1029,
           workHours: '24 Saat',
-          freeMinutes: 15,
         ),
         freeSpaces: 577,
       ));
@@ -73,13 +72,15 @@ void main() {
       'has a longitude that is not a number': record({'lng': 'NaN'}),
       'has id 0': record({'parkID': 0}),
     };
-    for (final MapEntry(key: problem, value: broken) in brokenRecords.entries) {
-      test('leaves out a record that $problem', () {
+    test('leaves out a broken record', () {
+      for (final MapEntry(key: problem, value: broken)
+          in brokenRecords.entries) {
         final carParks = parseCarParks([broken, record()]);
-
-        expect(carParks.map((listed) => listed.carPark.id), [7]);
-      });
-    }
+        expect(carParks.map((listed) => listed.carPark.id), [
+          7,
+        ], reason: 'One that $problem');
+      }
+    });
 
     test('returns a repeated car park only once', () {
       final carParks = parseCarParks([
@@ -92,18 +93,16 @@ void main() {
     });
 
     test('fails when there is no car park to read', () {
-      expect(() => parseCarParks(<Object?>[]), throwsFormatException);
-      expect(
-        () => parseCarParks([
+      for (final broken in [
+        <Object?>[],
+        [
           {'id': 1},
-        ]),
-        throwsFormatException,
-      );
-    });
-
-    test('fails when the response is not a list', () {
-      expect(() => parseCarParks('<html>Bakım</html>'), throwsFormatException);
-      expect(() => parseCarParks(null), throwsFormatException);
+        ],
+        '<html>Bakım</html>',
+        null,
+      ]) {
+        expect(() => parseCarParks(broken), throwsFormatException);
+      }
     });
   });
 }

@@ -6,21 +6,8 @@ analyzer:
     - "**/*.g.dart"
     - build/**
     - android/**
-    - ios/**
-    - web/**
-    - windows/**
-    - macos/**
-    - linux/**
-  errors:
-    # The app uses the Material widgets that come with Flutter, which prefers
-    # package:material_ui. This hides other deprecated code too.
-    deprecated_member_use: ignore
 
 linter:
   rules:
     # This is an app, not a package, so there is no public API to document.
     public_member_api_docs: false
-    # See deprecated_member_use above.
-    migrate_design_widgets: false
-    # Constructors are written like in Flutter itself, with the class name.
-    unnecessary_type_name_in_constructor: false

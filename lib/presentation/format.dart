@@ -3,7 +3,6 @@ import 'package:ucuzpark/domain/istanbul_time.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/destination.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
-import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/opening_hours.dart';
 import 'package:ucuzpark/l10n/l10n.dart';
 
@@ -18,6 +17,17 @@ extension Format on AppLocalizations {
     return durationHoursMinutes(hours, minutes);
   }
 
+  /// How long ago something was, for example "5 min ago". Without minutes from
+  /// one hour on.
+  String age(Duration age) {
+    if (age.inMinutes < 1) return durationJustNow;
+    return durationAgo(
+      age.inHours == 0
+          ? durationMinutes(age.inMinutes)
+          : durationHours(age.inHours),
+    );
+  }
+
   /// Rounds to 10 m, or to 0.1 km from 1 km on.
   String distance(num meters) {
     final rounded = (meters / 10).round() * 10;
@@ -25,9 +35,15 @@ extension Format on AppLocalizations {
     return distanceKilometers((meters / 100).round() / 10);
   }
 
-  /// Shows kuruş only when there are any: "₺170", "₺99.50".
-  String price(int kurus) {
-    if (kurus == 0) return resultsFree;
+  /// Shows kuruş only when there are any: "₺170", "₺99.50". An unknown price is
+  /// a dash.
+  String price(int? kurus) {
+    if (kurus == null) return '–';
+    if (kurus == 0) return priceFree;
+    return lira(kurus);
+  }
+
+  String lira(int kurus) {
     return NumberFormat.currency(
       locale: localeName,
       symbol: '₺',
@@ -35,92 +51,69 @@ extension Format on AppLocalizations {
     ).format(kurus / 100);
   }
 
-  /// The price of [option], or why there is none.
-  String priceOf(ParkingOption option) => switch (option) {
-    ParkingOption(:final kurus?) => price(kurus),
-    ParkingOption(detail: null) => resultsPriceNotLoaded,
-    _ => resultsPriceUnknown,
+  /// Why [option] has no price. Null if it has one.
+  String? noPriceReason(ParkingOption option) => switch (option) {
+    ParkingOption(kurus: _?) => null,
+    ParkingOption(detail: null) => priceNotLoaded,
+    ParkingOption(:final carPark, openingStatus: OpeningStatus.closed)
+        when carPark.isOnStreet =>
+      priceNotNow,
+    _ => priceUnknown,
   };
 
-  /// Up to which stay the price of [option] is the same. Null if it is not
-  /// worth telling.
-  String? samePrice(ParkingOption option) => switch (option.longestStay) {
-    final longest? => resultsSamePrice(duration(longest)),
-    null => null,
-  };
+  /// From when until when it is closed, for example "23:00–08:00".
+  String closedFrom(OpeningHours hours) =>
+      '${timeOfDay(hours.closesAt)}–${timeOfDay(hours.opensAt)}';
 
-  /// Shows a moment as date and time in Istanbul.
-  String istanbulTime(DateTime moment) {
-    return DateFormat.MMMd(localeName).add_Hm().format(toIstanbulClock(moment));
-  }
+  /// What a clock in Istanbul shows, for example "17:30".
+  String clock(DateTime moment) => timeOfDay(timeOfDayInIstanbul(moment));
 
-  /// Like [istanbulTime], but with "Today" or "Tomorrow" where possible.
-  String dayAndTime(DateTime moment, {required DateTime now}) {
-    final time = DateFormat.Hm(localeName).format(toIstanbulClock(moment));
-    final sinceMidnight = timeOfDayInIstanbul(now);
-    return switch ((moment.difference(now) + sinceMidnight).inDays) {
-      0 => timeToday(time),
-      1 => timeTomorrow(time),
-      _ => istanbulTime(moment),
-    };
-  }
-
-  /// When [visit] starts, for example "Now".
-  String arrival(Visit visit, {required DateTime now}) {
-    if (!visit.isLater(now)) return searchArriveNow;
-    return dayAndTime(visit.arrivalAt(now), now: now);
+  /// A time of day like on a digital clock, for example "08:00".
+  String timeOfDay(Duration sinceMidnight) {
+    String twoDigits(int number) => '$number'.padLeft(2, '0');
+    final minutes = sinceMidnight.inMinutes;
+    return '${twoDigits(minutes ~/ Duration.minutesPerHour)}:'
+        '${twoDigits(minutes % Duration.minutesPerHour)}';
   }
 
   /// Null for a type this app does not know.
   String? carParkType(CarParkType type) => switch (type) {
-    CarParkType.openAir => carParkTypeOpenAir,
-    CarParkType.covered => carParkTypeCovered,
-    CarParkType.onStreet => carParkTypeOnStreet,
-    CarParkType.other => null,
+    .openAir => typeOpenAir,
+    .covered => typeCovered,
+    .onStreet => typeOnStreet,
+    .other => null,
   };
 
   /// The number of free spaces in words.
   String freeSpacesOf(ParkingOption option) {
-    final free = option.freeSpaces?.count;
-    return switch (free) {
-      null => resultsFreeSpacesUnknown,
-      0 => resultsFull,
-      _ => resultsFreeSpaces(free, option.carPark.capacity),
+    return switch (option.freeSpaces?.count) {
+      null => spacesUnknown,
+      0 => spacesFull,
+      final free => spacesOf(free, option.carPark.capacity),
     };
   }
 
-  /// A warning if [option] is not open for the whole stay, otherwise null.
-  String? openingWarning(ParkingOption option) {
-    final hours = option.carPark.workHours;
-    final isOnStreet = option.carPark.isOnStreet;
-    return switch (option.openingStatus) {
-      OpeningStatus.closed when isOnStreet => resultsOnStreetOutsideHours(
-        hours,
-      ),
-      OpeningStatus.closed => resultsClosed(hours),
-      OpeningStatus.closesDuringStay when isOnStreet =>
-        resultsOnStreetEndsEarly(hours),
-      OpeningStatus.closesDuringStay => resultsClosesEarly(hours),
-      OpeningStatus.open || null => null,
-    };
+  /// When the free spaces were counted, if the car park has stopped doing that.
+  /// How old everything else is stands above the map.
+  String? countedUntil(ParkingOption option, {required DateTime now}) {
+    final time = option.known.countedUntil;
+    return time == null ? null : spacesCounted(age(now.difference(time)));
   }
 
-  /// Until when [option] is open, for one that has no [openingWarning]. Null if
-  /// nothing is known.
-  String? openingText(ParkingOption option) {
-    final hours = option.carPark.openingHours;
-    if (hours == OpeningHours.allDay) return carParkOpenAllDay;
-    if (hours == null) return option.carPark.workHours.nullIfEmpty;
+  /// The hours of [carPark] in words, or null if the source has none.
+  String? hoursOf(CarPark carPark) {
+    final hours = carPark.openingHours;
+    if (hours == null) return carPark.workHours.nullIfEmpty;
+    if (hours.isAllDay) return hoursAllDay;
 
-    final midnight = DateTime.utc(2000);
-    final closesAt = DateFormat.Hm(localeName)
-        .format(midnight.add(hours.closesAt));
-    return resultsOpenUntil(closesAt);
+    final text = '${timeOfDay(hours.opensAt)}–${timeOfDay(hours.closesAt)}';
+    return carPark.isOnStreet ? hoursStaffed(text) : hoursOpen(text);
   }
 
   String destinationName(Destination destination) => switch (destination) {
     Place(:final name) => name,
-    CurrentLocation() => destinationCurrentLocation,
+    CurrentLocation(isApproximate: true) => destinationNearMeRoughly,
+    CurrentLocation() => destinationNearMe,
     MapPoint() => destinationMapPoint,
   };
 }

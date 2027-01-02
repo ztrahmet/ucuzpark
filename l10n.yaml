@@ -7,4 +7,3 @@ output-localization-file: app_localizations.dart
 nullable-getter: false
 # The first locale is the fallback for unsupported system languages.
 preferred-supported-locales: [en]
-required-resource-attributes: true

@@ -5,7 +5,10 @@ enum OpeningStatus {
   /// Open on arrival and until the stay ends.
   open,
 
-  /// Open on arrival, but closes before the stay ends.
+  /// Open on arrival and when the stay ends, but closed in between.
+  closedInBetween,
+
+  /// Open on arrival, but closed when the stay ends.
   closesDuringStay,
 
   /// Closed on arrival.
@@ -13,9 +16,13 @@ enum OpeningStatus {
 }
 
 /// Daily opening hours in Istanbul time.
-class OpeningHours extends Equatable {
-  const OpeningHours({required this.opensAt, required this.openFor});
+class const OpeningHours({
+  /// Time from midnight until opening.
+  required final Duration opensAt,
 
+  /// Time from opening until closing. This may go past midnight.
+  required final Duration openFor,
+}) extends Equatable {
   static const allDay = OpeningHours(
     opensAt: Duration.zero,
     openFor: Duration(days: 1),
@@ -42,23 +49,38 @@ class OpeningHours extends Equatable {
     r'^([01]?\d|2[0-4]):([0-5]\d)\s*-\s*([01]?\d|2[0-4]):([0-5]\d)$',
   );
 
-  /// Time from midnight until opening.
-  final Duration opensAt;
-
-  /// Time from opening until closing. This may go past midnight.
-  final Duration openFor;
-
   /// Time from midnight until closing, on the same or the next day.
   Duration get closesAt => _wrapDay(opensAt + openFor);
 
+  bool get isAllDay => openFor >= const Duration(days: 1);
+
   OpeningStatus statusFor({required DateTime arrival, required Duration stay}) {
-    if (openFor >= const Duration(days: 1)) return OpeningStatus.open;
+    final left = _openAfter(arrival);
+    if (left == null) return OpeningStatus.open;
+    if (left <= Duration.zero) return OpeningStatus.closed;
+    if (stay <= left) return OpeningStatus.open;
+    return _openAfter(arrival.add(stay))! > Duration.zero
+        ? OpeningStatus.closedInBetween
+        : OpeningStatus.closesDuringStay;
+  }
 
-    final sinceOpening = _wrapDay(timeOfDayInIstanbul(arrival) - opensAt);
+  /// How long it is still open when the user leaves. Null if it never closes,
+  /// or is closed then or on arrival.
+  Duration? openAfterLeaving({
+    required DateTime arrival,
+    required Duration stay,
+  }) {
+    return switch (statusFor(arrival: arrival, stay: stay)) {
+      .open || .closedInBetween => _openAfter(arrival.add(stay)),
+      .closesDuringStay || .closed => null,
+    };
+  }
 
-    if (sinceOpening >= openFor) return OpeningStatus.closed;
-    if (sinceOpening + stay > openFor) return OpeningStatus.closesDuringStay;
-    return OpeningStatus.open;
+  /// The time from [moment] until closing. Not positive while it is closed,
+  /// and null if it never closes.
+  Duration? _openAfter(DateTime moment) {
+    if (isAllDay) return null;
+    return openFor - _wrapDay(timeOfDayInIstanbul(moment) - opensAt);
   }
 
   static Duration _timeOfDay(String hours, String minutes) {

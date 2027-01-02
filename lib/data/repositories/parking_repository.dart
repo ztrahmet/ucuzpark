@@ -1,13 +1,18 @@
 import 'dart:async';
 
 import 'package:ucuzpark/data/database/app_database.dart';
+import 'package:ucuzpark/data/http/limiter.dart';
 import 'package:ucuzpark/data/ispark/ispark_api.dart';
-import 'package:ucuzpark/data/limiter.dart';
+import 'package:ucuzpark/data/ispark/park_and_ride_parser.dart';
+import 'package:ucuzpark/data/repositories/connection.dart';
 import 'package:ucuzpark/domain/errors/api_exception.dart';
 import 'package:ucuzpark/domain/loaded.dart';
 import 'package:ucuzpark/domain/models/city_parking.dart';
+import 'package:ucuzpark/domain/models/geo_point.dart';
+import 'package:ucuzpark/domain/models/known_car_park.dart';
 import 'package:ucuzpark/domain/models/parking_option.dart';
 import 'package:ucuzpark/domain/models/parking_search.dart';
+import 'package:ucuzpark/domain/models/visit.dart';
 import 'package:ucuzpark/domain/parking_ranking.dart';
 
 /// Knows the car parks of the city.
@@ -15,15 +20,16 @@ import 'package:ucuzpark/domain/parking_ranking.dart';
 /// The "watch" methods show what is known, and never fail or load anything. The
 /// "load" methods get the latest data from the internet, which everyone who
 /// watches then sees. They throw an [ApiException] if some of it is missing.
-class ParkingRepository {
-  ParkingRepository(this._api, this._database, {this._now = DateTime.now});
-
+class ParkingRepository(
+  final IsparkApi _api,
+  final AppDatabase _database,
+  final Connection _connection, {
+  final DateTime Function() _now = DateTime.now,
+}) {
   /// The source updates free spaces about this often.
   static const _listLifetime = Duration(minutes: 5);
 
-  final IsparkApi _api;
-  final AppDatabase _database;
-  final DateTime Function() _now;
+  static const _parkAndRideLimit = Duration(seconds: 4);
 
   /// The database only keeps a copy of this for the next start.
   CityParking _city = const CityParking.unknown();
@@ -47,19 +53,43 @@ class ParkingRepository {
     });
   }
 
-  /// The car park with this [id], judged for [search]. Nothing until it is
-  /// known.
-  Stream<ParkingOption> watchCarPark(int id, ParkingSearch search) {
+  /// All car parks of the city, judged for a [visit]. Nothing until the list of
+  /// car parks is known.
+  Stream<List<ParkingOption>> watchCity(Visit visit) {
     return _watch((city) {
-      final known = city[id];
-      if (known == null) return null;
-      return ParkingOption.evaluate(known, search, now: _now());
+      if (city.listedAt == null) return null;
+      final now = _now();
+      return [
+        for (final known in city.carParks)
+          ParkingOption.evaluate(known, visit, now: now),
+      ];
     });
   }
 
-  /// Loads what is missing or old for [search]. With [refresh], free spaces are
-  /// loaded again even if they are recent.
-  Future<void> loadParking(ParkingSearch search, {bool refresh = false}) async {
+  /// The car park with this [id], judged for a [visit]. Nothing until it is
+  /// known.
+  Stream<ParkingOption> watchCarPark(
+    int id,
+    Visit visit, {
+    GeoPoint? destination,
+    bool usesParkAndRide = false,
+  }) {
+    return _watch((city) {
+      final known = city[id];
+      if (known == null) return null;
+      return ParkingOption.evaluate(
+        known,
+        visit,
+        now: _now(),
+        destination: destination,
+        usesParkAndRide: usesParkAndRide,
+      );
+    });
+  }
+
+  /// Loads the list of car parks with their free spaces, if it is missing or
+  /// old. With [refresh], it is loaded in any case.
+  Future<void> loadCity({bool refresh = false}) async {
     await _restored;
     final listedAt = _city.listedAt;
     if (refresh ||
@@ -67,14 +97,12 @@ class ParkingRepository {
         !listedAt.isRecent(_listLifetime, now: _now())) {
       await _loadList();
     }
+  }
 
-    final outdated = _city
-        .near(
-          search.destination.location,
-          radiusInMeters: search.radiusInMeters,
-        )
-        .where((known) => known.needsDetail(now: _now()))
-        .map((known) => known.carPark.id);
+  /// Loads what is missing or old for [search]. With [refresh], free spaces are
+  /// loaded again even if they are recent.
+  Future<void> loadParking(ParkingSearch search, {bool refresh = false}) async {
+    await loadCity(refresh: refresh);
 
     // If one fails, the others are still loaded.
     ApiException? error;
@@ -90,9 +118,18 @@ class ParkingRepository {
       }
     }
 
-    await Future.wait([
-      for (final id in outdated.toList()) _limiter.run(() => load(id)),
-    ]);
+    final asked = <int>{};
+    while (error == null) {
+      final missing = [
+        for (final known in findMissingDetails(_city, search, now: _now()))
+          // The service may not know it, so it is not asked twice.
+          if (asked.add(known.carPark.id)) known.carPark.id,
+      ];
+      if (missing.isEmpty) break;
+      await Future.wait([
+        for (final id in missing) _limiter.run(() => load(id)),
+      ]);
+    }
     if (error case final error?) throw error;
   }
 
@@ -126,10 +163,41 @@ class ParkingRepository {
 
   Future<void> _loadList() {
     return _once('list', () async {
-      final list = (data: await _api.fetchCarParks(), loadedAt: _utcNow());
-      _show(_city.withList(list));
+      final parkAndRide = _fetchParkAndRide();
+      final listed = await _api.fetchCarParks();
+      final extra = await parkAndRide;
+
+      final names = {
+        for (final (:carPark, freeSpaces: _) in listed) carPark.name,
+      };
+      _show(
+        _city.withList(
+          (
+            data: [
+              ...listed,
+              ...?extra?.where((other) => !names.contains(other.carPark.name)),
+            ],
+            loadedAt: _utcNow(),
+          ),
+          keepIf: extra == null
+              ? (carPark) => ParkAndRideId.isOne(carPark.id)
+              : null,
+        ),
+      );
       await _database.saveCity(_city);
     });
+  }
+
+  /// Returns null if the service does not answer soon. Nearly all of its car
+  /// parks are in the normal list too, so nobody should wait for it.
+  Future<List<ListedCarPark>?> _fetchParkAndRide() async {
+    try {
+      return await _api.fetchParkAndRide().timeout(_parkAndRideLimit);
+    } on ApiException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
   }
 
   Future<void> _loadDetail(int id) {
@@ -149,7 +217,7 @@ class ParkingRepository {
   }
 
   Future<void> _once(String request, Future<void> Function() load) {
-    return _requests[request] ??= load().whenComplete(() {
+    return _requests[request] ??= _connection.watch(load).whenComplete(() {
       unawaited(_requests.remove(request));
     });
   }

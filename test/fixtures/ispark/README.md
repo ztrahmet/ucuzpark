@@ -17,6 +17,9 @@ network.
 | `detail_1133.json` | "Tam Gün" (full day) price only, no update time |
 | `detail_315.json` | No "8-12 Saat" range, no update time |
 | `detail_unknown_id.json` | The record the API sends for an id that does not exist |
+| `park_and_ride.json` | All car parks of the Park and Ride service (1 January 2027) |
+| `park_and_ride_1501.json` | One that is not in the normal list, without a monthly price |
+| `park_and_ride_1512.json` | One that is not in the normal list, with a monthly price |
 
 Source: [İBB Açık Veri Portalı](https://data.ibb.gov.tr/license).
 Atıf 4.0 Uluslararası (CC BY 4.0) kapsamında lisanslanan kamu sektörü
