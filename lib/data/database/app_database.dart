@@ -1,6 +1,8 @@
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart' show SqliteException;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:ucuzpark/domain/models/car_park.dart';
 import 'package:ucuzpark/domain/models/car_park_detail.dart';
@@ -59,7 +61,27 @@ class RecentDestinations extends Table {
 @DriftDatabase(tables: [CarParks, RecentDestinations])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'ucuzpark'));
+    : super(executor ?? driftDatabase(name: 'ucuzpark', native: fileOptions));
+
+  /// A damaged file would never save anything again, so it is replaced by an
+  /// empty one. This runs when the file is opened, before anything else.
+  static final fileOptions = DriftNativeOptions(
+    setup: (database) {
+      try {
+        final check = database.select('PRAGMA quick_check(1)');
+        if (check.single.values.single == 'ok') return;
+      } on SqliteException catch (error) {
+        // Other problems pass, such as a file that is in use.
+        if (!_isDamage(error)) return;
+      }
+      final main = database.select('PRAGMA database_list').first;
+      File(main['file'] as String).writeAsBytesSync(const []);
+    },
+  );
+
+  /// SQLITE_CORRUPT or SQLITE_NOTADB.
+  static bool _isDamage(SqliteException error) =>
+      error.resultCode == 11 || error.resultCode == 26;
 
   static const _maxRecentDestinations = 10;
 

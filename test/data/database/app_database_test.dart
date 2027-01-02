@@ -199,6 +199,73 @@ void main() {
     await updated.saveCity(city);
     expect(await updated.loadCity(), city);
   });
+
+  group('a damaged file', () {
+    late File file;
+
+    setUp(() async => file = await _emptyFile());
+
+    /// Starts the app, and closes it after [use].
+    Future<T> withFile<T>(Future<T> Function(AppDatabase database) use) async {
+      final database = _open(file);
+      try {
+        return await use(database);
+      } finally {
+        await database.close();
+      }
+    }
+
+    const moda = Place(name: 'Moda', area: '', location: GeoPoint(41, 29));
+
+    Future<void> saveAll() => withFile((database) async {
+      await database.saveRecentDestination(moda, usedAt: loadedAt);
+      await database.saveCity(
+        cityWith([
+          for (var id = 1; id < 300; id++)
+            KnownCarPark(
+              carPark: testCarPark(id: id),
+              listedAt: loadedAt,
+            ),
+        ]),
+      );
+    });
+
+    final damages = <String, void Function(List<int> bytes)>{
+      'is not a database': (bytes) => bytes.fillRange(0, bytes.length, 7),
+      'has a broken page': (bytes) => bytes.fillRange(4096 * 3, 4096 * 4, 0),
+      'is cut off': (bytes) => bytes.length ~/= 2,
+    };
+    for (final MapEntry(key: problem, value: damage) in damages.entries) {
+      test('that $problem is replaced, and saves again', () async {
+        await saveAll();
+        final bytes = file.readAsBytesSync().toList();
+        damage(bytes);
+        file.writeAsBytesSync(bytes);
+
+        await withFile((database) async {
+          expect(await database.watchRecentDestinations().first, isEmpty);
+          expect(await database.loadCity(), isNull);
+          await database.saveRecentDestination(moda, usedAt: loadedAt);
+        });
+        await withFile((database) async {
+          expect(await database.watchRecentDestinations().first, [moda]);
+        });
+      });
+    }
+
+    test('is never one that is only in use', () async {
+      await saveAll();
+      await withFile((other) async {
+        await other.customStatement('BEGIN EXCLUSIVE');
+        await withFile((database) => database.loadCity());
+        await other.customStatement('ROLLBACK');
+      });
+
+      await withFile((database) async {
+        expect(await database.watchRecentDestinations().first, [moda]);
+      });
+    });
+  });
 }
 
 class _Version1 extends QueryExecutorUser {
@@ -217,3 +284,7 @@ Future<File> _emptyFile() async {
   addTearDown(() => folder.delete(recursive: true));
   return File('${folder.path}/database.sqlite');
 }
+
+/// Opens the [file] like the app does.
+AppDatabase _open(File file) =>
+    AppDatabase(NativeDatabase(file, setup: AppDatabase.fileOptions.setup));
