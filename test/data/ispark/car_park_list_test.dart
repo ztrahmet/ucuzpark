@@ -91,11 +91,8 @@ void main() {
       expect(carParks.map((listed) => listed.carPark.id), [7, 8]);
     });
 
-    test('accepts an empty list', () {
-      expect(parseCarParks(<Object?>[]), isEmpty);
-    });
-
-    test('fails when no record can be read', () {
+    test('fails when there is no car park to read', () {
+      expect(() => parseCarParks(<Object?>[]), throwsFormatException);
       expect(
         () => parseCarParks([
           {'id': 1},

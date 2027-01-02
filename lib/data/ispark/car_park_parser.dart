@@ -6,8 +6,8 @@ import 'package:ucuzpark/domain/models/known_car_park.dart';
 /// Parses the list of all car parks and leaves out records that are broken or
 /// repeated.
 ///
-/// Throws a [FormatException] if the response is not a list, or if none of its
-/// records can be read. An empty result would look like "no car parks nearby".
+/// Throws a [FormatException] if the response is not a list, or if it has no
+/// car park that can be read. An empty result would replace all that are known.
 List<ListedCarPark> parseCarParks(Object? json) {
   if (json is! List) throw const FormatException('Expected a list');
 
@@ -15,7 +15,7 @@ List<ListedCarPark> parseCarParks(Object? json) {
     for (final listed in json.map(_tryParseCarPark).nonNulls)
       listed.carPark.id: listed,
   };
-  if (carParks.isEmpty && json.isNotEmpty) {
+  if (carParks.isEmpty) {
     throw const FormatException('No readable car park in the list');
   }
   return carParks.values.toList();
