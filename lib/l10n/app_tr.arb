@@ -117,7 +117,7 @@
   "aboutMapLicence": "Harita lisansı",
   "aboutMapIssue": "Harita hatası bildir",
   "aboutPrivacyTitle": "Gizlilik",
-  "aboutPrivacyBody": "Hesap yok, reklam yok, izleme yok. Uygulama konumunuzu kimseye göndermez. Yer aramaları Photon'a iletilir. Son seçtiğiniz 10 yer ve ayarlarınız yalnızca bu telefonda saklanır, yerleri silebilirsiniz. Otopark verilerini ve haritayı sağlayan hizmetler hangi bölgeye baktığınızı görebilir.",
+  "aboutPrivacyBody": "Hesap yok, reklam yok, izleme yok. Uygulama konumunuzu kimseye göndermez. Yer aramaları Photon'a iletilir. Son seçtiğiniz 10 yer ve ayarlarınız yalnızca telefonunuzda saklanır, verilerinizi yeni bir telefona aktarırsanız onlar da taşınır. Yerleri silebilirsiniz. Otopark verilerini ve haritayı sağlayan hizmetler hangi bölgeye baktığınızı görebilir.",
   "aboutLicences": "Açık kaynak lisansları",
   "linkNotOpened": "Bu bağlantı açılamadı.",
   "mapLabel": "Harita",

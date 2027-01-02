@@ -327,7 +327,7 @@
   "aboutMapLicence": "Map licence",
   "aboutMapIssue": "Report a map mistake",
   "aboutPrivacyTitle": "Privacy",
-  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. Your last 10 destinations and your settings are kept on this phone only, and you can delete the destinations. The services that deliver car parks and the map can tell which area you are looking at.",
+  "aboutPrivacyBody": "No account, no ads, no tracking. The app never sends your location to anyone. Place searches go to Photon. Your last 10 destinations and your settings are only kept on your phone, and move along if you transfer your data to a new one. You can delete the destinations. The services that deliver car parks and the map can tell which area you are looking at.",
   "aboutLicences": "Open-source licences",
   "linkNotOpened": "This link could not be opened.",
   "mapLabel": "Map",

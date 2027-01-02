@@ -5,10 +5,13 @@
     <!-- Location is optional, so phones without GPS can install the app too. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- No backup: it would copy recent destinations to the user's Google account. -->
+    <!-- The backup is only for moving to a new phone. Its rules keep recent
+         destinations out of the user's Google account. -->
     <application
         android:label="UcuzPark"
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:localeConfig="@xml/locales_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

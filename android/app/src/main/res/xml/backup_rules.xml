@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as data_extraction_rules.xml, for Android 11 and earlier. Before
+     Android 9, nothing is copied at all. -->
+<full-backup-content>
+    <include
+        domain="root"
+        path="app_flutter/ucuzpark.sqlite"
+        requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>
