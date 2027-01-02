@@ -20,8 +20,11 @@ class MockLinkOpener extends Mock implements LinkOpener;
 class MockLocationService extends Mock implements LocationService {
   CurrentLocation? allowed;
 
+  /// Takes the place of [allowed] when finding the phone takes a while.
+  Future<CurrentLocation>? finding;
+
   @override
-  Future<CurrentLocation?> findIfAllowed() async => allowed;
+  Future<CurrentLocation?> findIfAllowed() async => await finding ?? allowed;
 }
 
 /// Remembers the settings like the app, but only for one test.

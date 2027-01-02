@@ -17,6 +17,7 @@
   "destinationWhere": "Nereye?",
   "destinationNearMe": "Yakınımda",
   "destinationNearMeRoughly": "Yakınımda (yaklaşık)",
+  "destinationNearMeOld": "Yakınımda (eski konum)",
   "destinationMapPoint": "Haritadaki nokta",
   "destinationTapMap": "Haritadan seç",
   "destinationTapMapHint": "Gitmek istediğiniz yere dokunun",

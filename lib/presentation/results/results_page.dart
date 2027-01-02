@@ -8,6 +8,7 @@ import 'package:ucuzpark/presentation/design/loading.dart';
 import 'package:ucuzpark/presentation/design/texts.dart';
 import 'package:ucuzpark/presentation/errors/error_message.dart';
 import 'package:ucuzpark/presentation/format.dart';
+import 'package:ucuzpark/presentation/now.dart';
 import 'package:ucuzpark/presentation/parking/option_card.dart';
 import 'package:ucuzpark/presentation/results/results_cubit.dart';
 import 'package:ucuzpark/presentation/results/time_chooser.dart';
@@ -28,7 +29,7 @@ class const ResultsPage({
     final l10n = context.l10n;
 
     return SheetContent(
-      title: l10n.destinationName(search.destination),
+      title: l10n.destinationName(search.destination, now: context.now),
       size: .resizable,
       header: TimeChooser(visit: search.visit, onChanged: onVisitChanged),
       slivers: [

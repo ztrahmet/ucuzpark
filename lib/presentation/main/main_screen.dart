@@ -85,9 +85,11 @@ class _MainScreenState extends State<MainScreen>
   @override
   void initState() {
     super.initState();
-    // Free spaces get old, and "now" moves on.
+    // Free spaces get old, "now" moves on, and so may the phone.
     _everyMinute = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (WidgetsBinding.instance.lifecycleState == .resumed) _askAgain();
+      if (WidgetsBinding.instance.lifecycleState != .resumed) return;
+      _askAgain();
+      _followPhone().ignore();
     });
     _connection.isOnline.addListener(_onConnection);
     _watchingRecent = _places.watchRecent().listen(
@@ -96,7 +98,7 @@ class _MainScreenState extends State<MainScreen>
     _data
       ..city.load().ignore()
       ..open(_address, widget.settings);
-    _findPhone().ignore();
+    _followPhone().ignore();
   }
 
   @override
@@ -110,7 +112,7 @@ class _MainScreenState extends State<MainScreen>
     if (!listEquals(old.pages, _address.pages) ||
         old.destination != _address.destination) {
       _locating.cancel();
-      if (_isNearMeOutdated) _locating.find().ignore();
+      if (_oldNearMe != null) _followPhone().ignore();
     }
   }
 
@@ -140,20 +142,26 @@ class _MainScreenState extends State<MainScreen>
   void _onReturn() {
     _askAgain();
     _data.carPark?.load().ignore();
-    (_isNearMeOutdated ? _locating.find() : _findPhone()).ignore();
+    _followPhone().ignore();
   }
 
-  /// Whether the results are about a place where the phone was long ago.
-  bool get _isNearMeOutdated {
-    final destination = _address.destination;
-    return _address.page == .results &&
-        destination is CurrentLocation &&
-        destination.isOutdated(now: context.now);
-  }
+  /// The place that the results are about, if the phone was there a while ago.
+  CurrentLocation? get _oldNearMe => switch (_address) {
+    AppAddress(page: .results, destination: final CurrentLocation place)
+        when place.needsRenewal(now: context.now) =>
+      place,
+    _ => null,
+  };
 
-  Future<void> _findPhone() async {
+  /// Looks where the phone is now, for the map and for results near it. This
+  /// runs by itself, so it never asks the user for anything.
+  Future<void> _followPhone() async {
     final phone = await _location.findIfAllowed();
-    if (mounted && phone != null) setState(() => _phone = phone);
+    if (!mounted || phone == null) return;
+    setState(() => _phone = phone);
+    if (_oldNearMe case final place?) {
+      widget.navigator.go(_address.goTo(place.renewed(phone)));
+    }
   }
 
   void _go(AppAddress address) {

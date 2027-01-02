@@ -110,12 +110,16 @@ extension Format on AppLocalizations {
     return carPark.isOnStreet ? hoursStaffed(text) : hoursOpen(text);
   }
 
-  String destinationName(Destination destination) => switch (destination) {
-    Place(:final name) => name,
-    CurrentLocation(isApproximate: true) => destinationNearMeRoughly,
-    CurrentLocation() => destinationNearMe,
-    MapPoint() => destinationMapPoint,
-  };
+  String destinationName(Destination destination, {required DateTime now}) {
+    return switch (destination) {
+      Place(:final name) => name,
+      CurrentLocation() when destination.isOutdated(now: now) =>
+        destinationNearMeOld,
+      CurrentLocation(isApproximate: true) => destinationNearMeRoughly,
+      CurrentLocation() => destinationNearMe,
+      MapPoint() => destinationMapPoint,
+    };
+  }
 }
 
 extension on String {

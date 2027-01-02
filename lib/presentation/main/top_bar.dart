@@ -6,6 +6,7 @@ import 'package:ucuzpark/presentation/design/app_motion.dart';
 import 'package:ucuzpark/presentation/design/app_theme.dart';
 import 'package:ucuzpark/presentation/design/buttons.dart';
 import 'package:ucuzpark/presentation/format.dart';
+import 'package:ucuzpark/presentation/now.dart';
 
 /// The buttons above the map. The map fades out behind them.
 class const TopBar({
@@ -134,7 +135,7 @@ class const _DestinationName(final Destination destination)
           const SizedBox(width: 9),
           Flexible(
             child: Text(
-              context.l10n.destinationName(destination),
+              context.l10n.destinationName(destination, now: context.now),
               maxLines: 1,
               overflow: .ellipsis,
               style: AppText.label,

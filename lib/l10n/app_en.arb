@@ -42,6 +42,10 @@
   "@destinationNearMeRoughly": {
     "description": "Like destinationNearMe, if the phone only tells its rough position."
   },
+  "destinationNearMeOld": "Near me (old position)",
+  "@destinationNearMeOld": {
+    "description": "Like destinationNearMe, if the phone was there a while ago and cannot be found now."
+  },
   "destinationMapPoint": "Point on the map",
   "destinationTapMap": "Tap on the map",
   "destinationTapMapHint": "Tap where you want to go",

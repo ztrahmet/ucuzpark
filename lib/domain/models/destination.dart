@@ -17,8 +17,27 @@ final class const CurrentLocation(
   /// minutes, because Android renews approximate positions only that often.
   static const _maxAge = Duration(minutes: 15);
 
-  bool isOutdated({required DateTime now}) {
-    return now.difference(foundAt).abs() > _maxAge;
+  /// Early enough to find the phone before this is outdated.
+  static const _renewalAge = Duration(minutes: 10);
+
+  /// A shorter way makes no difference for finding a car park.
+  static const _noticeableMeters = 200;
+
+  bool isOutdated({required DateTime now}) => _ageAt(now) > _maxAge;
+
+  bool needsRenewal({required DateTime now}) => _ageAt(now) > _renewalAge;
+
+  Duration _ageAt(DateTime now) => now.difference(foundAt).abs();
+
+  /// The place after the phone was [found] again. It stays the same if the
+  /// phone has hardly moved, so that nothing on the screen moves either.
+  CurrentLocation renewed(CurrentLocation found) {
+    if (location.metersTo(found.location) > _noticeableMeters) return found;
+    return CurrentLocation(
+      location,
+      foundAt: found.foundAt,
+      isApproximate: found.isApproximate,
+    );
   }
 
   @override
